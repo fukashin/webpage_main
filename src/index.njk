@@ -1,25 +1,72 @@
 ---
 layout: base.njk
 permalink: /index.html
+bodyClass: top
 ---
-<section class="hero">
-  <div class="wrap">
-    <div class="tag">&gt; civildot — 個人開発</div>
-    <h1><span class="h1-brand">シヴィルドット</span>気軽な開発を。<br>とりあえず<span>作ってみる</span>。</h1>
-    <p>シヴィルドット。AI議事録ツール、睡眠アラームアプリ、公的データのシミュレーター、VRゲームまで。思いついたものを作って公開しています。</p>
-    <div class="links">
-      <a href="#works">▼ 作ったもの一覧</a>
-      <a href="{{ site.github }}" target="_blank" rel="noopener">GitHub</a>
-      <a href="{{ site.x }}" target="_blank" rel="noopener">X / {{ site.xHandle }}</a>
-      <a href="{{ site.youtube }}" target="_blank" rel="noopener">YouTube</a>
+{%- set showcase = works | featuredFirst(site.showcaseFirst) -%}
+{%- set hasRanking = ranking.items and ranking.items.length -%}
+<section class="intro">
+  <div class="wrap intro-in">
+    <div class="intro-main">
+      <div class="tag">&gt; civildot — 個人開発</div>
+      <h1><span class="h1-brand">シヴィルドット</span><span class="h1-l">気軽な開発を。</span><span class="h1-l">とりあえず<em>作ってみる</em>。</span></h1>
+      <p>AI議事録ツール、睡眠アラームアプリ、公的データのシミュレーター、VRゲームまで。思いついたものを作って公開しています。</p>
     </div>
-    <div class="stats">
-      <div><b>{{ works.length }}</b>公開作品</div>
-      <div><b>3</b>Web / Mobile / VR</div>
-      <div><b>{{ site.since }}</b>活動開始</div>
+    <div class="intro-side">
+      <div class="stats">
+        <div><b>{{ works.length }}</b>公開作品</div>
+        <div><b>3</b>Web / Mobile / VR</div>
+        <div><b>{{ site.since }}</b>活動開始</div>
+      </div>
+      <div class="links">
+        <a href="{{ site.github }}" target="_blank" rel="noopener">GitHub</a>
+        <a href="{{ site.x }}" target="_blank" rel="noopener">X / {{ site.xHandle }}</a>
+        <a href="{{ site.youtube }}" target="_blank" rel="noopener">YouTube</a>
+      </div>
     </div>
   </div>
 </section>
+
+<section class="showcase" aria-roledescription="carousel" aria-label="作品ショーケース">
+  <div class="sc-bg" aria-hidden="true"></div>
+  <div class="sc-track" tabindex="0" aria-label="左右に送って作品を見る">
+    {%- for w in showcase %}
+    {%- set href = (w.href or ('/works/' + w.slug + '/')) | url %}
+    <article class="sc-slide{% if loop.first %} is-on{% endif %}" aria-roledescription="slide" aria-label="{{ loop.index }} / {{ showcase.length }}">
+      <a class="sc-media" href="{{ href }}" tabindex="-1">
+        <img src="{{ w.image | url }}" alt="{{ w.title }}"{% if not loop.first %} loading="lazy"{% endif %}{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}>
+        <span class="kind {{ w.kind }}">{{ w.kindLabel }}</span>
+      </a>
+      <div class="sc-cap">
+        <div class="sc-num mono" aria-hidden="true">{{ loop.index | pad2 }}</div>
+        <div class="sc-text">
+          <div class="sc-meta mono">{{ w.kindLabel }} · {{ w.year }}{% for t in w.tech %}{% if loop.index0 < 2 %} · {{ t }}{% endif %}{% endfor %}</div>
+          <h2>{{ w.title }}</h2>
+          <p>{{ w.summary }}</p>
+        </div>
+        <a class="sc-btn" href="{{ href }}">{% if w.slug == 'kotaberi' %}こたべりとは{% else %}くわしく見る{% endif %} <span aria-hidden="true">→</span></a>
+      </div>
+    </article>
+    {%- endfor %}
+  </div>
+  <div class="wrap sc-ctrl">
+    <div class="sc-bar" aria-hidden="true"><i></i></div>
+    <div class="sc-count mono" aria-live="polite"><b class="sc-cur">01</b> / {{ showcase.length | pad2 }}</div>
+    <button class="sc-prev" type="button" aria-label="前の作品">←</button>
+    <button class="sc-next" type="button" aria-label="次の作品">→</button>
+  </div>
+</section>
+
+<div class="tapes" aria-hidden="true">
+  <div class="tape tape-back"><div class="tape-run">
+    {%- for n in [1, 2] %}<span>
+      {%- for w in works %}{{ w.title }} ／ {% endfor -%}
+    </span>{% endfor -%}
+  </div></div>
+  <div class="tape tape-front"><div class="tape-run">
+    {%- for n in [1, 2] %}<span>WEB APPS ■ MOBILE ■ VR / GAME ■ AI × 個人開発 ■ {{ works.length }} WORKS ■ SINCE {{ site.since }} ■ MADE BY CIVILDOT ■ とりあえず作ってみる ■ </span>{% endfor -%}
+  </div></div>
+</div>
 
 <main class="wrap" id="works">
   <a class="pickup" href="{{ '/kotaberi/' | url }}">
@@ -35,18 +82,65 @@ permalink: /index.html
     </div>
   </a>
 
-  <div class="section-head">
-    <h2>works — 作ったもの（力を入れている順）</h2>
-    <div class="filters">
-      <button class="on" data-f="all">ALL</button>
-      <button data-f="web">WEB</button>
-      <button data-f="mobile">MOBILE</button>
-      <button data-f="vr">VR / GAME</button>
-      <button data-f="ai">AI</button>
+  <div class="idx-head">
+    <div class="idx-title-block">
+      <div class="mono idx-eyebrow">// index</div>
+      <h2>作ったもの <span class="mono">全{{ works.length }}作</span></h2>
+    </div>
+    <div class="idx-tools">
+      <div class="filters" role="group" aria-label="種類で絞り込む">
+        <button class="on" data-f="all"><i></i>ALL</button>
+        <button data-f="web"><i class="d-web"></i>WEB</button>
+        <button data-f="mobile"><i class="d-mobile"></i>MOBILE</button>
+        <button data-f="vr"><i class="d-vr"></i>VR / GAME</button>
+        <button data-f="ai"><i class="d-ai"></i>AI</button>
+      </div>
+      <div class="switches">
+        {%- if hasRanking %}
+        <div class="seg" role="group" aria-label="並べ方">
+          <button class="on" data-sort="rank">注目度順</button>
+          <button data-sort="pick">おすすめ順</button>
+        </div>
+        {%- endif %}
+        <div class="seg" role="group" aria-label="表示のしかた">
+          <button class="on" data-view="list">一覧</button>
+          <button data-view="cards">カード</button>
+        </div>
+      </div>
     </div>
   </div>
+  {%- if hasRanking %}
+  <p class="idx-note mono">注目度＝{{ ranking.period }}にこのサイトで作品が見られた回数の順（{{ ranking.updated }} 集計・毎日更新）</p>
+  {%- endif %}
 
-  <div class="grid">
+  <ol class="idx" data-view-panel="list">
+    {%- for w in works %}
+    {%- set r = ranking | rankOf(w.slug) %}
+    <li class="idx-item" data-k="{{ w.filters | join(' ') }}" data-pick="{{ loop.index }}" data-rank="{{ r.rank if r else 999 }}">
+      <a class="idx-row" href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}" data-img="{{ w.image | url }}">
+        <span class="idx-no mono">{{ loop.index | pad2 }}</span>
+        <span class="idx-thumb"><img src="{{ w.image | url }}" alt="" loading="lazy"></span>
+        <span class="idx-name"><b>{{ w.title }}</b><small class="mono"><i class="d-{{ w.kind }}"></i>{{ w.kindLabel }} · {{ w.year }}</small></span>
+        <span class="idx-sum">{{ w.summary }}</span>
+        <span class="idx-tech">{% for t in w.tech %}{% if loop.index0 < 3 %}<span>{{ t }}</span>{% endif %}{% endfor %}</span>
+        {%- if hasRanking %}
+        <span class="idx-rank mono">
+          {%- if r %}<b><small>No.</small>{{ r.rank }}</b>
+            {%- if not r.prev %}<em class="new">NEW</em>
+            {%- elif r.prev > r.rank %}<em class="up">▲{{ r.prev - r.rank }}</em>
+            {%- elif r.prev < r.rank %}<em class="down">▼{{ r.rank - r.prev }}</em>
+            {%- else %}<em class="stay">―</em>{% endif %}
+          {%- endif -%}
+        </span>
+        {%- endif %}
+        <span class="idx-arrow" aria-hidden="true">→</span>
+      </a>
+    </li>
+    {%- endfor %}
+  </ol>
+  <div class="idx-preview" aria-hidden="true"><img alt=""></div>
+
+  <div class="grid" data-view-panel="cards" hidden>
     {%- for w in works %}
     <a class="card" href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}" data-k="{{ w.filters | join(' ') }}">
       <div class="thumb"><img src="{{ w.image | url }}" alt="{{ w.title }}" loading="lazy"><span class="kind {{ w.kind }}">{{ w.kindLabel }}</span></div>
@@ -69,15 +163,4 @@ permalink: /index.html
   </div>
 </main>
 
-<script>
-document.querySelectorAll('.filters button').forEach(function (b) {
-  b.addEventListener('click', function () {
-    document.querySelectorAll('.filters button').forEach(function (x) { x.classList.remove('on'); });
-    b.classList.add('on');
-    var f = b.dataset.f;
-    document.querySelectorAll('.card').forEach(function (c) {
-      c.style.display = (f === 'all' || c.dataset.k.split(' ').indexOf(f) !== -1) ? '' : 'none';
-    });
-  });
-});
-</script>
+<script src="{{ '/js/top.js' | url }}" defer></script>

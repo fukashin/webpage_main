@@ -2,6 +2,7 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy("src/css");
   eleventyConfig.addPassthroughCopy("src/image");
   eleventyConfig.addPassthroughCopy("src/img");
+  eleventyConfig.addPassthroughCopy("src/js");
   eleventyConfig.addPassthroughCopy("src/blog/css");
   // こたべりの特設サイト（こたべりの担当が作った1枚のページ。テンプレートとして読まず、そのまま /kotaberi/ に写す）
   eleventyConfig.addPassthroughCopy({ "static/kotaberi": "kotaberi" });
@@ -26,6 +27,20 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addFilter("absolute", function (path, origin) {
     return String(origin).replace(/\/$/, "") + path;
   });
+
+  // トップのショーケース用: 指定した作品を先頭に出し、残りは works.json の順のまま
+  eleventyConfig.addFilter("featuredFirst", function (works, slug) {
+    var first = works.filter(function (w) { return w.slug === slug; });
+    return first.concat(works.filter(function (w) { return w.slug !== slug; }));
+  });
+
+  // 注目度ランキング（src/_data/ranking.json）から作品ごとの順位を引く。無ければ null
+  eleventyConfig.addFilter("rankOf", function (ranking, slug) {
+    if (!ranking || !ranking.items) return null;
+    return ranking.items.find(function (r) { return r.slug === slug; }) || null;
+  });
+
+  eleventyConfig.addFilter("pad2", function (n) { return String(n).padStart(2, "0"); });
 
   eleventyConfig.addFilter("youtubeThumb", function (id) {
     return "https://img.youtube.com/vi/" + id + "/hqdefault.jpg";
