@@ -9,6 +9,7 @@
       "ai"
     ],
     "year": "2025",
+    "ranked": true,
     "image": "/image/ウェブアプリ画像1.png",
     "summary": "AIがゲームキーパーを務めるTRPG。ブラウザからアクセスするだけで、AIが生成するシナリオの中で冒険できる。",
     "description": [
@@ -42,6 +43,7 @@
       "ai"
     ],
     "year": "2026",
+    "ranked": true,
     "image": "/image/シヴツール_サムネ.png",
     "screenshot": "/image/シヴツール.png",
     "summary": "睡眠アラーム・作業タイマー・AIの相棒。動画で扱った「使える知識」を道具にして貯めていくAndroidアプリ。",
@@ -116,6 +118,7 @@
       "ai"
     ],
     "year": "2026",
+    "ranked": true,
     "href": "/kotaberi/",
     "image": "/image/こたべり.jpg",
     "screenshot": "/image/こたべり_大鳥居.jpg",
@@ -160,6 +163,8 @@
       "web"
     ],
     "year": "2026",
+    "archive": true,
+    "statusLabel": "限定公開",
     "image": "/image/人生シュミレーター.png",
     "summary": "公的統計データから「どこに住むと生涯いくら手元に残るか」を試算。47都道府県の手残りランキングも。",
     "description": [
@@ -194,6 +199,8 @@
       "ai"
     ],
     "year": "2026",
+    "archive": true,
+    "statusLabel": "限定公開",
     "image": "/image/議事録分析.png",
     "summary": "政府の公開議事録をLLMで論点単位に構造化し、回をまたぐ変化を出典リンク付きで可視化。週次で自動更新。",
     "description": [
@@ -227,6 +234,7 @@
       "vr"
     ],
     "year": "2026",
+    "archive": true,
     "image": "/image/VRアプリ.png",
     "summary": "Meta Quest向け。迫る敵を銃で迎撃し、ウェーブ間には強化カードやタレットを「撃って」選ぶ一人称防衛ゲーム。",
     "description": [
@@ -255,6 +263,7 @@
       "ai"
     ],
     "year": "2025",
+    "archive": true,
     "image": "/image/クラウドLLM.png",
     "summary": "資料を事前に読み込ませてRAGで問い合わせできるデータ活用Webアプリ。ドキュメントに基づいた回答を返す。",
     "description": [
@@ -285,6 +294,7 @@
       "mobile"
     ],
     "year": "2024",
+    "archive": true,
     "image": "/image/モバイルアプリ画像1.png",
     "summary": "うるさい環境でも集中できるポモドーロタイマー。一緒に作業している感覚で集中を維持する。",
     "description": [

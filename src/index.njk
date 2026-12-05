@@ -4,7 +4,8 @@ permalink: /index.html
 bodyClass: top
 ---
 {%- set showcase = works | featuredFirst(site.showcaseFirst) -%}
-{%- set hasRanking = ranking.items and ranking.items.length -%}
+{%- set top3 = works | topRanked(ranking, site.showcaseFirst) -%}
+{%- set hasRanking = top3.length and top3[0].rank -%}
 <section class="intro">
   <div class="wrap intro-in">
     <div class="intro-main">
@@ -68,6 +69,44 @@ bodyClass: top
   </div></div>
 </div>
 
+<section class="wrap rank" aria-labelledby="rank-title">
+  <div class="rank-head">
+    <div>
+      <div class="mono rank-eyebrow">RANKING</div>
+      <h2 id="rank-title">いま見られている作品</h2>
+    </div>
+    <p class="rank-note mono">
+      {%- if hasRanking %}{{ ranking.period }}にこのサイトで作品が見られた回数の順 ・ {{ ranking.updated }} 集計（毎日更新）
+      {%- else %}いま触れる作品から。順位はこのサイトで見られた回数で毎日入れ替わります（集計の準備中）{% endif -%}
+    </p>
+  </div>
+  <ol class="rank-list{% if hasRanking %} has-data{% endif %}">
+    {%- for t in top3 %}
+    {%- set w = t.work %}
+    {%- set href = (w.href or ('/works/' + w.slug + '/')) | url %}
+    <li class="rank-item rank-{{ loop.index }}">
+      <a class="rank-card" href="{{ href }}">
+        <span class="rank-img"><img src="{{ w.image | url }}" alt="{{ w.title }}" loading="lazy"><span class="kind {{ w.kind }}">{{ w.kindLabel }}</span></span>
+        <span class="rank-body">
+          <span class="rank-pos mono">
+            {%- if t.rank %}<span class="rank-no"><small>No.</small>{{ t.rank }}</span>
+              {%- if not t.prev %}<em class="mv new">NEW</em>
+              {%- elif t.prev > t.rank %}<em class="mv up">▲{{ t.prev - t.rank }}</em>
+              {%- elif t.prev < t.rank %}<em class="mv down">▼{{ t.rank - t.prev }}</em>
+              {%- else %}<em class="mv stay">STAY</em>{% endif %}
+            {%- else %}<span class="rank-no"><small>PICK</small>{{ loop.index | pad2 }}</span>{% endif -%}
+            {%- if w.slug == 'kotaberi' %}<em class="mv live" data-live hidden></em>{% endif -%}
+          </span>
+          <b class="rank-title">{{ w.title }}</b>
+          <span class="rank-sum">{{ w.summary }}</span>
+          <span class="rank-meta mono">{{ w.kindLabel }} · {{ w.year }}{% for x in w.tech %}{% if loop.index0 < 2 %} · {{ x }}{% endif %}{% endfor %}</span>
+        </span>
+      </a>
+    </li>
+    {%- endfor %}
+  </ol>
+</section>
+
 <main class="wrap" id="works">
   <a class="pickup" href="{{ '/kotaberi/' | url }}">
     <img src="{{ '/image/こたべり.jpg' | url }}" alt="こたつを囲んでしゃべる、こたべりの部屋" loading="lazy">
@@ -95,63 +134,56 @@ bodyClass: top
         <button data-f="vr"><i class="d-vr"></i>VR / GAME</button>
         <button data-f="ai"><i class="d-ai"></i>AI</button>
       </div>
-      <div class="switches">
-        {%- if hasRanking %}
-        <div class="seg" role="group" aria-label="並べ方">
-          <button class="on" data-sort="rank">注目度順</button>
-          <button data-sort="pick">おすすめ順</button>
-        </div>
-        {%- endif %}
-        <div class="seg" role="group" aria-label="表示のしかた">
-          <button class="on" data-view="list">一覧</button>
-          <button data-view="cards">カード</button>
-        </div>
+      <div class="seg" role="group" aria-label="表示のしかた">
+        <button class="on" data-view="list">一覧</button>
+        <button data-view="cards">カード</button>
       </div>
     </div>
   </div>
-  {%- if hasRanking %}
-  <p class="idx-note mono">注目度＝{{ ranking.period }}にこのサイトで作品が見られた回数の順（{{ ranking.updated }} 集計・毎日更新）</p>
-  {%- endif %}
 
-  <ol class="idx" data-view-panel="list">
-    {%- for w in works %}
-    {%- set r = ranking | rankOf(w.slug) %}
-    <li class="idx-item" data-k="{{ w.filters | join(' ') }}" data-pick="{{ loop.index }}" data-rank="{{ r.rank if r else 999 }}">
+  {%- macro row(w, i) %}
+    <li class="idx-item" data-k="{{ w.filters | join(' ') }}">
       <a class="idx-row" href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}" data-img="{{ w.image | url }}">
-        <span class="idx-no mono">{{ loop.index | pad2 }}</span>
+        <span class="idx-no mono">{{ i | pad2 }}</span>
         <span class="idx-thumb"><img src="{{ w.image | url }}" alt="" loading="lazy"></span>
-        <span class="idx-name"><b>{{ w.title }}</b><small class="mono"><i class="d-{{ w.kind }}"></i>{{ w.kindLabel }} · {{ w.year }}</small></span>
+        <span class="idx-name"><b>{{ w.title }}</b><small class="mono"><i class="d-{{ w.kind }}"></i>{{ w.kindLabel }} · {{ w.year }}{% if w.statusLabel %} <em class="idx-status">{{ w.statusLabel }}</em>{% endif %}</small></span>
         <span class="idx-sum">{{ w.summary }}</span>
         <span class="idx-tech">{% for t in w.tech %}{% if loop.index0 < 3 %}<span>{{ t }}</span>{% endif %}{% endfor %}</span>
-        {%- if hasRanking %}
-        <span class="idx-rank mono">
-          {%- if r %}<b><small>No.</small>{{ r.rank }}</b>
-            {%- if not r.prev %}<em class="new">NEW</em>
-            {%- elif r.prev > r.rank %}<em class="up">▲{{ r.prev - r.rank }}</em>
-            {%- elif r.prev < r.rank %}<em class="down">▼{{ r.rank - r.prev }}</em>
-            {%- else %}<em class="stay">―</em>{% endif %}
-          {%- endif -%}
-        </span>
-        {%- endif %}
         <span class="idx-arrow" aria-hidden="true">→</span>
       </a>
     </li>
-    {%- endfor %}
-  </ol>
-  <div class="idx-preview" aria-hidden="true"><img alt=""></div>
-
-  <div class="grid" data-view-panel="cards" hidden>
-    {%- for w in works %}
+  {%- endmacro %}
+  {%- macro card(w) %}
     <a class="card" href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}" data-k="{{ w.filters | join(' ') }}">
       <div class="thumb"><img src="{{ w.image | url }}" alt="{{ w.title }}" loading="lazy"><span class="kind {{ w.kind }}">{{ w.kindLabel }}</span></div>
       <div class="body">
-        <div class="year">{{ w.year }}</div>
+        <div class="year">{{ w.year }}{% if w.statusLabel %} · {{ w.statusLabel }}{% endif %}</div>
         <h3>{{ w.title }}</h3>
         <p>{{ w.summary }}</p>
         <div class="tags">{% for t in w.tech %}{% if loop.index0 < 4 %}<span>{{ t }}</span>{% endif %}{% endfor %}</div>
       </div>
     </a>
-    {%- endfor %}
+  {%- endmacro %}
+
+  {%- set openWorks = works | rejectattr("archive") %}
+  {%- set pastWorks = works | selectattr("archive") %}
+  <div data-view-panel="list">
+    <h3 class="idx-group mono"><span>いま使える</span><i>{{ openWorks.length }}</i></h3>
+    <ol class="idx">
+      {%- for w in openWorks %}{{ row(w, loop.index) }}{% endfor %}
+    </ol>
+    <h3 class="idx-group mono past"><span>これまでの作品</span><small>いまは動いていない・限定公開のもの</small><i>{{ pastWorks.length }}</i></h3>
+    <ol class="idx idx-past">
+      {%- for w in pastWorks %}{{ row(w, loop.index) }}{% endfor %}
+    </ol>
+  </div>
+  <div class="idx-preview" aria-hidden="true"><img alt=""></div>
+
+  <div data-view-panel="cards" hidden>
+    <h3 class="idx-group mono"><span>いま使える</span><i>{{ openWorks.length }}</i></h3>
+    <div class="grid">{% for w in openWorks %}{{ card(w) }}{% endfor %}</div>
+    <h3 class="idx-group mono past"><span>これまでの作品</span><small>いまは動いていない・限定公開のもの</small><i>{{ pastWorks.length }}</i></h3>
+    <div class="grid grid-past">{% for w in pastWorks %}{{ card(w) }}{% endfor %}</div>
   </div>
 
   <div class="section-head" id="about">

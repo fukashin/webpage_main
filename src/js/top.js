@@ -133,37 +133,27 @@
   }
 
   /* ---------- 作品の索引 ---------- */
-  var list = document.querySelector('.idx');
-  if (!list) return;
-  var items = Array.prototype.slice.call(list.querySelectorAll('.idx-item'));
-  var cards = Array.prototype.slice.call(document.querySelectorAll('.grid .card'));
+  var lists = Array.prototype.slice.call(document.querySelectorAll('.idx, [data-view-panel="cards"] .grid'));
+  if (!lists.length) return;
 
-  // 種類で絞り込む（一覧とカードの両方）
+  // 種類で絞り込む（一覧とカードの両方）。1つも残らない組は見出しごと隠す
   document.querySelectorAll('.filters button').forEach(function (b) {
     b.addEventListener('click', function () {
       document.querySelectorAll('.filters button').forEach(function (x) { x.classList.remove('on'); });
       b.classList.add('on');
       var f = b.dataset.f;
-      items.concat(cards).forEach(function (el) {
-        el.hidden = !(f === 'all' || el.dataset.k.split(' ').indexOf(f) !== -1);
+      lists.forEach(function (list) {
+        var shown = 0;
+        list.querySelectorAll('[data-k]').forEach(function (el) {
+          el.hidden = !(f === 'all' || el.dataset.k.split(' ').indexOf(f) !== -1);
+          if (!el.hidden) shown++;
+        });
+        list.hidden = !shown;
+        var head = list.previousElementSibling;
+        if (head && head.classList.contains('idx-group')) head.hidden = !shown;
       });
     });
   });
-
-  // 並べ方（注目度順 / おすすめ順）。ランキングがあるときだけボタンがある
-  function sortBy(key) {
-    var sorted = items.slice().sort(function (a, b) { return a.dataset[key] - b.dataset[key]; });
-    sorted.forEach(function (el) { list.appendChild(el); });
-    list.classList.toggle('by-rank', key === 'rank');
-  }
-  var sortBtns = document.querySelectorAll('[data-sort]');
-  sortBtns.forEach(function (b) {
-    b.addEventListener('click', function () {
-      sortBtns.forEach(function (x) { x.classList.toggle('on', x === b); });
-      sortBy(b.dataset.sort);
-    });
-  });
-  if (sortBtns.length) sortBy('rank');
 
   // 表示のしかた（一覧 / カード）。選んだ方を覚えておく
   var viewBtns = document.querySelectorAll('[data-view]');
@@ -173,28 +163,29 @@
     try { localStorage.setItem('civildot.view', v); } catch (e) {}
   }
   viewBtns.forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
-  try { var saved = localStorage.getItem('civildot.view'); if (saved === 'cards') setView('cards'); } catch (e) {}
+  try { if (localStorage.getItem('civildot.view') === 'cards') setView('cards'); } catch (e) {}
 
   // マウスで行に乗ると、その作品の画像がカーソルの近くに浮かぶ（指で触る端末では出さない）
   var preview = document.querySelector('.idx-preview');
-  if (preview && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  var panel = document.querySelector('[data-view-panel="list"]');
+  if (preview && panel && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     var pimg = preview.querySelector('img');
     var x = 0, y = 0, px = 0, py = 0, on = false, loop = 0;
-    function follow() {
+    var follow = function () {
       px += (x - px) * (reduce ? 1 : 0.18);
       py += (y - py) * (reduce ? 1 : 0.18);
       preview.style.transform = 'translate(' + px + 'px,' + py + 'px)';
       if (on) loop = requestAnimationFrame(follow);
-    }
-    list.addEventListener('mousemove', function (e) { x = e.clientX + 24; y = e.clientY - 90; });
-    items.forEach(function (it) {
-      var row = it.querySelector('.idx-row');
+    };
+    panel.addEventListener('mousemove', function (e) { x = e.clientX + 24; y = e.clientY - 90; });
+    panel.querySelectorAll('.idx-row').forEach(function (row) {
       row.addEventListener('mouseenter', function (e) {
         pimg.src = row.dataset.img;
         if (!on) { px = x = e.clientX + 24; py = y = e.clientY - 90; on = true; follow(); }
         preview.classList.add('is-on');
       });
+      row.addEventListener('mouseleave', function () { preview.classList.remove('is-on'); });
     });
-    list.addEventListener('mouseleave', function () { on = false; cancelAnimationFrame(loop); preview.classList.remove('is-on'); });
+    panel.addEventListener('mouseleave', function () { on = false; cancelAnimationFrame(loop); preview.classList.remove('is-on'); });
   }
 })();
