@@ -73,17 +73,17 @@ bodyClass: top
 </div>
 
 <section class="rank" id="ranking" aria-labelledby="rank-title">
-  <div class="rank-bgno" aria-hidden="true">No.1</div>
   <div class="wrap rank-in">
     <div class="rank-head">
       <div>
-        <h2 id="rank-title" class="rank-h"><span class="rank-en">RANKING</span><span class="rank-ja">いま見られている作品</span></h2>
+        <div class="rank-cmd mono" aria-hidden="true"><span>civildot@portfolio:~$</span> ls works --sort=views<i class="cursor"></i></div>
+        <h2 id="rank-title" class="rank-h">いま見られている作品</h2>
         <p class="rank-date"><i aria-hidden="true"></i><span data-rank-date>{% if hasRanking %}{{ periods[0].updated }}の集計{% else %}集計の準備中（順位は毎日入れ替わります）{% endif %}</span></p>
       </div>
       {%- if periods.length > 1 %}
-      <div class="rank-tabs" role="tablist" aria-label="集計の期間">
+      <div class="seg rank-tabs" role="tablist" aria-label="集計の期間">
         {%- for p in periods %}
-        <button type="button" role="tab" class="rank-tab{% if loop.first %} on{% endif %}" aria-selected="{{ 'true' if loop.first else 'false' }}" data-period="{{ p.key }}" data-date="{{ p.updated }}の集計"><b>{{ p.label }}</b><small>{{ p.sub }}</small></button>
+        <button type="button" role="tab" class="rank-tab{% if loop.first %} on{% endif %}" aria-selected="{{ 'true' if loop.first else 'false' }}" data-period="{{ p.key }}" data-date="{{ p.updated }}の集計">{{ p.sub }}</button>
         {%- endfor %}
       </div>
       {%- endif %}
@@ -97,9 +97,9 @@ bodyClass: top
       {%- set href = (w.href or ('/works/' + w.slug + '/')) | url %}
       <li class="rank-item rank-{{ loop.index }}">
         <a class="rank-card" href="{{ href }}">
-          <span class="rank-img"><img src="{{ w.image | url }}" alt="{{ w.title }}" loading="lazy"{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}></span>
+          <span class="rank-img"><img src="{{ w.image | url }}" alt="{{ w.title }}" loading="lazy"{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}><span class="rank-shade" aria-hidden="true"></span></span>
           <span class="rank-body">
-            <span class="rank-pos"><svg class="rank-cup" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4h14v7a7 7 0 0 1-14 0z"/><path class="h" d="M9 7H5v2a5 5 0 0 0 5 5M23 7h4v2a5 5 0 0 1-5 5"/><rect x="14" y="17" width="4" height="6"/><rect x="10" y="23" width="12" height="4" rx="1"/></svg><span class="rank-no"><small>{{ 'No.' if t.rank else 'PICK' }}</small>{{ t.rank if t.rank else loop.index }}</span></span>
+            <span class="rank-pos"><span class="rank-no mono"><small>{{ 'RANK' if t.rank else 'PICK' }}</small>{{ (t.rank if t.rank else loop.index) | pad2 }}</span></span>
             <b class="rank-title">{{ w.title }}</b>
             <span class="rank-sum">{{ w.summary }}</span>
             <span class="rank-foot">
