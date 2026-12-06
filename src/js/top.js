@@ -132,6 +132,17 @@
     tick();
   }
 
+  /* ---------- ランキングの期間の切りかえ（昨日・7日間・30日間） ---------- */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.rank-tab'));
+  var rankDate = document.querySelector('[data-rank-date]');
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      tabs.forEach(function (x) { var on = x === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
+      document.querySelectorAll('[data-period-panel]').forEach(function (p) { p.hidden = p.dataset.periodPanel !== t.dataset.period; });
+      if (rankDate) rankDate.textContent = t.dataset.date;
+    });
+  });
+
   /* ---------- 作品の索引 ---------- */
   var lists = Array.prototype.slice.call(document.querySelectorAll('.idx, [data-view-panel="cards"] .grid'));
   if (!lists.length) return;

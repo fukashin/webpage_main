@@ -36,8 +36,8 @@ module.exports = function (eleventyConfig) {
 
   // トップ3: works.json で ranked の作品を、ranking.json の順位で並べる（[{ work, rank, prev }]）。
   // まだ集計が無いときは rank を null にして works.json の順（showcaseFirst を先頭）で返す
-  eleventyConfig.addFilter("topRanked", function (works, ranking, firstSlug) {
-    var items = (ranking && ranking.items) || [];
+  eleventyConfig.addFilter("topRanked", function (works, items, firstSlug) {
+    items = items || [];
     var list = works.filter(function (w) { return w.ranked; }).map(function (w) {
       var r = items.find(function (x) { return x.slug === w.slug; });
       return { work: w, rank: r ? r.rank : null, prev: r ? r.prev : null };

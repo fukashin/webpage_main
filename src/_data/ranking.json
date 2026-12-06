@@ -1,6 +1,4 @@
 {
-  "note": "トップ3の注目度ランキング（works.json で ranked の作品だけ）。毎日の集計で上書きされる。items が空のあいだは順位を出さない。rank=今回の順位、prev=前回の順位（null は初登場）",
-  "updated": "",
-  "period": "",
-  "items": []
+  "note": "トップ3の注目度ランキング（works.json で ranked の作品だけ）。毎日の集計で上書きされる。periods が空のあいだは順位を出さない。periods は切りかえのタブ1つずつ（key / label / sub / updated / items）。items の rank=今回の順位、prev=前回の順位（null は初登場）",
+  "periods": []
 }

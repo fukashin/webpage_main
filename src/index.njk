@@ -7,8 +7,8 @@ bodyClass: top
 {%- set openWorks = works | rejectattr("archive") -%}
 {%- set pastWorks = works | selectattr("archive") -%}
 {%- set showcase = openWorks | featuredFirst(site.showcaseFirst) -%}
-{%- set top3 = works | topRanked(ranking, site.showcaseFirst) -%}
-{%- set hasRanking = top3.length and top3[0].rank -%}
+{%- set periods = ranking.periods if (ranking.periods and ranking.periods.length) else [{ "key": "pick", "items": [] }] -%}
+{%- set hasRanking = periods[0].key != "pick" -%}
 <section class="intro">
   <div class="wrap intro-in">
     <div class="intro-main">
@@ -72,42 +72,55 @@ bodyClass: top
   </div></div>
 </div>
 
-<section class="wrap rank" aria-labelledby="rank-title">
-  <div class="rank-head">
-    <div>
-      <div class="mono rank-eyebrow">RANKING</div>
-      <h2 id="rank-title">いま見られている作品</h2>
+<section class="rank" id="ranking" aria-labelledby="rank-title">
+  <div class="rank-bgno" aria-hidden="true">No.1</div>
+  <div class="wrap rank-in">
+    <div class="rank-head">
+      <div>
+        <h2 id="rank-title" class="rank-h"><span class="rank-en">RANKING</span><span class="rank-ja">いま見られている作品</span></h2>
+        <p class="rank-date"><i aria-hidden="true"></i><span data-rank-date>{% if hasRanking %}{{ periods[0].updated }}の集計{% else %}集計の準備中（順位は毎日入れ替わります）{% endif %}</span></p>
+      </div>
+      {%- if periods.length > 1 %}
+      <div class="rank-tabs" role="tablist" aria-label="集計の期間">
+        {%- for p in periods %}
+        <button type="button" role="tab" class="rank-tab{% if loop.first %} on{% endif %}" aria-selected="{{ 'true' if loop.first else 'false' }}" data-period="{{ p.key }}" data-date="{{ p.updated }}の集計"><b>{{ p.label }}</b><small>{{ p.sub }}</small></button>
+        {%- endfor %}
+      </div>
+      {%- endif %}
     </div>
-    <p class="rank-note mono">
-      {%- if hasRanking %}{{ ranking.period }}にこのサイトで作品が見られた回数の順 ・ {{ ranking.updated }} 集計（毎日更新）
-      {%- else %}いま触れる作品から。順位はこのサイトで見られた回数で毎日入れ替わります（集計の準備中）{% endif -%}
-    </p>
-  </div>
-  <ol class="rank-list{% if hasRanking %} has-data{% endif %}">
-    {%- for t in top3 %}
-    {%- set w = t.work %}
-    {%- set href = (w.href or ('/works/' + w.slug + '/')) | url %}
-    <li class="rank-item rank-{{ loop.index }}">
-      <a class="rank-card" href="{{ href }}">
-        <span class="rank-img"><img src="{{ w.image | url }}" alt="{{ w.title }}" loading="lazy"><span class="kind {{ w.kind }}">{{ w.kindLabel }}</span></span>
-        <span class="rank-body">
-          <span class="rank-pos mono">
-            {%- if t.rank %}<span class="rank-no"><small>No.</small>{{ t.rank }}</span>
+
+    {%- for p in periods %}
+    {%- set top3 = works | topRanked(p.items, site.showcaseFirst) %}
+    <ol class="rank-board"{% if not loop.first %} hidden{% endif %} data-period-panel="{{ p.key }}">
+      {%- for t in top3 %}
+      {%- set w = t.work %}
+      {%- set href = (w.href or ('/works/' + w.slug + '/')) | url %}
+      <li class="rank-item rank-{{ loop.index }}">
+        <a class="rank-card" href="{{ href }}">
+          <span class="rank-img"><img src="{{ w.image | url }}" alt="{{ w.title }}" loading="lazy"{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}></span>
+          <span class="rank-body">
+            <span class="rank-pos"><svg class="rank-cup" viewBox="0 0 32 32" aria-hidden="true"><path d="M9 4h14v7a7 7 0 0 1-14 0z"/><path class="h" d="M9 7H5v2a5 5 0 0 0 5 5M23 7h4v2a5 5 0 0 1-5 5"/><rect x="14" y="17" width="4" height="6"/><rect x="10" y="23" width="12" height="4" rx="1"/></svg><span class="rank-no"><small>{{ 'No.' if t.rank else 'PICK' }}</small>{{ t.rank if t.rank else loop.index }}</span></span>
+            <b class="rank-title">{{ w.title }}</b>
+            <span class="rank-sum">{{ w.summary }}</span>
+            <span class="rank-foot">
+              <span class="rank-meta mono">{{ w.kindLabel }} · {{ w.year }}</span>
+              {%- if t.rank %}
               {%- if not t.prev %}<em class="mv new">NEW</em>
               {%- elif t.prev > t.rank %}<em class="mv up">▲{{ t.prev - t.rank }}</em>
               {%- elif t.prev < t.rank %}<em class="mv down">▼{{ t.rank - t.prev }}</em>
               {%- else %}<em class="mv stay">STAY</em>{% endif %}
-            {%- else %}<span class="rank-no"><small>PICK</small>{{ loop.index | pad2 }}</span>{% endif -%}
-            {%- if w.slug == 'kotaberi' %}<em class="mv live" data-live hidden></em>{% endif -%}
+              {%- endif %}
+              {%- if w.slug == 'kotaberi' %}<em class="mv live" data-live hidden></em>{% endif %}
+            </span>
           </span>
-          <b class="rank-title">{{ w.title }}</b>
-          <span class="rank-sum">{{ w.summary }}</span>
-          <span class="rank-meta mono">{{ w.kindLabel }} · {{ w.year }}{% for x in w.tech %}{% if loop.index0 < 2 %} · {{ x }}{% endif %}{% endfor %}</span>
-        </span>
-      </a>
-    </li>
+        </a>
+      </li>
+      {%- endfor %}
+    </ol>
     {%- endfor %}
-  </ol>
+
+    <p class="rank-note">このサイトで作品のページが開かれた回数から、毎日集計しています。実際の回数は出していません。</p>
+  </div>
 </section>
 
 <main class="wrap" id="works">
