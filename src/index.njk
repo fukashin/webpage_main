@@ -108,18 +108,24 @@ bodyClass: top
 </section>
 
 <main class="wrap" id="works">
-  <a class="pickup" href="{{ '/kotaberi/' | url }}">
-    <img src="{{ '/image/こたべり.jpg' | url }}" alt="こたつを囲んでしゃべる、こたべりの部屋" loading="lazy">
+  <section class="pickup" aria-labelledby="pickup-title">
+    <a class="pickup-img" href="{{ '/kotaberi/' | url }}" tabindex="-1"><img src="{{ '/image/こたべり.jpg' | url }}" alt="こたつを囲んでしゃべる、こたべりの部屋" loading="lazy"></a>
     <div class="pickup-body">
-      <div class="mono pickup-tag">NEW · 招待制の試作</div>
-      <h2>こたべり</h2>
-      <p>こたつを囲んで、しゃべって、遊んで、こたつごと出かける。ブラウザで入れる3Dの小部屋。</p>
+      <div class="mono pickup-tag">NEW · 登録不要・無料 · 試作中</div>
+      <h2 id="pickup-title"><a href="{{ '/kotaberi/' | url }}">こたべり</a></h2>
+      <p>ブラウザだけで、こたつを囲んでおしゃべりと遊び。3Dのアバターで集まり、声や文字で話しながら、くじで勝ち抜き・早押しクイズ・天のぼりなどのミニゲームで遊べます。</p>
+      <p class="pickup-age"><b>18歳以上の方が対象です</b></p>
       <div class="pickup-btns">
-        <span class="pickup-btn">こたべりとは →</span>
-        <object><a class="pickup-btn sub" href="{{ '/kotaberi/#join' | url }}">遊ぶには →</a></object>
+        <a class="pickup-btn" href="{{ site.kotaberiLobby }}" target="_blank" rel="noopener">ロビーに入る <span aria-hidden="true">↗</span></a>
+        <a class="pickup-btn sub" href="{{ '/kotaberi/' | url }}">こたべりとは →</a>
       </div>
+      <p class="pickup-help mono">
+        <a href="{{ site.kotaberiLobby }}assets/help/rules.html" target="_blank" rel="noopener">利用のきまり</a>
+        <a href="{{ site.kotaberiLobby }}assets/help/report.html" target="_blank" rel="noopener">通報・相談</a>
+        <a href="{{ site.kotaberiLobby }}assets/help/faq.html" target="_blank" rel="noopener">よくある質問</a>
+      </p>
     </div>
-  </a>
+  </section>
 
   <div class="idx-head">
     <div class="idx-title-block">
