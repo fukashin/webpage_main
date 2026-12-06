@@ -7,7 +7,7 @@ ogType: article
 
   <div class="work-head">
     <div>
-      <div class="mono work-meta"><span class="kind {{ work.kind }}">{{ work.kindLabel }}</span> {{ work.year }}</div>
+      <div class="mono work-meta"><span class="kind {{ work.kind }}">{{ work.kindLabel }}</span> {{ work.year }}<span class="work-author">作者 {% if work.author %}{{ work.author }}{% else %}<a href="{{ '/' | url }}#creator">{{ site.name }}</a>{% endif %}</span></div>
       <h1>{{ work.title }}</h1>
       <p class="lead">{{ work.summary }}</p>
     </div>
