@@ -36,17 +36,17 @@ module.exports = function (eleventyConfig) {
 
   // トップ3: works.json で ranked の作品を、ranking.json の順位で並べる（[{ work, rank, prev }]）。
   // まだ集計が無いときは rank を null にして works.json の順（showcaseFirst を先頭）で返す
-  eleventyConfig.addFilter("topRanked", function (works, items, firstSlug) {
+  // トップのランキング: ranked の作品を、集計があれば順位の順に、なければ site.json の rankPick の順に（最大3つ）
+  eleventyConfig.addFilter("topRanked", function (works, items, pickOrder) {
     items = items || [];
+    pickOrder = pickOrder || [];
     var list = works.filter(function (w) { return w.ranked; }).map(function (w) {
       var r = items.find(function (x) { return x.slug === w.slug; });
       return { work: w, rank: r ? r.rank : null, prev: r ? r.prev : null };
     });
     var hasData = list.some(function (x) { return x.rank; });
-    list.sort(function (a, b) {
-      if (hasData) return (a.rank || 999) - (b.rank || 999);
-      return (b.work.slug === firstSlug) - (a.work.slug === firstSlug);
-    });
+    var pick = function (x) { var k = pickOrder.indexOf(x.work.slug); return k === -1 ? 999 : k; };
+    list.sort(function (a, b) { return hasData ? (a.rank || 999) - (b.rank || 999) : pick(a) - pick(b); });
     return list.slice(0, 3);
   });
 
