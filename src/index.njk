@@ -72,12 +72,12 @@ bodyClass: top
   </div></div>
 </div>
 
-<section class="rank" id="ranking" aria-labelledby="rank-title">
+<section class="rank" id="ranking" aria-labelledby="rank-title" data-count-api="{{ site.countApi }}">
   <div class="wrap rank-in">
     <div class="rank-head">
       <div>
-        <div class="rank-cmd mono" aria-hidden="true"><span>civildot@portfolio:~$</span> ls works --sort=views<i class="cursor"></i></div>
-        <h2 id="rank-title" class="rank-h">いま見られている作品</h2>
+        <div class="rank-cmd mono" aria-hidden="true"><span>civildot@portfolio:~$</span> ls works --sort=plays<i class="cursor"></i></div>
+        <h2 id="rank-title" class="rank-h">いま遊ばれている作品</h2>
         <p class="rank-date"><i aria-hidden="true"></i><span data-rank-date>{% if hasRanking %}{{ periods[0].updated }}の集計{% else %}集計の準備中（順位は毎日入れ替わります）{% endif %}</span></p>
       </div>
       {%- if periods.length > 1 %}
@@ -110,7 +110,7 @@ bodyClass: top
               {%- elif t.prev < t.rank %}<em class="mv down">▼{{ t.rank - t.prev }}</em>
               {%- else %}<em class="mv stay">STAY</em>{% endif %}
               {%- endif %}
-              {%- if w.slug == 'kotaberi' %}<em class="mv live" data-live hidden></em>{% endif %}
+              <em class="mv live" data-live="{{ w.slug }}" hidden></em>
             </span>
           </span>
         </a>
@@ -119,7 +119,7 @@ bodyClass: top
     </ol>
     {%- endfor %}
 
-    <p class="rank-note">このサイトで作品のページが開かれた回数から、毎日集計しています。実際の回数は出していません。</p>
+    <p class="rank-note">それぞれのゲームが遊ばれた回数（同じ人は1日1回まで）から、毎日 0 時すぎに集計しています。回数そのものは出していません。「いま◯人」は、いまゲームを開いている人の数です。</p>
   </div>
 </section>
 

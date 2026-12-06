@@ -200,3 +200,24 @@
     panel.addEventListener('mouseleave', function () { on = false; cancelAnimationFrame(loop); preview.classList.remove('is-on'); });
   }
 })();
+
+// ---------- いま◯人（count.civildot.dev。0人のときと、読めないときは出さない） ----------
+(function () {
+  var sec = document.querySelector('[data-count-api]');
+  var marks = document.querySelectorAll('[data-live]');
+  if (!sec || !marks.length || !window.fetch) return;
+  var api = sec.getAttribute('data-count-api');
+  function load() {
+    if (document.visibilityState !== 'visible') return;
+    fetch(api + '/v1/live', { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || !d.now) return;
+      marks.forEach(function (m) {
+        var n = d.now[m.getAttribute('data-live')] || 0;
+        m.hidden = !(n > 0);
+        m.textContent = 'いま' + n + '人';
+      });
+    }).catch(function () {});
+  }
+  load();
+  setInterval(load, 60000);
+})();

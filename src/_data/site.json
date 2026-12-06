@@ -16,6 +16,7 @@
   "since": "2024.04",
   "showcaseFirst": "kotaberi",
   "kotaberiLobby": "https://kotaberi.civildot.dev/",
+  "countApi": "https://count.civildot.dev",
   "showPickup": false,
   "rankPick": ["kotaberi", "lorenest", "lore-hourglass"],
   "workGroups": [

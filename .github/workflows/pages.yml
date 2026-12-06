@@ -7,6 +7,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    # 毎日 0:30（日本時間）。count.civildot.dev が 0:05 に作った順位を読んで、ランキングを入れ替える
+    - cron: "30 15 * * *"
 
 permissions:
   contents: read
@@ -27,6 +30,7 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - run: node tools/fetch-ranking.mjs
       - run: npx @11ty/eleventy
       - uses: actions/upload-pages-artifact@v3
         with:

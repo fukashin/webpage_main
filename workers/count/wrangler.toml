@@ -1,0 +1,26 @@
+# count.civildot.dev — 各ゲーム共通の「遊ばれた回数」と「いま◯人」（決まりは docs/集計のしかた.md）
+# 反映: このフォルダで `wrangler deploy`
+name = "civildot-count"
+main = "src/index.js"
+account_id = "3a163ce1f23794f7600a26b386886f28"   # Sinfuk1997 のアカウント（civildot.dev のゾーンと同じ）
+compatibility_date = "2026-11-01"
+workers_dev = false
+routes = [{ pattern = "count.civildot.dev", custom_domain = true }]
+
+# クライアント（src/client/c.js）は文字列として埋め込み、/v1/c.js で返す
+rules = [{ type = "Text", globs = ["**/client/*.js"], fallthrough = false }]
+
+[vars]
+GAMES = "kotaberi,lorenest,lore-hourglass"       # 数える作品（works.json の ranked と同じ slug）。同点のときはこの順
+ALLOW_HOSTS = "civildot.dev,aitrpglorenest.uk"   # 合図を受けるサイト（サブドメインも含む）
+
+[[d1_databases]]
+binding = "DB"
+database_name = "civildot-count"
+database_id = "eb760ef6-c43b-4fb5-9311-123c283054f4"
+
+[triggers]
+crons = ["5 * * * *"]   # 毎時: 古い合図の掃除。15:05 UTC（日本時間 0:05）の回で、昨日までの順位を作る
+
+[observability]
+enabled = true
