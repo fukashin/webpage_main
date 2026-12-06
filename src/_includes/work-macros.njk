@@ -4,7 +4,7 @@
     <a class="idx-row" href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}" data-img="{{ w.image | url }}">
       <span class="idx-no mono">{{ i | pad2 }}</span>
       <span class="idx-thumb"><img src="{{ w.image | url }}" alt="" loading="lazy"></span>
-      <span class="idx-name"><b>{{ w.title }}</b><small class="mono"><i class="d-{{ w.kind }}"></i>{{ w.kindLabel }} · {{ w.year }}{% if w.statusLabel %} <em class="idx-status">{{ w.statusLabel }}</em>{% endif %}{% if w.author %} <em class="idx-author">作者 {{ w.author }}</em>{% endif %}</small></span>
+      <span class="idx-name"><b>{{ w.title }}</b><small class="mono"><i class="d-{{ w.kind }}"></i>{{ w.kindLabel }} · {{ w.year }}{% if w.statusLabel %} <em class="idx-status">{{ w.statusLabel }}</em>{% endif %}{% if w.author %} <em class="idx-author">作者 {{ w.author }}</em>{% endif %}{% if w.ranked %} <em class="mv live live-sm" data-live="{{ w.slug }}" hidden></em>{% endif %}</small></span>
       <span class="idx-sum">{{ w.summary }}</span>
       <span class="idx-tech">{% for t in w.tech %}{% if loop.index0 < 3 %}<span>{{ t }}</span>{% endif %}{% endfor %}</span>
       <span class="idx-arrow" aria-hidden="true">→</span>
@@ -15,7 +15,7 @@
   <a class="card" href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}" data-k="{{ w.filters | join(' ') }}">
     <div class="thumb"><img src="{{ w.image | url }}" alt="{{ w.title }}" loading="lazy"><span class="kind {{ w.kind }}">{{ w.kindLabel }}</span></div>
     <div class="body">
-      <div class="year">{{ w.year }}{% if w.statusLabel %} · {{ w.statusLabel }}{% endif %}{% if w.author %} · <span class="card-author">作者 {{ w.author }}</span>{% endif %}</div>
+      <div class="year">{{ w.year }}{% if w.statusLabel %} · {{ w.statusLabel }}{% endif %}{% if w.author %} · <span class="card-author">作者 {{ w.author }}</span>{% endif %}{% if w.ranked %} <em class="mv live live-sm" data-live="{{ w.slug }}" hidden></em>{% endif %}</div>
       <h3>{{ w.title }}</h3>
       <p>{{ w.summary }}</p>
       <div class="tags">{% for t in w.tech %}{% if loop.index0 < 4 %}<span>{{ t }}</span>{% endif %}{% endfor %}</div>

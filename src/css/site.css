@@ -362,7 +362,7 @@ i.d-web { background: var(--accent); } i.d-mobile { background: #8fd3c1; } i.d-v
 .idx-no { font-size: 13px; color: var(--muted); }
 .idx-thumb { display: none; }
 .idx-name b { display: block; font-size: 18px; line-height: 1.35; }
-.idx-name small { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-top: 3px; }
+.idx-name small { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; white-space: nowrap; font-size: 11px; color: var(--muted); margin-top: 3px; }
 .idx-name small i { width: 7px; height: 7px; border-radius: 50%; }
 .idx-sum { font-size: 13px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .idx-tech { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -374,6 +374,7 @@ i.d-web { background: var(--accent); } i.d-mobile { background: #8fd3c1; } i.d-v
 .idx-row:hover .idx-arrow { transform: translateX(4px); color: #111; }
 /* 「いま使える」「これまでの作品」の見出し */
 .idx-group { display: flex; align-items: baseline; gap: 10px; margin: 26px 0 0; padding: 0 0 10px; font-size: 13px; font-weight: 400; color: var(--text); }
+.idx-group span { white-space: nowrap; }
 .idx-group span::before { content: "■ "; color: var(--accent); }
 .idx-group small { color: var(--muted); font-size: 11.5px; }
 .idx-group i { font-style: normal; color: var(--muted); margin-left: auto; }
@@ -503,6 +504,9 @@ i.d-web { background: var(--accent); } i.d-mobile { background: #8fd3c1; } i.d-v
 .mv.new { color: #111; background: var(--accent); border-color: var(--accent); }
 .mv.live { color: #8fd3c1; border-color: #2e5a50; }
 .mv.live::before { content: "● "; animation: blink 1.6s steps(2) infinite; }
+.mv.live-sm { margin-left: 6px; padding: 0 8px; white-space: nowrap; font-size: 10.5px; vertical-align: 1px; }
+.idx-name small .mv.live-sm, .idx-name small .idx-status, .idx-name small .idx-author { margin-left: 0; }
+.idx-row:hover .mv.live-sm, .idx-row:focus-visible .mv.live-sm { color: #1d6b58; border-color: #7fb8a8; }
 .rank-note { margin: 30px 0 0; font-size: 11.5px; color: var(--muted); }
 @media (max-width: 900px) {
   .rank-board { grid-template-columns: 1fr; gap: 24px; }
