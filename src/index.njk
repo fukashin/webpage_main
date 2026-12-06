@@ -230,9 +230,12 @@ bodyClass: top
       <div>
         <div class="mono sec-eyebrow">// for business</div>
         <h2 id="contact-title">企業・団体の方へ</h2>
-        <p>ブラウザで動くゲームや、仕事で使う小さな道具の制作、作品とのタイアップのご相談を受け付けています。まずはメールで、やりたいことをお聞かせください。</p>
+        <p>ブラウザで動くゲームや、仕事で使う小さな道具の制作、作品とのタイアップのご相談を受け付けています。X（{{ site.xHandle }}）の DM に、やりたいことを気軽に送ってください。</p>
       </div>
-      <a class="contact-btn" href="mailto:{{ site.email }}">メールで相談する <span aria-hidden="true">→</span></a>
+      <div class="contact-acts">
+        <a class="contact-btn" href="{{ site.x }}" target="_blank" rel="noopener">X の DM で相談する <span aria-hidden="true">↗</span></a>
+        <a class="contact-sub" href="mailto:{{ site.email }}">メールの場合はこちら（お返事が遅くなります）</a>
+      </div>
     </div>
   </section>
 </main>
