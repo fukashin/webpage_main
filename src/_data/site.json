@@ -15,5 +15,10 @@
   "github": "https://github.com/fukashin",
   "since": "2024.04",
   "showcaseFirst": "kotaberi",
-  "kotaberiLobby": "https://kotaberi.civildot.dev/"
+  "kotaberiLobby": "https://kotaberi.civildot.dev/",
+  "showPickup": false,
+  "workGroups": [
+    { "key": "play", "label": "遊べる", "note": "ブラウザやスマホですぐ遊べる" },
+    { "key": "tool", "label": "べつの作品", "note": "ゲームではない、ふだん使いの道具" }
+  ]
 }

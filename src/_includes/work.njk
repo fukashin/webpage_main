@@ -3,7 +3,7 @@ layout: base.njk
 ogType: article
 ---
 <main class="wrap work-page">
-  <p class="crumb mono"><a href="{{ '/' | url }}#works">&larr; works</a> / {{ work.title }}</p>
+  <p class="crumb mono">{% if work.archive %}<a href="{{ '/archive/' | url }}">&larr; archive</a>{% else %}<a href="{{ '/' | url }}#works">&larr; works</a>{% endif %} / {{ work.title }}</p>
 
   <div class="work-head">
     <div>
@@ -58,5 +58,5 @@ ogType: article
     {%- endif %}
   </div>
 
-  <p class="crumb mono back"><a href="{{ '/' | url }}#works">&larr; 一覧に戻る</a></p>
+  <p class="crumb mono back">{% if work.archive %}<a href="{{ '/archive/' | url }}">&larr; これまでに作ったもの に戻る</a>{% else %}<a href="{{ '/' | url }}#works">&larr; 一覧に戻る</a>{% endif %}</p>
 </main>

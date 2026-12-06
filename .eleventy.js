@@ -50,6 +50,10 @@ module.exports = function (eleventyConfig) {
     return list.slice(0, 3);
   });
 
+  // 作品の組（works.json の group、組の名前は site.json の workGroups）
+  eleventyConfig.addFilter("inGroup", function (works, key) {
+    return works.filter(function (w) { return w.group === key; });
+  });
   eleventyConfig.addFilter("pad2", function (n) { return String(n).padStart(2, "0"); });
 
   eleventyConfig.addFilter("youtubeThumb", function (id) {

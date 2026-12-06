@@ -1,0 +1,38 @@
+---
+layout: base.njk
+permalink: /archive/
+title: これまでに作ったもの | シヴィルドット
+description: シヴィルドットがこれまでに作った作品のうち、いまは公開していないものや限定公開のものの記録です。
+---
+{%- from "work-macros.njk" import row, card -%}
+{%- set pastWorks = works | selectattr("archive") -%}
+<main class="wrap archive-page">
+  <p class="crumb mono"><a href="{{ '/' | url }}#works">&larr; works</a> / archive</p>
+  <div class="idx-head">
+    <div class="idx-title-block">
+      <div class="mono idx-eyebrow">// archive</div>
+      <h1>これまでに作ったもの <span class="mono">{{ pastWorks.length }}作</span></h1>
+      <p class="archive-lead">いまは公開していないもの、限定公開のものを、作った記録として置いています。触れない作品もありますが、作品ページで中身と使った技術を読めます。</p>
+    </div>
+    <div class="idx-tools">
+      <div class="seg" role="group" aria-label="表示のしかた">
+        <button class="on" data-view="list">一覧</button>
+        <button data-view="cards">カード</button>
+      </div>
+    </div>
+  </div>
+
+  <div data-view-panel="list">
+    <ol class="idx">
+      {%- for w in pastWorks %}{{ row(w, loop.index) }}{% endfor %}
+    </ol>
+  </div>
+  <div class="idx-preview" aria-hidden="true"><img alt=""></div>
+  <div data-view-panel="cards" hidden>
+    <div class="grid">{% for w in pastWorks %}{{ card(w) }}{% endfor %}</div>
+  </div>
+
+  <p class="crumb mono back"><a href="{{ '/' | url }}#works">&larr; いま公開中の作品へ</a></p>
+</main>
+
+<script src="{{ '/js/top.js' | url }}" defer></script>

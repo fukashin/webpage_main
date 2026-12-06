@@ -3,7 +3,10 @@ layout: base.njk
 permalink: /index.html
 bodyClass: top
 ---
-{%- set showcase = works | featuredFirst(site.showcaseFirst) -%}
+{%- from "work-macros.njk" import row, card -%}
+{%- set openWorks = works | rejectattr("archive") -%}
+{%- set pastWorks = works | selectattr("archive") -%}
+{%- set showcase = openWorks | featuredFirst(site.showcaseFirst) -%}
 {%- set top3 = works | topRanked(ranking, site.showcaseFirst) -%}
 {%- set hasRanking = top3.length and top3[0].rank -%}
 <section class="intro">
@@ -15,8 +18,8 @@ bodyClass: top
     </div>
     <div class="intro-side">
       <div class="stats">
-        <div><b>{{ works.length }}</b>公開作品</div>
-        <div><b>3</b>Web / Mobile / VR</div>
+        <div><b>{{ openWorks.length }}</b>いま公開中</div>
+        <div><b>{{ works.length }}</b>作ったもの</div>
         <div><b>{{ site.since }}</b>活動開始</div>
       </div>
       <div class="links">
@@ -61,7 +64,7 @@ bodyClass: top
 <div class="tapes" aria-hidden="true">
   <div class="tape tape-back"><div class="tape-run">
     {%- for n in [1, 2] %}<span>
-      {%- for w in works %}{{ w.title }} ／ {% endfor -%}
+      {%- for m in [1, 2, 3] %}{% for w in openWorks %}{{ w.title }} ／ {% endfor %}{% endfor -%}
     </span>{% endfor -%}
   </div></div>
   <div class="tape tape-front"><div class="tape-run">
@@ -108,6 +111,8 @@ bodyClass: top
 </section>
 
 <main class="wrap" id="works">
+  {#- こたべりの大きな入口。いまは出さない（site.json の showPickup で戻せる） #}
+  {%- if site.showPickup %}
   <section class="pickup" aria-labelledby="pickup-title">
     <a class="pickup-img" href="{{ '/kotaberi/' | url }}" tabindex="-1"><img src="{{ '/image/こたべり.jpg' | url }}" alt="こたつを囲んでしゃべる、こたべりの部屋" loading="lazy"></a>
     <div class="pickup-body">
@@ -126,20 +131,14 @@ bodyClass: top
       </p>
     </div>
   </section>
+  {%- endif %}
 
   <div class="idx-head">
     <div class="idx-title-block">
       <div class="mono idx-eyebrow">// index</div>
-      <h2>作ったもの <span class="mono">全{{ works.length }}作</span></h2>
+      <h2>いま公開中の作品 <span class="mono">{{ openWorks.length }}作</span></h2>
     </div>
     <div class="idx-tools">
-      <div class="filters" role="group" aria-label="種類で絞り込む">
-        <button class="on" data-f="all"><i></i>ALL</button>
-        <button data-f="web"><i class="d-web"></i>WEB</button>
-        <button data-f="mobile"><i class="d-mobile"></i>MOBILE</button>
-        <button data-f="vr"><i class="d-vr"></i>VR / GAME</button>
-        <button data-f="ai"><i class="d-ai"></i>AI</button>
-      </div>
       <div class="seg" role="group" aria-label="表示のしかた">
         <button class="on" data-view="list">一覧</button>
         <button data-view="cards">カード</button>
@@ -147,50 +146,36 @@ bodyClass: top
     </div>
   </div>
 
-  {%- macro row(w, i) %}
-    <li class="idx-item" data-k="{{ w.filters | join(' ') }}">
-      <a class="idx-row" href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}" data-img="{{ w.image | url }}">
-        <span class="idx-no mono">{{ i | pad2 }}</span>
-        <span class="idx-thumb"><img src="{{ w.image | url }}" alt="" loading="lazy"></span>
-        <span class="idx-name"><b>{{ w.title }}</b><small class="mono"><i class="d-{{ w.kind }}"></i>{{ w.kindLabel }} · {{ w.year }}{% if w.statusLabel %} <em class="idx-status">{{ w.statusLabel }}</em>{% endif %}</small></span>
-        <span class="idx-sum">{{ w.summary }}</span>
-        <span class="idx-tech">{% for t in w.tech %}{% if loop.index0 < 3 %}<span>{{ t }}</span>{% endif %}{% endfor %}</span>
-        <span class="idx-arrow" aria-hidden="true">→</span>
-      </a>
-    </li>
-  {%- endmacro %}
-  {%- macro card(w) %}
-    <a class="card" href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}" data-k="{{ w.filters | join(' ') }}">
-      <div class="thumb"><img src="{{ w.image | url }}" alt="{{ w.title }}" loading="lazy"><span class="kind {{ w.kind }}">{{ w.kindLabel }}</span></div>
-      <div class="body">
-        <div class="year">{{ w.year }}{% if w.statusLabel %} · {{ w.statusLabel }}{% endif %}</div>
-        <h3>{{ w.title }}</h3>
-        <p>{{ w.summary }}</p>
-        <div class="tags">{% for t in w.tech %}{% if loop.index0 < 4 %}<span>{{ t }}</span>{% endif %}{% endfor %}</div>
-      </div>
-    </a>
-  {%- endmacro %}
 
-  {%- set openWorks = works | rejectattr("archive") %}
-  {%- set pastWorks = works | selectattr("archive") %}
   <div data-view-panel="list">
-    <h3 class="idx-group mono"><span>いま使える</span><i>{{ openWorks.length }}</i></h3>
+    {%- for g in site.workGroups %}
+    {%- set gw = openWorks | inGroup(g.key) %}
+    {%- if gw.length %}
+    <h3 class="idx-group mono"><span>{{ g.label }}</span><small>{{ g.note }}</small><i>{{ gw.length }}</i></h3>
     <ol class="idx">
-      {%- for w in openWorks %}{{ row(w, loop.index) }}{% endfor %}
+      {%- for w in gw %}{{ row(w, loop.index) }}{% endfor %}
     </ol>
-    <h3 class="idx-group mono past"><span>これまでの作品</span><small>いまは動いていない・限定公開のもの</small><i>{{ pastWorks.length }}</i></h3>
-    <ol class="idx idx-past">
-      {%- for w in pastWorks %}{{ row(w, loop.index) }}{% endfor %}
-    </ol>
+    {%- endif %}
+    {%- endfor %}
   </div>
   <div class="idx-preview" aria-hidden="true"><img alt=""></div>
 
   <div data-view-panel="cards" hidden>
-    <h3 class="idx-group mono"><span>いま使える</span><i>{{ openWorks.length }}</i></h3>
-    <div class="grid">{% for w in openWorks %}{{ card(w) }}{% endfor %}</div>
-    <h3 class="idx-group mono past"><span>これまでの作品</span><small>いまは動いていない・限定公開のもの</small><i>{{ pastWorks.length }}</i></h3>
-    <div class="grid grid-past">{% for w in pastWorks %}{{ card(w) }}{% endfor %}</div>
+    {%- for g in site.workGroups %}
+    {%- set gw = openWorks | inGroup(g.key) %}
+    {%- if gw.length %}
+    <h3 class="idx-group mono"><span>{{ g.label }}</span><small>{{ g.note }}</small><i>{{ gw.length }}</i></h3>
+    <div class="grid">{% for w in gw %}{{ card(w) }}{% endfor %}</div>
+    {%- endif %}
+    {%- endfor %}
   </div>
+
+  <a class="idx-more" href="{{ '/archive/' | url }}">
+    <span class="mono idx-more-eyebrow">// archive</span>
+    <b>これまでに作ったもの</b>
+    <span class="idx-more-sum">いまは公開していない・限定公開の作品を、作った記録として置いています（{{ pastWorks.length }}作）</span>
+    <span class="idx-arrow" aria-hidden="true">→</span>
+  </a>
 
   <div class="section-head" id="about">
     <h2>about</h2>

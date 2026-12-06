@@ -9,6 +9,7 @@
       "ai"
     ],
     "year": "2025",
+    "group": "play",
     "ranked": true,
     "image": "/image/ウェブアプリ画像1.png",
     "summary": "AIがゲームキーパーを務めるTRPG。ブラウザからアクセスするだけで、AIが生成するシナリオの中で冒険できる。",
@@ -43,6 +44,7 @@
       "ai"
     ],
     "year": "2026",
+    "group": "play",
     "ranked": true,
     "image": "/image/シヴツール_サムネ.png",
     "screenshot": "/image/シヴツール.png",
@@ -86,6 +88,7 @@
       "ai"
     ],
     "year": "2026",
+    "group": "tool",
     "image": "/image/議事録生成AI.png",
     "summary": "Discordの会話がそのままライブな議事録になる。話者ごとに録音し、AIが文字起こし・要約・タスク抽出。",
     "description": [
@@ -118,6 +121,7 @@
       "ai"
     ],
     "year": "2026",
+    "group": "play",
     "ranked": true,
     "href": "/kotaberi/",
     "image": "/image/こたべり.jpg",
