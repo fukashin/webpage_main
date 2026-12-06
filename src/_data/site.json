@@ -17,8 +17,10 @@
   "showcaseFirst": "kotaberi",
   "kotaberiLobby": "https://kotaberi.civildot.dev/",
   "showPickup": false,
+  "rankPick": ["kotaberi", "lorenest", "lore-hourglass"],
   "workGroups": [
-    { "key": "play", "label": "遊べる", "note": "ブラウザやスマホですぐ遊べる" },
+    { "key": "play", "label": "ブラウザで遊べる", "note": "インストールなしで、すぐ遊べるゲーム" },
+    { "key": "app", "label": "スマホアプリ", "note": "Android で使えるアプリ" },
     { "key": "tool", "label": "べつの作品", "note": "ゲームではない、ふだん使いの道具" }
   ]
 }

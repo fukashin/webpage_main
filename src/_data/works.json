@@ -44,6 +44,7 @@
     ],
     "year": "2026",
     "group": "play",
+    "ranked": true,
     "author": "Caocao_Lo",
     "statusLabel": "テスト版",
     "image": "/image/ロアアワーグラス.jpg",
@@ -77,8 +78,7 @@
       "ai"
     ],
     "year": "2026",
-    "group": "play",
-    "ranked": true,
+    "group": "app",
     "image": "/image/シヴツール_サムネ.png",
     "screenshot": "/image/シヴツール.png",
     "summary": "睡眠アラーム・作業タイマー・AIの相棒。動画で扱った「使える知識」を道具にして貯めていくAndroidアプリ。",

@@ -53,8 +53,32 @@ img { max-width: 100%; }
 .brand b { color: var(--accent); font-weight: 400; }
 .brand .cursor { display: inline-block; width: 8px; height: 15px; background: var(--accent); vertical-align: -2px; margin-left: 4px; animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
-.site-header nav a { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-left: 22px; }
-.site-header nav a:hover { color: var(--accent); text-decoration: none; }
+.site-header .wrap { gap: 18px; }
+.nav-inline { margin-left: auto; }
+.nav-inline a { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-left: 22px; }
+.nav-inline a:hover { color: var(--accent); text-decoration: none; }
+.menu-btn { display: inline-flex; align-items: center; gap: 10px; padding: 7px 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font-size: 12.5px; letter-spacing: .14em; cursor: pointer; }
+.menu-btn:hover, .menu-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.menu-lines { display: grid; gap: 5px; width: 18px; }
+.menu-lines i { display: block; height: 1.5px; background: currentColor; transition: transform .2s; }
+.menu-lines i:last-child { width: 12px; }
+.menu-btn[aria-expanded="true"] .menu-lines i:first-child { transform: translateY(3.25px) rotate(45deg); }
+.menu-btn[aria-expanded="true"] .menu-lines i:last-child { width: 18px; transform: translateY(-3.25px) rotate(-45deg); }
+
+/* 全画面のメニュー */
+body.menu-open { overflow: hidden; }
+.site-menu { position: fixed; inset: 0; z-index: 39; overflow-y: auto; padding-top: 56px; background: rgba(9,10,12,.97); backdrop-filter: blur(6px);
+  background-image: linear-gradient(rgba(255,197,61,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,197,61,0.035) 1px, transparent 1px); background-size: 48px 48px; }
+.site-menu-in { padding-top: 40px; padding-bottom: 60px; }
+.site-menu-cmd { font-size: 13px; color: var(--muted); margin-bottom: 26px; }
+.site-menu-cmd span { color: var(--accent); margin-right: 6px; }
+.site-menu-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px 40px; }
+.site-menu h2, .site-footer h2 { margin: 0 0 10px; font-size: 12px; font-weight: 400; color: var(--accent-2); }
+.site-menu nav a { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--text); }
+.site-menu nav a b { font-size: clamp(18px, 2.2vw, 24px); font-weight: 700; }
+.site-menu nav a small { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.site-menu nav a:hover { text-decoration: none; color: var(--accent); }
+.site-menu nav a:hover small { color: var(--accent); }
 
 .stats { display: flex; gap: 28px; margin-top: 10px; font-family: var(--mono); font-size: 13px; color: var(--muted); flex-wrap: wrap; }
 .stats b { color: var(--accent); font-weight: 400; font-size: 20px; margin-right: 6px; }
@@ -137,17 +161,37 @@ img { max-width: 100%; }
 .legal-page th { width: 200px; background: var(--panel); font-weight: 500; white-space: nowrap; }
 .legal-page .updated { color: var(--muted); font-size: 13px; text-align: right; margin-top: 30px; }
 
-/* footer */
-.site-footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
-.site-footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-.site-footer a { color: var(--muted); margin-right: 18px; }
-.site-footer a:hover { color: var(--accent); }
+/* footer: 大きなロゴと、リンクの一覧 */
+.site-footer { margin-top: 40px; border-top: 1px solid var(--line); padding: 56px 0 34px; background: linear-gradient(180deg, transparent, rgba(255,197,61,.04)); }
+.foot-top { display: grid; grid-template-columns: 1.1fr 1.4fr; gap: 40px; align-items: end; }
+.foot-logo { display: inline-flex; align-items: flex-end; font-size: clamp(64px, 11vw, 150px); line-height: .8; letter-spacing: -.03em; color: transparent; -webkit-text-stroke: 1.5px var(--text); }
+.foot-logo:hover { text-decoration: none; -webkit-text-stroke-color: var(--accent); }
+.foot-cursor { display: inline-block; width: .42em; height: .1em; margin-left: .08em; background: var(--accent); animation: blink 1.1s steps(2) infinite; }
+.foot-brand p { margin: 18px 0 0; font-size: 15px; font-weight: 700; line-height: 1.6; }
+.foot-brand p em { font-style: normal; color: var(--accent); }
+.foot-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.foot-cols a { display: block; padding: 4px 0; font-size: 13px; color: #cfcbc2; }
+.foot-cols a:hover { color: var(--accent); }
+.foot-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px 18px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.foot-legal a { color: var(--muted); margin-left: 18px; }
+.foot-legal a:first-child { margin-left: 0; }
+.foot-legal a:hover { color: var(--accent); }
+@media (max-width: 860px) {
+  .foot-top { grid-template-columns: 1fr; }
+  .site-menu-cols { grid-template-columns: 1fr 1fr; }
+}
 
 @media (max-width: 720px) {
-  .site-header .wrap { height: auto; padding: 10px 16px; flex-wrap: wrap; gap: 6px 0; }
+  .site-header .wrap { height: 52px; padding: 0 16px; }
   .brand .cmd { display: none; }
-  .site-header nav { width: 100%; display: flex; gap: 16px; flex-wrap: wrap; }
-  .site-header nav a { margin-left: 0; }
+  .nav-inline { display: none; }
+  .menu-btn { margin-left: auto; }
+  .site-menu { padding-top: 52px; }
+  .site-menu-in { padding-top: 24px; }
+  .site-menu-cols { grid-template-columns: 1fr; gap: 24px; }
+  .foot-cols { grid-template-columns: 1fr 1fr; }
+  .foot-cols nav:last-child { grid-column: 1 / -1; }
+  .foot-legal a { margin-left: 0; margin-right: 14px; }
   .stats { gap: 18px; }
   .grid { grid-template-columns: 1fr; }
   .videos { grid-template-columns: 1fr; }
@@ -157,6 +201,7 @@ img { max-width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .brand .cursor { animation: none; }
+  .foot-cursor { animation: none; }
   .card, .card .thumb img { transition: none; }
 }
 .link-note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }

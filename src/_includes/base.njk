@@ -55,27 +55,88 @@ gtag('config', '{{ site.ga4 }}');
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="{{ '/' | url }}">civildot<b>@portfolio</b><span class="cmd">:~$ ls works</span><span class="cursor"></span></a>
-    <nav>
+    <nav class="nav-inline" aria-label="このサイトの主な場所">
       <a href="{{ '/' | url }}#ranking">RANKING</a>
       <a href="{{ '/' | url }}#works">WORKS</a>
       <a href="{{ '/' | url }}#creator">CREATOR</a>
       <a href="{{ '/' | url }}#contact">CONTACT</a>
-      <a href="{{ '/blog/' | url }}">BLOG</a>
     </nav>
+    <button class="menu-btn mono" type="button" aria-expanded="false" aria-controls="site-menu"><span class="menu-lines" aria-hidden="true"><i></i><i></i></span><span class="menu-label">MENU</span></button>
   </div>
 </header>
+
+{%- set menuOpen = works | rejectattr("archive") | featuredFirst(site.showcaseFirst) %}
+<div class="site-menu" id="site-menu" hidden>
+  <div class="site-menu-in wrap">
+    <div class="site-menu-cmd mono" aria-hidden="true"><span>civildot@portfolio:~$</span> ls -a</div>
+    <div class="site-menu-cols">
+      <nav aria-label="トップページの中">
+        <h2 class="mono">// on this page</h2>
+        <a href="{{ '/' | url }}#ranking"><b>ランキング</b><small class="mono">RANKING</small></a>
+        <a href="{{ '/' | url }}#works"><b>作品の一覧</b><small class="mono">WORKS</small></a>
+        <a href="{{ '/' | url }}#creator"><b>作っている人</b><small class="mono">CREATOR</small></a>
+        <a href="{{ '/' | url }}#contact"><b>企業・団体の方へ</b><small class="mono">CONTACT</small></a>
+      </nav>
+      <nav aria-label="遊べる作品">
+        <h2 class="mono">// play</h2>
+        {%- for w in menuOpen | inGroup("play") %}
+        <a href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}"><b>{{ w.title }}</b>{% if w.author %}<small class="mono">作者 {{ w.author }}</small>{% endif %}</a>
+        {%- endfor %}
+      </nav>
+      <nav aria-label="ほかのページ">
+        <h2 class="mono">// more</h2>
+        <a href="{{ '/archive/' | url }}"><b>これまでに作ったもの</b></a>
+        <a href="{{ '/blog/' | url }}"><b>開発ブログ</b></a>
+        <a href="{{ site.youtube }}" target="_blank" rel="noopener"><b>YouTube</b><small class="mono">↗</small></a>
+        <a href="{{ site.x }}" target="_blank" rel="noopener"><b>X</b><small class="mono">{{ site.xHandle }} ↗</small></a>
+        <a href="{{ site.github }}" target="_blank" rel="noopener"><b>GitHub</b><small class="mono">↗</small></a>
+      </nav>
+    </div>
+  </div>
+</div>
 
 {{ content | safe }}
 
 <footer class="site-footer">
   <div class="wrap">
-    <div>© 2024–2026 {{ site.company }}</div>
-    <div>
-      <a href="{{ '/privacy-policy.html' | url }}">プライバシーポリシー</a>
-      <a href="{{ '/tokushoho.html' | url }}">特定商取引法に基づく表記</a>
+    <div class="foot-top">
+      <div class="foot-brand">
+        <a class="foot-logo mono" href="{{ '/' | url }}" aria-label="シヴィルドット トップへ">civildot<span class="foot-cursor" aria-hidden="true"></span></a>
+        <p>ブラウザで、すぐ<em>遊べる</em>。<br>シヴィルドットのゲームと道具。</p>
+      </div>
+      <div class="foot-cols">
+        <nav aria-label="遊べる作品（下）">
+          <h2 class="mono">// play</h2>
+          {%- for w in menuOpen | inGroup("play") %}
+          <a href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}">{{ w.title }}</a>
+          {%- endfor %}
+        </nav>
+        <nav aria-label="サイト（下）">
+          <h2 class="mono">// site</h2>
+          <a href="{{ '/' | url }}#works">作品の一覧</a>
+          <a href="{{ '/archive/' | url }}">これまでに作ったもの</a>
+          <a href="{{ '/' | url }}#creator">作っている人</a>
+          <a href="{{ '/' | url }}#contact">企業・団体の方へ</a>
+          <a href="{{ '/blog/' | url }}">開発ブログ</a>
+        </nav>
+        <nav aria-label="フォロー（下）">
+          <h2 class="mono">// follow</h2>
+          <a href="{{ site.youtube }}" target="_blank" rel="noopener">YouTube</a>
+          <a href="{{ site.x }}" target="_blank" rel="noopener">X {{ site.xHandle }}</a>
+          <a href="{{ site.github }}" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+      </div>
+    </div>
+    <div class="foot-bottom mono">
+      <div>© 2024–2026 {{ site.company }}</div>
+      <div class="foot-legal">
+        <a href="{{ '/privacy-policy.html' | url }}">プライバシーポリシー</a>
+        <a href="{{ '/tokushoho.html' | url }}">特定商取引法に基づく表記</a>
+      </div>
     </div>
   </div>
 </footer>
+<script src="{{ '/js/site.js' | url }}" defer></script>
 
 </body>
 </html>

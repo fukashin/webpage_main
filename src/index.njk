@@ -18,8 +18,9 @@ bodyClass: top
     </div>
     <div class="intro-side">
       <div class="stats">
-        <div><b>{{ (openWorks | inGroup("play")).length }}</b>遊べる</div>
-        <div><b>{{ (openWorks | inGroup("tool")).length }}</b>べつの作品</div>
+        {%- for g in site.workGroups %}
+        <div><b>{{ (openWorks | inGroup(g.key)).length }}</b>{{ g.label }}</div>
+        {%- endfor %}
       </div>
       <div class="links">
         <a href="#works">作品の一覧</a>
@@ -89,7 +90,7 @@ bodyClass: top
     </div>
 
     {%- for p in periods %}
-    {%- set top3 = works | topRanked(p.items, site.showcaseFirst) %}
+    {%- set top3 = works | topRanked(p.items, site.rankPick) %}
     <ol class="rank-board"{% if not loop.first %} hidden{% endif %} data-period-panel="{{ p.key }}">
       {%- for t in top3 %}
       {%- set w = t.work %}
@@ -161,7 +162,7 @@ bodyClass: top
 
   <div data-view-panel="list">
     {%- for g in site.workGroups %}
-    {%- set gw = openWorks | inGroup(g.key) %}
+    {%- set gw = showcase | inGroup(g.key) %}
     {%- if gw.length %}
     <h3 class="idx-group mono"><span>{{ g.label }}</span><small>{{ g.note }}</small><i>{{ gw.length }}</i></h3>
     <ol class="idx">
@@ -174,7 +175,7 @@ bodyClass: top
 
   <div data-view-panel="cards" hidden>
     {%- for g in site.workGroups %}
-    {%- set gw = openWorks | inGroup(g.key) %}
+    {%- set gw = showcase | inGroup(g.key) %}
     {%- if gw.length %}
     <h3 class="idx-group mono"><span>{{ g.label }}</span><small>{{ g.note }}</small><i>{{ gw.length }}</i></h3>
     <div class="grid">{% for w in gw %}{{ card(w) }}{% endfor %}</div>
