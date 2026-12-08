@@ -2,3 +2,4 @@ node_modules
 _site
 blog_dist
 .wrangler
+materials/
