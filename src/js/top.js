@@ -221,3 +221,169 @@
   load();
   setInterval(load, 60000);
 })();
+
+// ---------- ようこそ（入口）。押すか、しばらく待つと、斜めの帯が通って中へ ----------
+(function () {
+  var gate = document.querySelector('.gate');
+  if (!gate || !document.documentElement.classList.contains('gate-on')) return;
+  var WAIT = 5000; // ボタンのまわりの輪が一周したら、自動で中へ
+  gate.style.setProperty('--gate-wait', WAIT / 1000 + 's');
+  // 見出しを1文字ずつ跳ねさせる
+  var c = 0;
+  gate.querySelectorAll('[data-split]').forEach(function (el) {
+    var t = el.textContent; el.textContent = '';
+    el.setAttribute('aria-label', t);
+    Array.prototype.forEach.call(t, function (ch) {
+      var s = document.createElement('span');
+      s.className = 'ch'; s.textContent = ch; s.setAttribute('aria-hidden', 'true');
+      s.style.setProperty('--c', c++);
+      el.appendChild(s);
+    });
+  });
+  var go = gate.querySelector('.gate-go');
+  var done = false, timer = setTimeout(enter, 2100 + WAIT);
+  function enter() {
+    if (done) return; done = true;
+    clearTimeout(timer);
+    try { localStorage.setItem('civildot.gate', String(Date.now())); } catch (e) {}
+    gate.classList.add('is-leaving');
+    setTimeout(function () { gate.classList.add('is-gone'); }, 380);
+    setTimeout(function () {
+      document.documentElement.classList.remove('gate-on');
+      gate.remove();
+      document.dispatchEvent(new Event('civildot:entered'));
+    }, 900);
+  }
+  gate.addEventListener('click', enter);
+  document.addEventListener('keydown', function k(e) {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); enter(); document.removeEventListener('keydown', k); }
+  });
+  try { go.focus({ preventScroll: true }); } catch (e) {}
+})();
+
+// ---------- 生配信: 押したときだけ YouTube を読み込む（開いただけでは外へ通信しない） ----------
+(function () {
+  var btn = document.querySelector('.live-play');
+  if (!btn) return;
+  btn.addEventListener('click', function () {
+    var f = document.createElement('iframe');
+    f.src = btn.getAttribute('data-embed');
+    f.title = 'ドットちゃんの生配信';
+    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    btn.replaceWith(f);
+  });
+})();
+
+// ---------- きょうのおすすめ: 開くたびに1つ選ぶ。「選び直す」で候補をくるくる回して止める ----------
+(function () {
+  var stage = document.querySelector('[data-pick]');
+  var data = document.getElementById('pick-data');
+  if (!stage || !data) return;
+  var list; try { list = JSON.parse(data.textContent); } catch (e) { return; }
+  if (!list.length) return;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var thumbs = Array.prototype.slice.call(document.querySelectorAll('.pick-thumb'));
+  var reroll = stage.querySelector('.pick-reroll');
+  var cur = 0, rolling = false;
+  function q(k) { return stage.querySelectorAll('[data-p="' + k + '"]'); }
+  function mark(k, cls) { thumbs.forEach(function (t, i) { t.classList.toggle(cls, i === k); }); }
+  function show(k, anim) {
+    var w = list[k]; cur = k;
+    var apply = function () {
+      q('image').forEach(function (im) { im.src = w.image; im.alt = w.title; im.style.objectPosition = w.imagePos || ''; });
+      q('href').forEach(function (a) { a.href = w.href; });
+      q('title').forEach(function (e) { e.textContent = w.title; });
+      q('summary').forEach(function (e) { e.textContent = w.summary; });
+      q('kindLabel').forEach(function (e) { e.textContent = w.kindLabel; e.className = e.classList.contains('kind') ? 'kind ' + w.kind : e.className; });
+      q('year').forEach(function (e) { e.textContent = w.year; });
+      q('author').forEach(function (e) { e.textContent = w.author ? ' · 作者 ' + w.author : ''; });
+      q('play').forEach(function (a) {
+        a.href = w.play || w.href;
+        a.textContent = w.play ? '遊ぶ ▶' : 'くわしく見る →';
+        if (w.play) { a.target = '_blank'; a.rel = 'noopener'; } else { a.removeAttribute('target'); a.removeAttribute('rel'); }
+      });
+      q('more').forEach(function (a) { a.href = w.href; a.hidden = !w.play; });
+    };
+    mark(k, 'on');
+    if (!anim || reduce) { apply(); return; }
+    stage.classList.remove('is-swap'); void stage.offsetWidth; stage.classList.add('is-swap');
+    setTimeout(apply, 320); // 黄色の帯が画像をおおった瞬間に入れかえる
+  }
+  function rand(not) { var k; do { k = Math.floor(Math.random() * list.length); } while (list.length > 1 && k === not); return k; }
+  function roll() {
+    if (rolling) return;
+    var target = rand(cur);
+    if (reduce) { show(target, false); return; }
+    rolling = true; reroll.classList.add('is-rolling');
+    // 候補を順に光らせ、だんだん遅くして target で止める
+    var steps = list.length * 2 + ((target - cur + list.length) % list.length);
+    var i = 0, k = cur;
+    (function tick() {
+      k = (k + 1) % list.length; i++;
+      mark(k, 'flash');
+      if (i >= steps) {
+        mark(-1, 'flash'); rolling = false; reroll.classList.remove('is-rolling');
+        show(target, true); return;
+      }
+      setTimeout(tick, 40 + Math.pow(i / steps, 3) * 220);
+    })();
+  }
+  reroll.addEventListener('click', roll);
+  thumbs.forEach(function (t, i) { t.addEventListener('click', function () { if (!rolling && i !== cur) show(i, true); }); });
+  show(rand(-1), false); // 開くたびにちがう作品
+})();
+
+// ---------- スクロールで入ってくる動き（JS が無いときは最初から見えている） ----------
+(function () {
+  if (!('IntersectionObserver' in window)) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var groups = [
+    ['.hub-head, .live, .now-head', 'rv'],
+    ['.now-item', 'rv', 0.08],
+    ['.sec-big', 'rv-skew'],
+    ['.pick-stage, .pick-strip', 'rv'],
+    ['.rank-head', 'rv'],
+    ['.rank-item', 'rv', 0.12],
+    ['.idx-head, .idx-group, .idx-more, .creator .sec-head, .creator-card, .contact-in', 'rv']
+  ];
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } });
+  }, { rootMargin: '0px 0px -8% 0px' });
+  var start = function () {
+    groups.forEach(function (g) {
+      document.querySelectorAll(g[0]).forEach(function (el, i) {
+        el.classList.add(g[1]);
+        if (g[2]) el.style.setProperty('--rv-d', (i * g[2]) + 's');
+        io.observe(el);
+      });
+    });
+  };
+  // 入口が出ているときは、入ってから動かす
+  if (document.documentElement.classList.contains('gate-on')) document.addEventListener('civildot:entered', start, { once: true });
+  else start();
+})();
+
+// ---------- 後ろのプレイ映像: 2つの video を交互に使い、1本終わるごとに次の映像へ溶かして切りかえる ----------
+(function () {
+  var box = document.querySelector('.hub-video');
+  if (!box) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.matchMedia('(min-width: 721px)').matches) return;
+  if (navigator.connection && navigator.connection.saveData) return;
+  var clips; try { clips = JSON.parse(box.getAttribute('data-clips')); } catch (e) { return; }
+  var v = box.querySelectorAll('video'), k = 0, front = 0;
+  function load(el, src) { el.src = src; el.load(); }
+  function next() {
+    var cur = v[front], nxt = v[1 - front];
+    k = (k + 1) % clips.length;
+    var p = nxt.play(); if (p && p.catch) p.catch(function () {});
+    nxt.classList.add('on'); cur.classList.remove('on');
+    front = 1 - front;
+    setTimeout(function () { load(cur, clips[(k + 1) % clips.length]); }, 1300);
+  }
+  v.forEach(function (el) { el.addEventListener('ended', function () { if (el === v[front]) next(); }); });
+  load(v[0], clips[0]); load(v[1], clips[1 % clips.length]);
+  var p = v[0].play(); if (p && p.catch) p.catch(function () {});
+  v[0].classList.add('on');
+  // 見えていないときは止める
+  document.addEventListener('visibilitychange', function () { var el = v[front]; if (document.hidden) el.pause(); else { var q = el.play(); if (q && q.catch) q.catch(function () {}); } });
+})();

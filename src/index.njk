@@ -9,58 +9,121 @@ bodyClass: top
 {%- set showcase = openWorks | featuredFirst(site.showcaseFirst) -%}
 {%- set periods = ranking.periods if (ranking.periods and ranking.periods.length) else [{ "key": "pick", "items": [] }] -%}
 {%- set hasRanking = periods[0].key != "pick" -%}
-<section class="intro">
-  <div class="wrap intro-in">
-    <div class="intro-main">
-      <div class="tag">&gt; civildot — ブラウザで遊べる作品集</div>
-      <h1><span class="h1-brand">シヴィルドット</span><span class="h1-l">ブラウザで、</span><span class="h1-l">すぐ<em>遊べる</em>。</span></h1>
-      <p>こたつを囲んで雑談、AIとTRPG、お店の経営。ブラウザを開けば遊べるゲームと、ふだん使いの道具を集めています。</p>
-    </div>
-    <div class="intro-side">
-      <div class="stats">
-        {%- for g in site.workGroups %}
-        <div><b>{{ (openWorks | inGroup(g.key)).length }}</b>{{ g.label }}</div>
-        {%- endfor %}
-      </div>
-      <div class="links">
-        <a href="#works">作品の一覧</a>
-        <a href="{{ site.x }}" target="_blank" rel="noopener">X / {{ site.xHandle }}</a>
-        <a href="{{ site.youtube }}" target="_blank" rel="noopener">YouTube</a>
-      </div>
-    </div>
+{%- set playable = openWorks | selectattr("play") | featuredFirst(site.showcaseFirst) -%}
+{#- ようこそ（はじめての人と、しばらくぶりの人だけ。動きを減らす設定の人と、JS が無いときは出さない。?gate=1 で必ず出す、?gate=0 で出さない） #}
+<script>try{var g=+localStorage.getItem('civildot.gate')||0,f=/[?&]gate=([01])/.exec(location.search);if(f?f[1]==='1':(Date.now()-g>{{ site.gateHours or 12 }}*36e5&&!matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('gate-on')}catch(e){}</script>
+<div class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+  <div class="gate-dots" aria-hidden="true"></div>
+  <div class="gate-in">
+    <svg class="gate-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M41.5 21.5 A15 15 0 1 0 41.5 42.5" fill="none" stroke="#e9e6df" stroke-width="7.5" stroke-linecap="round"/><circle cx="47" cy="32" r="5.5" fill="#ffc53d"/></svg>
+    <p class="gate-eyebrow mono">WELCOME TO CIVILDOT</p>
+    <h2 id="gate-title" class="gate-h"><span class="gate-l" data-split>ようこそ、</span><span class="gate-l" data-split>シヴィルドットの世界へ。</span></h2>
+    <p class="gate-sub">ブラウザを開けば、すぐ遊べるゲームの町です。</p>
+    <button class="gate-go" type="button"><span>なかへ入る</span><i aria-hidden="true">▶</i><svg class="gate-ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17"/></svg></button>
+    <p class="gate-hint mono">どこを押しても入れます · Enter</p>
   </div>
-</section>
+  <div class="gate-wipe" aria-hidden="true"><i></i><i></i></div>
+</div>
 
-<section class="showcase" aria-roledescription="carousel" aria-label="作品ショーケース">
-  <div class="sc-bg" aria-hidden="true"></div>
-  <div class="sc-track" tabindex="0" aria-label="左右に送って作品を見る">
-    {%- for w in showcase %}
-    {%- set href = (w.href or ('/works/' + w.slug + '/')) | url %}
-    <article class="sc-slide{% if loop.first %} is-on{% endif %}" aria-roledescription="slide" aria-label="{{ loop.index }} / {{ showcase.length }}">
-      <a class="sc-media" href="{{ href }}" tabindex="-1">
-        <img src="{{ w.image | url }}" alt="{{ w.title }}"{% if not loop.first %} loading="lazy"{% endif %}{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}>
-        <span class="kind {{ w.kind }}">{{ w.kindLabel }}</span>
-      </a>
-      <div class="sc-cap">
-        <div class="sc-num mono" aria-hidden="true">{{ loop.index | pad2 }}</div>
-        <div class="sc-text">
-          <div class="sc-meta mono">{{ w.kindLabel }} · {{ w.year }}{% if w.author %} · <span class="sc-author">作者 {{ w.author }}</span>{% else %}{% for t in w.tech %}{% if loop.index0 < 2 %} · {{ t }}{% endif %}{% endfor %}{% endif %}</div>
-          <h2>{{ w.title }}</h2>
-          <p>{{ w.summary }}</p>
+<section class="hub" aria-labelledby="hub-title">
+  {#- 後ろで流す映像（こたべり特設サイトのプレイ映像を順に。音なし。動きを減らす設定の人とせまい画面では流さない） #}
+  <div class="hub-video" aria-hidden="true" data-clips='["/kotaberi/video/g_kotatsu.mp4","/kotaberi/video/g_sora.mp4","/kotaberi/video/g_hune.mp4","/kotaberi/video/dekakeru.mp4","/kotaberi/video/jenga.mp4"]'><video muted playsinline preload="none"></video><video muted playsinline preload="none"></video></div>
+  <div class="hub-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="wrap">
+    <div class="hub-head">
+      <div class="tag mono">&gt; civildot — ブラウザで遊べるゲームの町</div>
+      <h1 id="hub-title"><span class="h1-brand">シヴィルドット</span><span class="h1-l">ブラウザで、</span><span class="h1-l">すぐ<em>遊べる</em>。</span></h1>
+      <p>こたつを囲んで雑談、AIとTRPG、お店の経営。インストールなしで遊べるゲームと、ふだん使いの道具を集めています。</p>
+    </div>
+
+    <div class="hub-grid">
+      <article class="live" id="live" aria-labelledby="live-title">
+        <header class="live-bar">
+          <span class="onair mono" data-onair><i aria-hidden="true"></i>{{ 'CHANNEL' if site.live.channel else 'OFF AIR' }}</span>
+          <h2 id="live-title">{{ site.live.name }}の生配信</h2>
+          <a class="live-yt mono" href="{{ site.live.url }}" target="_blank" rel="noopener">YouTube <span aria-hidden="true">↗</span></a>
+        </header>
+        <div class="live-screen">
+          {%- if site.live.channel %}
+          <button class="live-play" type="button" data-embed="https://www.youtube.com/embed/live_stream?channel={{ site.live.channel }}&amp;autoplay=1&amp;mute=1">
+            <span class="live-play-ico" aria-hidden="true">▶</span><span>配信を見る</span>
+          </button>
+          {%- else %}
+          <div class="live-off" aria-hidden="true">
+            <div class="live-matrix"></div>
+            <div class="live-scan"></div>
+            <div class="live-off-text mono"><b>OFF AIR</b><span>NEXT STREAM — COMING SOON</span></div>
+          </div>
+          {%- endif %}
+          <span class="live-corner tl" aria-hidden="true"></span><span class="live-corner br" aria-hidden="true"></span>
         </div>
-        <a class="sc-btn" href="{{ href }}">{% if w.slug == 'kotaberi' %}こたべりとは{% else %}くわしく見る{% endif %} <span aria-hidden="true">→</span></a>
+        <div class="live-foot">
+          <p>{{ site.live.name }}が、ここのゲームを遊びながら、コメントに声で返します。</p>
+          <p class="live-next mono"><span>NEXT</span>{{ site.live.next or 'おしらせの準備中' }}</p>
+        </div>
+      </article>
+
+      <div class="now" aria-labelledby="now-title">
+        <div class="now-head">
+          <h2 id="now-title">いま遊べるゲーム</h2>
+          <span class="mono">{{ playable.length | pad2 }} GAMES · 登録なし</span>
+        </div>
+        <ol class="now-list">
+          {%- for w in playable %}
+          <li class="now-item" style="--i: {{ loop.index0 }}">
+            <a class="now-card" href="{{ w.play }}" target="_blank" rel="noopener">
+              <span class="now-img"><img src="{{ w.image | url }}" alt="" loading="lazy"{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}></span>
+              <span class="now-body">
+                <b>{{ w.title }}</b>
+                <small>{{ w.tagline or w.summary }}</small>
+                <span class="now-tags mono">{% if w.author %}<span>作者 {{ w.author }}</span>{% endif %}<em class="mv live" data-live="{{ w.slug }}" hidden></em></span>
+              </span>
+              <span class="now-go mono">遊ぶ<i aria-hidden="true">▶</i></span>
+            </a>
+            <a class="now-more mono" href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}">くわしく →</a>
+          </li>
+          {%- endfor %}
+        </ol>
+        <a class="now-all" href="#works"><span class="mono">ALL WORKS</span>ほかの作品も見る <i aria-hidden="true">↓</i></a>
       </div>
-    </article>
-    {%- endfor %}
-  </div>
-  <div class="wrap sc-ctrl">
-    <div class="sc-bar" aria-hidden="true"><i></i></div>
-    <div class="sc-count mono" aria-live="polite"><b class="sc-cur">01</b> / {{ showcase.length | pad2 }}</div>
-    <button class="sc-prev" type="button" aria-label="前の作品">←</button>
-    <button class="sc-next" type="button" aria-label="次の作品">→</button>
+    </div>
   </div>
 </section>
 
+{%- set pickList = openWorks | pickData %}
+{%- set p0 = pickList[0] %}
+<section class="pick" id="pick" aria-labelledby="pick-title">
+  <div class="wrap">
+    <div class="sec-big">
+      <span class="sec-big-en mono" aria-hidden="true">TODAY'S PICK</span>
+      <h2 id="pick-title">きょうの おすすめ</h2>
+      <p>開くたびに、ちがう作品を1つ選んで紹介します。</p>
+    </div>
+    <div class="pick-stage" data-pick>
+      <a class="pick-media" href="{{ p0.href }}" data-p="href">
+        <img src="{{ p0.image }}" alt="{{ p0.title }}" data-p="image" loading="lazy">
+        <span class="kind {{ p0.kind }}" data-p="kindLabel">{{ p0.kindLabel }}</span>
+        <span class="pick-wipe" aria-hidden="true"></span>
+      </a>
+      <div class="pick-body">
+        <div class="pick-meta mono"><span data-p="kindLabel">{{ p0.kindLabel }}</span> · <span data-p="year">{{ p0.year }}</span><span data-p="author">{% if p0.author %} · 作者 {{ p0.author }}{% endif %}</span></div>
+        <h3 data-p="title">{{ p0.title }}</h3>
+        <p data-p="summary">{{ p0.summary }}</p>
+        <div class="pick-btns">
+          <a class="pick-btn" href="{{ p0.play or p0.href }}" data-p="play"{% if p0.play %} target="_blank" rel="noopener"{% endif %}>{{ '遊ぶ ▶' if p0.play else 'くわしく見る →' }}</a>
+          <a class="pick-btn sub" href="{{ p0.href }}" data-p="more"{% if not p0.play %} hidden{% endif %}>くわしく見る</a>
+          <button class="pick-reroll" type="button"><i aria-hidden="true">⟳</i>選び直す</button>
+        </div>
+      </div>
+    </div>
+    <ul class="pick-strip" aria-label="おすすめの候補">
+      {%- for w in pickList %}
+      <li><button type="button" class="pick-thumb{% if loop.first %} on{% endif %}" data-k="{{ loop.index0 }}" aria-label="{{ w.title }}"><img src="{{ w.image }}" alt="" loading="lazy"></button></li>
+      {%- endfor %}
+    </ul>
+  </div>
+  <script type="application/json" id="pick-data">{{ pickList | dump | safe }}</script>
+</section>
 <div class="tapes" aria-hidden="true">
   <div class="tape tape-back"><div class="tape-run">
     {%- for n in [1, 2] %}<span>

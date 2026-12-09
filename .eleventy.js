@@ -50,6 +50,14 @@ module.exports = function (eleventyConfig) {
     return list.slice(0, 3);
   });
 
+  // トップの「きょうのおすすめ」: 候補の作品を、ページの中の JSON に入れる形にする
+  eleventyConfig.addFilter("pickData", function (works) {
+    return works.map(function (w) {
+      return { slug: w.slug, title: w.title, kind: w.kind, kindLabel: w.kindLabel, year: w.year, summary: w.summary,
+        image: w.image, imagePos: w.imagePos || "", href: w.href || ("/works/" + w.slug + "/"), play: w.play || "", author: w.author || "" };
+    });
+  });
+
   // 作品の組（works.json の group、組の名前は site.json の workGroups）
   eleventyConfig.addFilter("inGroup", function (works, key) {
     return works.filter(function (w) { return w.group === key; });

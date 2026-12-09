@@ -18,6 +18,13 @@
   "kotaberiLobby": "https://kotaberi.civildot.dev/",
   "countApi": "https://count.civildot.dev",
   "showPickup": false,
+  "live": {
+    "name": "ドットちゃん",
+    "channel": "",
+    "url": "https://www.youtube.com/@%E3%82%B7%E3%83%B4%E3%82%A3%E3%83%AB%E3%83%89%E3%83%83%E3%83%88",
+    "next": ""
+  },
+  "gateHours": 12,
   "rankPick": ["kotaberi", "lorenest", "lore-hourglass"],
   "workGroups": [
     { "key": "play", "label": "ブラウザで遊べる", "note": "インストールなしで、すぐ遊べるゲーム" },
