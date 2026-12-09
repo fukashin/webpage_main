@@ -10,7 +10,7 @@
 <meta name="description" content="{{ pageDesc }}">
 <link rel="canonical" href="{{ page.url | url | absolute(site.url) }}">
 <meta property="og:type" content="{{ 'article' if ogType == 'article' else 'website' }}">
-<meta property="og:site_name" content="{{ site.name }}">
+<meta property="og:site_name" content="{{ site.world }}">
 <meta property="og:title" content="{{ pageTitle }}">
 <meta property="og:description" content="{{ pageDesc }}">
 <meta property="og:url" content="{{ page.url | url | absolute(site.url) }}">
@@ -24,6 +24,16 @@
 <meta name="google-site-verification" content="{{ site.searchConsoleToken }}">
 {%- endif %}
 {%- if page.url == '/' %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "{{ site.world }}",
+  "alternateName": ["{{ site.worldEn }}", "{{ site.name }}"],
+  "url": "{{ '/' | url | absolute(site.url) }}",
+  "publisher": { "@type": "Person", "name": "{{ site.name }}" }
+}
+</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -54,7 +64,7 @@ gtag('config', '{{ site.ga4 }}');
 
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="{{ '/' | url }}">civildot<b>@portfolio</b><span class="cmd">:~$ ls works</span><span class="cursor"></span></a>
+    <a class="brand" href="{{ '/' | url }}" aria-label="{{ site.world }} トップへ"><svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M41.5 21.5 A15 15 0 1 0 41.5 42.5" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><circle cx="47" cy="32" r="6" fill="#ffc53d"/></svg><span class="brand-name">{{ site.world }}</span><span class="brand-en">{{ site.worldEn }}</span></a>
     <nav class="nav-inline" aria-label="このサイトの主な場所">
       <a href="{{ '/' | url }}#live">LIVE</a>
       <a href="{{ '/' | url }}#pick">PICK</a>
@@ -105,8 +115,8 @@ gtag('config', '{{ site.ga4 }}');
   <div class="wrap">
     <div class="foot-top">
       <div class="foot-brand">
-        <a class="foot-logo mono" href="{{ '/' | url }}" aria-label="シヴィルドット トップへ">civildot<span class="foot-cursor" aria-hidden="true"></span></a>
-        <p>ブラウザで、すぐ<em>遊べる</em>。<br>シヴィルドットのゲームと道具。</p>
+        <a class="foot-logo mono" href="{{ '/' | url }}" aria-label="{{ site.world }} トップへ">{{ site.worldEn | lower }}<span class="foot-cursor" aria-hidden="true"></span></a>
+        <p>ブラウザで、すぐ<em>遊べる</em>。<br>ゲームの町、{{ site.world }}。<br><small>運営 {{ site.company }}</small></p>
       </div>
       <div class="foot-cols">
         <nav aria-label="遊べる作品（下）">
