@@ -49,10 +49,15 @@ bodyClass: top
             <span class="live-play-ico" aria-hidden="true">▶</span><span>配信を見る</span>
           </button>
           {%- else %}
-          <div class="live-off" aria-hidden="true">
-            <div class="live-matrix"></div>
-            <div class="live-scan"></div>
-            <div class="live-off-text mono"><b>OFF AIR</b><span>NEXT STREAM — COMING SOON</span></div>
+          <div class="live-off">
+            <div class="live-matrix" aria-hidden="true"></div>
+            <div class="live-scan" aria-hidden="true"></div>
+            <div class="live-off-text mono" aria-hidden="true"><b>OFF AIR</b></div>
+            <div class="live-sleep">
+              <img src="{{ '/img/dotchan/sleep.webp' | url }}" alt="おやすみ中の{{ site.live.name }}" width="760" height="490" loading="lazy">
+              <span class="zzz mono" aria-hidden="true"><i>Z</i><i>z</i><i>z</i></span>
+            </div>
+            <span class="live-off-sub mono" aria-hidden="true">おやすみ中 — NEXT STREAM COMING SOON</span>
           </div>
           {%- endif %}
           <span class="live-corner tl" aria-hidden="true"></span><span class="live-corner br" aria-hidden="true"></span>
