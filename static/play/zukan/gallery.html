@@ -52,8 +52,15 @@
   #dInfo dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 0; font-size: 15px; line-height: 1.5; }
   #dInfo dt { color: var(--sub); white-space: nowrap; }
   #dInfo dd { margin: 0; }
-  #dInfo .big { font-size: 28px; line-height: 1.1; }
-  #dInfo .big + .note { vertical-align: 3px; }
+  /* 自己評価とゲーム内評価: 2つの箱に分けて、横に並べる（せまいときは縦） */
+  #dInfo .evals { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 0 0 14px; }
+  #dInfo .ev { border: 2px solid var(--red); border-radius: 12px; padding: 8px 12px 10px; background: #fff; line-height: 1.5; font-size: 14px; }
+  #dInfo .ev.game { border-color: var(--machine); border-radius: 6px; }
+  #dInfo .ev.game.miss { border-color: var(--machine-miss); }
+  #dInfo .ev h3 { margin: 0 0 2px; font-size: 13px; letter-spacing: .1em; color: var(--red); }
+  #dInfo .ev.game h3 { color: var(--machine); }
+  #dInfo .ev.game.miss h3 { color: var(--machine-miss); }
+  #dInfo .big { font-size: 28px; line-height: 1.15; font-weight: 700; }
   #dInfo .note { font-size: 13px; color: var(--sub); }
   #dSame { grid-column: 1 / -1; border-top: 1px dashed var(--line); padding-top: 14px; }
   #dSame h3 { margin: 0 0 8px; font-size: 15px; }

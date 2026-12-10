@@ -1,5 +1,6 @@
 // ドットちゃんの3つのゲーム（皮むき・アクション・らくがき）の1人用を、サイトに写す。
 //   node tools/copy_games.mjs → npx @11ty/eleventy
+//   node tools/copy_games.mjs zukan   ← 名前を書くと、そのゲームだけ写し直す（ほかはそのまま）
 //
 //   static/play/kawamuki/      ← G:\開発\create2\dotchan-sagyou  の web/ と rules/   → civildot.dev/play/kawamuki/
 //   static/play/wanawana-run/  ← G:\開発\create2\dotchan-action  の web/ と rules/   → civildot.dev/play/wanawana-run/
@@ -54,11 +55,15 @@ function walk(dir, fn) {
   }
 }
 
-fs.rmSync(PLAY, { recursive: true, force: true });
+const pick = process.argv.slice(2);
+for (const s of pick) if (!GAMES.some((g) => g.slug === s)) throw new Error(`知らないゲーム: ${s}`);
+if (!pick.length) fs.rmSync(PLAY, { recursive: true, force: true });
 
 for (const g of GAMES) {
+  if (pick.length && !pick.includes(g.slug)) continue;
   const src = path.join(SRC, g.dir);
   const dst = path.join(PLAY, g.slug);
+  fs.rmSync(dst, { recursive: true, force: true });
   if (g.exportGallery) {
     const { exportGallery } = await import(pathToFileURL(path.join(src, "tools", "export.mjs")).href);
     const r = exportGallery({ outDir: dst });

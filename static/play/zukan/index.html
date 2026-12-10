@@ -36,6 +36,8 @@
   #theme .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .how { margin: 0; padding-left: 1.2em; font-size: 14px; line-height: 1.8; color: var(--text); }
 
+  #result .evl { font-size: 13px; font-weight: 700; letter-spacing: .1em; color: var(--machine); }
+  #result .evl.miss { color: var(--machine-miss); }
   #result h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.4; }
   #result h2.hit { color: var(--machine); }
   #result h2.miss { color: var(--machine-miss); }
@@ -44,9 +46,9 @@
   #result .note { font-size: 13px; color: var(--sub); line-height: 1.7; }
   #result h3 { font-size: 15px; margin: 14px 0 8px; }
   .strip { display: flex; gap: 14px; flex-wrap: wrap; }
-  .mini { width: 104px; text-align: center; --fw: 5px; font-size: 12px; line-height: 1.4; }
+  .mini { width: 122px; text-align: center; --fw: 5px; font-size: 12px; line-height: 1.4; }
   .mini .frame { margin-bottom: 5px; }
-  .mini .who { color: var(--sub); }
+  .mini .who { color: var(--sub); font-size: 11px; }
   #versus { font-size: 16px; font-weight: 700; margin-top: 10px; }
 
   /* トップ画面（はじめに出る。「◀ トップ」でもどってくる） */
@@ -100,7 +102,7 @@
   <header>
     <button class="btn" type="button" id="bTop" title="トップ画面にもどります">◀ トップ</button>
     <h1>ドットちゃんのお絵かき図鑑</h1>
-    <p>ドットちゃんと同じ筆（線は 12 本まで）で描いて、機械に当ててもらいます。</p>
+    <p>ドットちゃんと同じ筆（線は 12 本まで）で描いて、ゲームに当ててもらいます。</p>
     <a class="btn" href="./" id="toAtelier">アトリエ</a>
     <a class="btn" href="gallery.html">図鑑を見る</a>
   </header>
@@ -121,7 +123,7 @@
         <ul class="how">
           <li>お題の絵を、紙にマウスか指で描きます。線は 12 本までです。</li>
           <li>描いた線は、ドットちゃんと同じ「なめらかな線」に直ります（少し形が変わります）。</li>
-          <li>「できた！」を押すと、機械が見本と比べて、何に見えたかと点数を出します。</li>
+          <li>「できた！」を押すと、ゲームが見本と比べて、何に見えたかと点数（ゲーム内評価）を出します。</li>
           <li>「見本を 3 秒見る」を使うと、見本をパッと見てから描く遊びになります。</li>
           <li>描いた絵は、どこにも残りません。</li>
         </ul>
@@ -138,12 +140,12 @@
     </div>
     <div class="tcard">
       <div class="logo" id="topName"><span class="l1">ドットちゃんの</span><span class="l2" aria-label="お絵かき図鑑">お絵かき図鑑</span></div>
-      <div class="tag">12 本の線で描いて、機械に当ててもらおう</div>
+      <div class="tag">12 本の線で描いて、ゲームに当ててもらおう</div>
       <ol>
         <li><span class="ic"><span class="n">1</span><svg viewBox="0 0 40 40"><rect x="7" y="6" width="26" height="30" rx="3"/><path d="M15 15c0-4 10-4 10 0 0 4-5 4-5 8"/><path d="M20 29v.5"/></svg></span><div><b>お題が出る</b>「りんご」「ねこ」など、お題が1つ出ます。やさしい・ふつう・むずかしい、の3つの段があります。</div></li>
         <li><span class="ic"><span class="n">2</span><svg viewBox="0 0 40 40"><path d="M6 31c5-6 8 2 13-4s7 1 11-3"/><path d="M27 7l6 6-12 12-7 1 1-7z"/></svg></span><div><b>12 本の線で描く</b>マウスか指で、紙に描きます。線は 12 本まで。描いた線は、ドットちゃんと同じ、なめらかな線に直ります。</div></li>
-        <li><span class="ic"><span class="n">3</span><svg viewBox="0 0 40 40"><circle cx="17" cy="17" r="10"/><path d="M24.5 24.5L33 33"/><path d="M12.5 17.5l3.5 3.5 6-7"/></svg></span><div><b>機械が当てる</b>「できた！」を押すと、機械が見本の絵とくらべて、何に見えたかと点数を出します。お題どおりに見えたら当たり。</div></li>
-        <li><span class="ic"><span class="n">4</span><svg viewBox="0 0 40 40"><path d="M5 9h30v22H5z"/><path d="M20 9v22"/><path d="M9 25c2-6 5-6 7-1"/><path d="M27 15a3 3 0 1 0 .1 0"/><path d="M24 26h7"/></svg></span><div><b>ドットちゃんとくらべる</b>同じお題の、ドットちゃんの絵と点数でくらべられます。ドットちゃんが当てた絵は、図鑑の見本に加わっていきます。</div></li>
+        <li><span class="ic"><span class="n">3</span><svg viewBox="0 0 40 40"><circle cx="17" cy="17" r="10"/><path d="M24.5 24.5L33 33"/><path d="M12.5 17.5l3.5 3.5 6-7"/></svg></span><div><b>ゲームが当てる</b>「できた！」を押すと、ゲームが見本の絵とくらべて、何に見えたかと点数（ゲーム内評価）を出します。お題どおりに見えたら当たり。</div></li>
+        <li><span class="ic"><span class="n">4</span><svg viewBox="0 0 40 40"><path d="M5 9h30v22H5z"/><path d="M20 9v22"/><path d="M9 25c2-6 5-6 7-1"/><path d="M27 15a3 3 0 1 0 .1 0"/><path d="M24 26h7"/></svg></span><div><b>ドットちゃんとくらべる</b>同じお題の、ドットちゃんの絵と、ゲーム内評価の点でくらべられます。ドットちゃんが当てた絵は、図鑑の見本に加わっていきます。</div></li>
       </ol>
       <div class="hint">「見本を 3 秒見る」を使うと、見本をパッと見てから描く遊びになります（そのときは、記録に数えません）。描いた絵は、どこにも送らず、残しません。</div>
       <div class="go">

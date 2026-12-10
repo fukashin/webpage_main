@@ -177,13 +177,14 @@ $("bDone").onclick = () => {
   for (const [board, value] of rec.send) sendScore(board, value);
   se(j.hit ? "hit" : "miss");
   const box = $("result");
-  const head = h("h2", j.hit ? "hit" : "miss", j.hit ? `◎ 機械にも「${j.seen}」に見えた！` : `✕ 機械には「${j.seen}」に見えた`);
+  const lbl = h("div", `evl${j.hit ? "" : " miss"}`, "ゲーム内評価（ゲームが、見本の絵とくらべた結果）");
+  const head = h("h2", j.hit ? "hit" : "miss", j.hit ? `◎「${j.seen}」に見えた！ 当たり` : `✕「${j.seen}」に見えた（はずれ）`);
   const pts = h("div", "pts");
   const b = h("b", `mscore${j.hit ? "" : " miss"}`, String(j.score ?? "—"));
-  pts.append(h("span", null, "機械の点"), b, h("span", "note", `点（「${theme.name}」の見本との近さ）`));
-  const note = h("div", "note", `機械の候補: ${j.top.map((t) => t.theme).join(" → ")}`);
+  pts.append(h("span", null, "ゲーム内評価"), b, h("span", "note", `点（「${theme.name}」の見本との近さ）`));
+  const note = h("div", "note", `候補: ${j.top.map((t) => t.theme).join(" → ")}`);
   const rec2 = h("div", "note", peeked ? "見本を見て描いた絵は、記録に数えません。" : `きょう当てた数: ${rec.hits.n} 枚`);
-  box.replaceChildren(head, pts, note, rec2);
+  box.replaceChildren(lbl, head, pts, note, rec2);
 
   // いちばん近かった見本
   const ref = refs.find((r) => r.id === j.ref);
@@ -194,14 +195,14 @@ $("bDone").onclick = () => {
     box.append(strip);
   }
 
-  // ドットちゃんの同じお題の絵と、機械の点でくらべる
+  // ドットちゃんの同じお題の絵と、ゲーム内評価の点でくらべる（自己評価は、くらべない）
   const dot = works.filter((w) => w.tool === "brush" && w.theme === theme.name && w.judge && !w.sample).sort((a, c) => c.judge.score - a.judge.score);
   box.append(h("h3", null, `ドットちゃんの「${theme.name}」`));
   if (dot.length) {
     const strip = h("div", "strip");
-    for (const w of dot.slice(0, 3)) strip.append(mini(w, [w.title, `機械 ${w.judge.hit ? "◎" : `「${w.judge.seen}」？`} ${w.judge.score}点${w.practice ? "（練習）" : ""}`]));
+    for (const w of dot.slice(0, 3)) strip.append(mini(w, [w.title, `ゲーム内評価 ${w.judge.hit ? "◎" : "✕"}${w.judge.score}点${w.practice ? "（練習）" : ""}`, ...(w.score != null ? [`自己評価 ${w.score}点`] : [])]));
     const top = dot[0].judge.score;
-    const vs = h("div", null, j.score > top ? `あなた ${j.score} 点 ／ ドットちゃん ${top} 点 → あなたの勝ち！` : j.score < top ? `あなた ${j.score} 点 ／ ドットちゃん ${top} 点 → ドットちゃんの勝ち！` : `あなた ${j.score} 点 ／ ドットちゃん ${top} 点 → 引き分け！`);
+    const vs = h("div", null, "ゲーム内評価で: " + (j.score > top ? `あなた ${j.score} 点 ／ ドットちゃん ${top} 点 → あなたの勝ち！` : j.score < top ? `あなた ${j.score} 点 ／ ドットちゃん ${top} 点 → ドットちゃんの勝ち！` : `あなた ${j.score} 点 ／ ドットちゃん ${top} 点 → 引き分け！`));
     vs.id = "versus";
     box.append(strip, vs);
     if (j.score > top) setTimeout(() => se("win"), 700);
@@ -263,7 +264,7 @@ function openTop(on) {
 // 「◀ ドットピアにもどる」: サイトの上で開いたときは、同じサイトの中のアドレスにする
 if (/(^|\.)civildot\.dev$/.test(location.hostname)) for (const a of document.querySelectorAll("#siteBtn")) a.href = "/works/zukan/";
 
-/** トップ画面の見本の動き: ドットちゃんの絵を、筆が1本ずつ描き、機械の判定の札を出して、次の絵へ。 */
+/** トップ画面の見本の動き: ドットちゃんの絵を、筆が1本ずつ描き、ゲーム内評価の札を出して、次の絵へ。 */
 const demo = (() => {
   const sheet = makeSvg();
   $("dPaper").append(sheet);

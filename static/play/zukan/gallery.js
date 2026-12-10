@@ -42,8 +42,9 @@ function card(w, order = null) {
   frame.append(thumb(w, data.tools));
   const meta = h("div", "meta");
   meta.append(`お題: ${w.theme}`);
-  if (w.score != null) meta.append(" ・ ", h("span", "score", `${w.score}点`));
-  if (w.judge) meta.append(h("br"), h("span", `mscore${w.judge.hit ? "" : " miss"}`, w.judge.hit ? `機械 ◎ ${w.judge.score}点` : `機械「${w.judge.seen}」？ ${w.judge.score}点`));
+  // 自己評価（ドットちゃんが自分で付けた点）と、ゲーム内評価（ゲームが見本とくらべた点）は、行を分けて出す
+  if (w.score != null) meta.append(h("br"), "自己評価 ", h("span", "score", `${w.score}点`));
+  if (w.judge) meta.append(h("br"), "ゲーム内評価 ", h("span", `mscore${w.judge.hit ? "" : " miss"}`, `${w.judge.hit ? "◎" : "✕"} ${w.judge.score}点`));
   const bs = badges(w);
   if (bs.length) meta.append(h("br"), ...bs.flatMap((x) => [x, " "]));
   b.append(frame, h("div", "ttl", w.title || w.theme), meta);
@@ -96,18 +97,22 @@ function open(w) {
   };
   row("お題", `${w.theme}${w.level ? `（${levelLabel(w.level)}）` : ""}`);
   row("何枚目", same.length > 1 ? `このお題の ${idx + 1} 枚目（全部で ${same.length} 枚）` : "このお題の 1 枚目");
-  /** 大きな数と、小さな説明を、1行に並べる。 */
-  const big = (n, cls, note) => {
-    const f = document.createDocumentFragment();
-    f.append(h("span", `${cls} big`, `${n} 点`), " ", h("span", "note", note));
-    return f;
-  };
-  row("自分の点", w.score != null ? big(w.score, "score", "ドットちゃんが自分で付けた点") : "なし", w.score != null ? null : "note");
+  // 評価は2つの箱に分ける: 自己評価（ドットちゃんが自分で付けた点）と、ゲーム内評価（ゲームが見本とくらべた結果）
+  const evals = h("div", "evals");
+  const self = h("section", "ev self");
+  self.append(h("h3", null, "自己評価"), h("div", `big${w.score != null ? " score" : ""}`, w.score != null ? `${w.score} 点` : "なし"), h("div", "note", "ドットちゃんが、自分の絵を見て付けた点"));
+  evals.append(self);
   if (w.judge) {
     const j = w.judge;
-    row("機械の判定", j.hit ? `◎ 機械にも「${j.seen}」に見えた（当たり）` : `✕ 機械には「${j.seen}」に見えた（はずれ）`, `mscore${j.hit ? "" : " miss"}`);
-    row("機械の点", big(j.score, `mscore${j.hit ? "" : " miss"}`, `「${w.theme}」の見本との近さ`), null);
-    if (Array.isArray(j.top) && j.top.length) row("機械の候補", j.top.map((t) => t.theme).join(" → "), "note");
+    const game = h("section", `ev game${j.hit ? "" : " miss"}`);
+    game.append(
+      h("h3", null, "ゲーム内評価"),
+      h("div", `big mscore${j.hit ? "" : " miss"}`, `${j.score} 点`),
+      h("div", `mscore${j.hit ? "" : " miss"}`, j.hit ? `◎「${j.seen}」に見えた（当たり）` : `✕「${j.seen}」に見えた（はずれ）`),
+      h("div", "note", `ゲームが、見本の絵とくらべた結果。点は「${w.theme}」の見本との近さ`),
+    );
+    if (Array.isArray(j.top) && j.top.length) game.append(h("div", "note", `候補: ${j.top.map((t) => t.theme).join(" → ")}`));
+    evals.append(game);
   }
   row("描く前の一言", w.line ? `「${w.line}」` : "");
   row("できあがりの一言", w.comment ? `「${w.comment}」` : "");
@@ -120,7 +125,7 @@ function open(w) {
   title.id = "dTitle";
   const bs = h("div", "badges");
   bs.append(...badges(w));
-  info.replaceChildren(title, bs, dl);
+  info.replaceChildren(title, bs, evals, dl);
 
   const sameEl = $("dSame");
   sameEl.replaceChildren();
