@@ -34,6 +34,8 @@ bodyClass: top
       <div class="tag mono">WELCOME — ようこそ、ゲームの町へ</div>
       <h1 id="hub-title"><span class="h1-brand">{{ site.world }}</span><span class="h1-l">ブラウザで、</span><span class="h1-l">すぐ<em>遊べる</em>。</span></h1>
       <p>こたつを囲んで雑談、AIとTRPG、お店の経営。インストールなしで遊べるゲームと、ふだん使いの道具を集めています。</p>
+      {#- 町のにぎわい（count.civildot.dev の /v1/visitors。読めないときは出さない） #}
+      <p class="town mono" data-town hidden><span class="town-now"><i aria-hidden="true"></i>いま <b data-town-now>0</b> 人が町にいます</span><span class="town-today">きょうの訪問者 <b data-town-today>0</b> 人</span></p>
     </div>
 
     <div class="hub-grid">
@@ -68,16 +70,20 @@ bodyClass: top
         </div>
       </article>
 
+      {#- 右: 代表の3作（集計があれば順位の順、なければ site.json の rankPick の順）。ほかは下のジャンルの列で #}
+      {%- set top3 = (works | topRanked(periods[0].items, site.rankPick)) %}
       <div class="now" aria-labelledby="now-title">
         <div class="now-head">
-          <h2 id="now-title">いま遊べるゲーム</h2>
-          <span class="mono">{{ playable.length | pad2 }} GAMES · 登録なし</span>
+          <h2 id="now-title">人気のゲーム</h2>
+          <span class="mono">{{ 'TOP 3 · ' + periods[0].updated + 'の集計' if hasRanking else 'TOP 3 · 登録なし' }}</span>
         </div>
         <ol class="now-list">
-          {%- for w in playable %}
+          {%- for t in top3 %}
+          {%- set w = t.work %}
+          {%- set ext = w.play and not (w.play | string).startsWith('/') %}
           <li class="now-item" style="--i: {{ loop.index0 }}">
-            <a class="now-card" href="{{ w.play }}" target="_blank" rel="noopener">
-              <span class="now-img"><img src="{{ w.image | url }}" alt="" loading="lazy"{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}></span>
+            <a class="now-card" href="{{ (w.play | url) if w.play else ((w.href or ('/works/' + w.slug + '/')) | url) }}"{% if ext %} target="_blank" rel="noopener"{% endif %}>
+              <span class="now-img"><img src="{{ w.image | url }}" alt="" loading="lazy"{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}><span class="now-rank mono" aria-label="{{ loop.index }}位">{{ loop.index }}</span></span>
               <span class="now-body">
                 <b>{{ w.title }}</b>
                 <small>{{ w.tagline or w.summary }}</small>
@@ -89,8 +95,39 @@ bodyClass: top
           </li>
           {%- endfor %}
         </ol>
-        <a class="now-all" href="#works"><span class="mono">ALL WORKS</span>ほかの作品も見る <i aria-hidden="true">↓</i></a>
+        <a class="now-all" href="#genres"><span class="mono">ALL GAMES</span>ジャンル別に {{ playable.length }} 作を見る <i aria-hidden="true">↓</i></a>
       </div>
+    </div>
+
+    {#- ジャンルごとの横の列（works.json の genre。site.json の genres の順） #}
+    <div class="genres" id="genres">
+      {%- for gn in site.genres %}
+      {%- set gw = playable | inGenre(gn.key) %}
+      {%- if gw.length %}
+      <section class="genre" aria-labelledby="genre-{{ gn.key }}">
+        <header class="genre-head">
+          <span class="genre-en mono" aria-hidden="true">{{ gn.en }}</span>
+          <h3 id="genre-{{ gn.key }}">{{ gn.label }}</h3>
+          <span class="genre-n mono">{{ gw.length }}</span>
+          <small>{{ gn.note }}</small>
+          <span class="genre-arrows" hidden><button type="button" class="genre-btn" data-dir="-1" aria-label="{{ gn.label }}を左へ">‹</button><button type="button" class="genre-btn" data-dir="1" aria-label="{{ gn.label }}を右へ">›</button></span>
+        </header>
+        <ul class="genre-track">
+          {%- for w in gw %}
+          {%- set ext = not (w.play | string).startsWith('/') %}
+          <li class="gcard">
+            <a class="gcard-play" href="{{ w.play | url }}"{% if ext %} target="_blank" rel="noopener"{% endif %}>
+              <span class="gcard-img"><img src="{{ w.image | url }}" alt="" loading="lazy"{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}>{% if w.statusLabel %}<span class="gcard-status mono">{{ w.statusLabel }}</span>{% endif %}<em class="mv live" data-live="{{ w.slug }}" hidden></em></span>
+              <b>{{ w.title }}</b>
+              <small>{{ w.tagline or w.summary }}</small>
+            </a>
+            <a class="gcard-more mono" href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}">{% if w.author %}作者 {{ w.author }} · {% endif %}くわしく →</a>
+          </li>
+          {%- endfor %}
+        </ul>
+      </section>
+      {%- endif %}
+      {%- endfor %}
     </div>
   </div>
 </section>

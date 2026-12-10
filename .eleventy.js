@@ -30,6 +30,11 @@ module.exports = function (eleventyConfig) {
   });
 
   // トップのショーケース用: 指定した作品を先頭に出し、残りは works.json の順のまま
+  // トップのジャンルの列: works.json の genre が key の作品だけ
+  eleventyConfig.addFilter("inGenre", function (works, key) {
+    return works.filter(function (w) { return w.genre === key; });
+  });
+
   eleventyConfig.addFilter("featuredFirst", function (works, slug) {
     var first = works.filter(function (w) { return w.slug === slug; });
     return first.concat(works.filter(function (w) { return w.slug !== slug; }));

@@ -9,6 +9,8 @@ const PERIODS = [              // ランキングの期間（日本時間の昨�
   { key: "30d", days: 30 },
 ];
 
+const SITE = "site";          // サイトそのもの（ドットピアの訪問者）。順位には入れない
+
 const cors = { "access-control-allow-origin": "*" };
 
 function json(data, status = 200, extra = {}) {
@@ -44,7 +46,7 @@ async function readSignal(req, env) {
   let b;
   try { b = JSON.parse(text); } catch { return null; }
   if (!b || typeof b.g !== "string" || typeof b.id !== "string") return null;
-  if (!games(env).includes(b.g) || !/^[0-9a-f]{16}$/.test(b.id)) return null;
+  if ((b.g !== SITE && !games(env).includes(b.g)) || !/^[0-9a-f]{16}$/.test(b.id)) return null;
   return b;
 }
 
@@ -78,6 +80,16 @@ async function live(url, env) {
   const head = { "cache-control": "public, max-age=20" };
   if (g) return games(env).includes(g) ? json({ g, now: now[g] }, 200, head) : json({ error: "unknown game" }, 404);
   return json({ now }, 200, head);
+}
+
+// 町のにぎわい: いまサイトを開いているタブの数と、きょう（日本時間）来たブラウザの数（同じブラウザは1日1回）
+async function visitors(env) {
+  const since = Math.floor(Date.now() / 1000) - LIVE_SEC;
+  const [now, today] = await Promise.all([
+    env.DB.prepare("SELECT COUNT(*) AS n FROM live WHERE g = ?1 AND t > ?2").bind(SITE, since).first(),
+    env.DB.prepare("SELECT n FROM plays WHERE day = ?1 AND g = ?2").bind(jstDay(), SITE).first(),
+  ]);
+  return json({ now: now ? now.n : 0, today: today ? today.n : 0 }, 200, { "cache-control": "public, max-age=30" });
 }
 
 // 公開してよいのは順位と前回の順位だけ（回数は出さない）
@@ -154,9 +166,10 @@ export default {
         }
         if (path === "/v1/live") return await live(url, env);
         if (path === "/v1/ranking") return await ranking(env);
+        if (path === "/v1/visitors") return await visitors(env);
         if (path === "/v1/daily") return await daily(req, url, env);
         if (path === "/") {
-          return new Response("civildot count v1 — https://civildot.dev/\n遊ばれた回数（1日1回）と、いま遊んでいる人数を数える受け口です。名前・IPアドレス・Cookie は記録しません。\n", { headers: { "content-type": "text/plain; charset=utf-8", ...cors } });
+          return new Response("civildot count v1 — https://civildot.dev/\n遊ばれた回数（1日1回）と、いま遊んでいる人数、サイトの訪問者の数を数える受け口です。名前・IPアドレス・Cookie は記録しません。\n", { headers: { "content-type": "text/plain; charset=utf-8", ...cors } });
         }
       }
       return empty(404);

@@ -99,5 +99,6 @@ description: シヴィルドット製作所が提供するアプリケーショ�
 
 <h2>本ウェブサイトについて</h2>
 <p>本ウェブサイト（ポートフォリオサイト）では、アクセス状況の把握のために Google Analytics を利用しています。Google Analytics は Cookie を使用して、個人を特定しない形で閲覧情報を収集します。収集される情報や無効化の方法については、<a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">Google のポリシーと規約</a>をご確認ください。</p>
+<p>また、トップページに「いま町にいる人数」「きょうの訪問者数」と、各ゲームの「遊ばれた回数による順位」「いま遊んでいる人数」を出すために、自前の集計（count.civildot.dev、Cloudflare Workers / D1）を使っています。送るのはページまたはゲームの名前と、タブを開くたびに作る使い捨ての番号だけで、名前・IP アドレス・Cookie は記録しません。同じブラウザを1日に1回だけ数えるため、ブラウザの localStorage に日付を1つ保存します。保存した回数は、日ごと・ページごとの合計だけで、400日を過ぎると消します。</p>
 
-<p class="updated">最終更新日：2026年10月20日</p>
+<p class="updated">最終更新日：2026年12月10日</p>

@@ -387,3 +387,43 @@
   // 見えていないときは止める
   document.addEventListener('visibilitychange', function () { var el = v[front]; if (document.hidden) el.pause(); else { var q = el.play(); if (q && q.catch) q.catch(function () {}); } });
 })();
+
+// ---------- ジャンルの列: はみ出したときだけ左右の矢印を出す ----------
+(function () {
+  document.querySelectorAll('.genre').forEach(function (g) {
+    var track = g.querySelector('.genre-track'), arrows = g.querySelector('.genre-arrows');
+    if (!track || !arrows) return;
+    var btns = arrows.querySelectorAll('.genre-btn');
+    function update() {
+      var over = track.scrollWidth > track.clientWidth + 4;
+      arrows.hidden = !over;
+      btns[0].disabled = track.scrollLeft < 4;
+      btns[1].disabled = track.scrollLeft + track.clientWidth > track.scrollWidth - 4;
+    }
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () { track.scrollBy({ left: +b.getAttribute('data-dir') * track.clientWidth * 0.8, behavior: 'smooth' }); });
+    });
+    track.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  });
+})();
+
+// ---------- 町のにぎわい（いま◯人・きょうの訪問者。count.civildot.dev。読めないとき・0人のときは出さない） ----------
+(function () {
+  var box = document.querySelector('[data-town]'), sec = document.querySelector('[data-count-api]');
+  if (!box || !sec || !window.fetch) return;
+  var api = sec.getAttribute('data-count-api');
+  var nowEl = box.querySelector('[data-town-now]'), todayEl = box.querySelector('[data-town-today]');
+  function load() {
+    if (document.visibilityState !== 'visible') return;
+    fetch(api + '/v1/visitors', { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || typeof d.today !== 'number' || d.today < 1) return;
+      nowEl.textContent = Math.max(1, d.now || 0); // 見ているあなたがいるので、いまは1人以上
+      todayEl.textContent = d.today;
+      box.hidden = false;
+    }).catch(function () {});
+  }
+  load();
+  setInterval(load, 60000);
+})();

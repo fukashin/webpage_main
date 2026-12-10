@@ -28,6 +28,11 @@
   },
   "gateHours": 12,
   "rankPick": ["kotaberi", "lorenest", "lore-hourglass"],
+  "genres": [
+    { "key": "action", "en": "ACTION", "label": "アクション", "note": "反射神経とタイミングで" },
+    { "key": "slow", "en": "SLOW", "label": "のんびり・コツコツ", "note": "放置や手作業で、少しずつ" },
+    { "key": "together", "en": "TOGETHER", "label": "だれかと遊ぶ", "note": "AI や、ほかの人といっしょに" }
+  ],
   "workGroups": [
     { "key": "play", "label": "ブラウザで遊べる", "note": "インストールなしで、すぐ遊べるゲーム" },
     { "key": "app", "label": "スマホアプリ", "note": "Android で使えるアプリ" },
