@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ドットちゃんのお絵かき図鑑（試作）</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { background: linear-gradient(to bottom, var(--wall), var(--wall-deep)) fixed; min-height: 100vh; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 16px 16px 50px; }
+  header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  header h1 { font-size: 22px; margin: 0; }
+  header p { margin: 0 auto 0 0; color: var(--sub); font-size: 14px; }
+  a.btn, button.btn { border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 7px 13px; font-size: 14px; text-decoration: none; color: var(--text); }
+  button.btn.main { background: var(--red); color: #fff; border-color: var(--red); font-weight: 700; font-size: 16px; padding: 10px 20px; }
+  button.btn:disabled { opacity: .4; cursor: default; }
+  button.btn[aria-pressed="true"] { background: var(--text); color: #fff; border-color: var(--text); }
+
+  #cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+  @media (max-width: 760px) { #cols { grid-template-columns: 1fr; } }
+  #board { background: linear-gradient(135deg, #c19463, #a87745); border-radius: 10px; padding: 12px; box-shadow: 0 8px 22px rgba(70,45,20,.3); }
+  #paper { position: relative; background: var(--paper); aspect-ratio: 1; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+  #paper .sheet { position: absolute; inset: 0; padding: 0; }
+  #paper .sheet .live { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
+  #paper .sheet.peek .ink { stroke: #b9ad9a; }
+  #paper.locked { cursor: default; }
+  #hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--sub); font-size: 16px; line-height: 1.8; padding: 30px; pointer-events: none; }
+  #under { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  #count { margin-left: auto; color: var(--sub); font-size: 14px; }
+
+  .box { background: rgba(255,253,248,.85); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+  #theme .lbl { color: var(--red); letter-spacing: .25em; font-size: 13px; }
+  #theme .name { font-size: 40px; font-weight: 700; line-height: 1.25; }
+  #theme .meta { color: var(--sub); font-size: 14px; }
+  #theme .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .how { margin: 0; padding-left: 1.2em; font-size: 14px; line-height: 1.8; color: var(--text); }
+
+  #result h2 { margin: 0 0 6px; font-size: 22px; line-height: 1.4; }
+  #result h2.hit { color: var(--machine); }
+  #result h2.miss { color: var(--machine-miss); }
+  #result .pts { display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap; margin: 6px 0 4px; }
+  #result .pts b { font-size: 44px; line-height: 1; }
+  #result .note { font-size: 13px; color: var(--sub); line-height: 1.7; }
+  #result h3 { font-size: 15px; margin: 14px 0 8px; }
+  .strip { display: flex; gap: 14px; flex-wrap: wrap; }
+  .mini { width: 104px; text-align: center; --fw: 5px; font-size: 12px; line-height: 1.4; }
+  .mini .frame { margin-bottom: 5px; }
+  .mini .who { color: var(--sub); }
+  #versus { font-size: 16px; font-weight: 700; margin-top: 10px; }
+
+  /* トップ画面（はじめに出る。「◀ トップ」でもどってくる） */
+  #top { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; background: linear-gradient(to bottom, var(--wall), var(--wall-deep)); }
+  #top.on { display: flex; }
+  #top .tcard { width: min(620px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px 26px 20px; box-shadow: 0 16px 40px rgba(70,45,20,.25); margin: auto; }
+  #top .logo { text-align: center; line-height: 1.15; }
+  #top .logo .l1 { display: block; font-size: 18px; color: var(--sub); letter-spacing: .1em; }
+  #top .logo .l2 { display: block; font-size: 40px; font-weight: 800; letter-spacing: .04em; }
+  #top .tag { text-align: center; color: var(--red); font-size: 15px; margin: 8px 0 18px; font-weight: 700; }
+  #top ol { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+  #top li { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.65; }
+  #top li .n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  #top li b { display: block; font-size: 15px; }
+  #top .hint { font-size: 13px; color: var(--sub); line-height: 1.7; margin-bottom: 16px; }
+  #top .go { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  #top .go .btn { font-size: 16px; padding: 10px 22px; }
+  #top .go .btn.main { font-size: 18px; padding: 12px 34px; }
+  #top .snds { margin: 18px 0 4px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 12px; display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+  #top .snds > span { color: var(--sub); }
+  #top .snds label { display: inline-flex; gap: 8px; align-items: center; margin-left: auto; }
+  #top .snds input[type=range] { width: 130px; }
+  #top .foot { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 14px; font-size: 13px; color: var(--sub); }
+  @media (max-width: 520px) { #top .tcard { padding: 20px 16px 16px; } #top .logo .l2 { font-size: 31px; } #top .snds label { margin-left: 0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <button class="btn" type="button" id="bTop" title="トップ画面にもどります">◀ トップ</button>
+    <h1>ドットちゃんのお絵かき図鑑</h1>
+    <p>ドットちゃんと同じ筆（線は 12 本まで）で描いて、機械に当ててもらいます。</p>
+    <a class="btn" href="./" id="toAtelier">アトリエ</a>
+    <a class="btn" href="gallery.html">図鑑を見る</a>
+  </header>
+  <div id="cols">
+    <div>
+      <div id="board"><div id="paper"><div id="hint"></div></div></div>
+      <div id="under">
+        <button class="btn" type="button" id="bUndo">1本もどす</button>
+        <button class="btn" type="button" id="bClear">ぜんぶ消す</button>
+        <span id="count"></span>
+        <button class="btn main" type="button" id="bDone">できた！</button>
+      </div>
+    </div>
+    <div>
+      <div class="box" id="theme"></div>
+      <div class="box" id="result" hidden></div>
+      <div class="box" id="howto">
+        <ul class="how">
+          <li>お題の絵を、紙にマウスか指で描きます。線は 12 本までです。</li>
+          <li>描いた線は、ドットちゃんと同じ「なめらかな線」に直ります（少し形が変わります）。</li>
+          <li>「できた！」を押すと、機械が見本と比べて、何に見えたかと点数を出します。</li>
+          <li>「見本を 3 秒見る」を使うと、見本をパッと見てから描く遊びになります。</li>
+          <li>描いた絵は、どこにも残りません。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="top" class="on" role="dialog" aria-modal="true" aria-labelledby="topName">
+  <div class="tcard">
+    <div class="logo" id="topName"><span class="l1">ドットちゃんの</span><span class="l2">お絵かき図鑑</span></div>
+    <div class="tag">12 本の線で描いて、機械に当ててもらおう</div>
+    <ol>
+      <li><span class="n">1</span><div><b>お題が出る</b>「りんご」「ねこ」など、お題が1つ出ます。やさしい・ふつう・むずかしい、の3つの段があります。</div></li>
+      <li><span class="n">2</span><div><b>12 本の線で描く</b>マウスか指で、紙に描きます。線は 12 本まで。描いた線は、ドットちゃんと同じ、なめらかな線に直ります。</div></li>
+      <li><span class="n">3</span><div><b>機械が当てる</b>「できた！」を押すと、機械が見本の絵とくらべて、何に見えたかと点数を出します。お題どおりに見えたら当たり。</div></li>
+      <li><span class="n">4</span><div><b>ドットちゃんとくらべる</b>同じお題の、ドットちゃんの絵と点数でくらべられます。ドットちゃんが当てた絵は、図鑑の見本に加わっていきます。</div></li>
+    </ol>
+    <div class="hint">「見本を 3 秒見る」を使うと、見本をパッと見てから描く遊びになります（そのときは、記録に数えません）。<br>描いた絵は、どこにも送らず、残しません。</div>
+    <div class="go">
+      <button class="btn main" type="button" id="bStart">はじめる</button>
+      <a class="btn" href="gallery.html" id="bZukan">図鑑を見る</a>
+    </div>
+    <div class="snds" role="group" aria-label="音">
+      <span>音</span>
+      <button class="btn" type="button" id="bBgm" aria-pressed="true">BGM <b>あり</b></button>
+      <button class="btn" type="button" id="bSe" aria-pressed="true">効果音 <b>あり</b></button>
+      <label>大きさ <input type="range" id="rVol" min="0" max="100" step="5" value="60" aria-label="音の大きさ"></label>
+    </div>
+    <div class="foot">
+      <a class="btn" id="siteBtn" href="https://civildot.dev/works/zukan/">◀ ドットピアにもどる</a>
+      <small>音の設定は、このブラウザの中に残ります</small>
+    </div>
+  </div>
+</div>
+<script type="module" src="draw.js"></script>
+</body>
+</html>

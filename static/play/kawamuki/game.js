@@ -152,10 +152,19 @@ function restart() {
 
 function onMsg(m) {
   // ためしむきの間は、台の実を入れかえない（終わってから、いまの部屋に合わせ直す）
-  if (trial && (m.t === "airun" || m.t === "hstart" || m.t === "hin" || m.t === "fin" || m.t === "redo" || m.t === "reject")) return;
-  if (trial && m.t === "room") {
+  // トップ画面の見本を見せている間も同じ（台は見本の物）
+  const held = trial || demo;
+  if (held && (m.t === "airun" || m.t === "hstart" || m.t === "hin" || m.t === "fin" || m.t === "redo" || m.t === "reject")) return;
+  if (held && m.t === "room") {
     room = m;
     view.setShelf(m.shop);
+    $("mode").value = m.mode;
+    $("modeGrp").style.display = m.solo ? "none" : "";
+    $("chat").classList.toggle("on", !!m.ai && !m.solo);
+    return;
+  }
+  if (demo && m.t === "machine") {
+    if (room) room.shop = m.shop;
     return;
   }
   if (m.t === "room") {
@@ -388,11 +397,6 @@ function hud() {
   setText($("today"), String(sh.today || 0));
   setText($("delivered"), String(sh.delivered || 0));
   if (!WATCH) $("trialBtn").disabled = !canTrial();
-  // トップ画面: 前に遊んだことがあれば「つづきから」
-  if (!WATCH && topOn()) {
-    setText($("startBtn"), (sh.total || 0) > 0 || (sh.delivered || 0) > 0 ? "つづきから" : "はじめる");
-    setText($("saveNote"), room.solo ? "進み具合は、このブラウザの中に残ります" : "進み具合は、このパソコンの中に残ります");
-  }
   // 下の1行
   const msg = $("msg");
   let text = "";
@@ -487,6 +491,89 @@ function endTrial() {
     if (room) onMsg(room);
   }
 }
+// ---- トップ画面の見本: 自動の手が、実を回しながらむいて見せる（決まりの autoPeel と同じ手。部屋には何も送らない） ----
+let demo = null; // { k, n, h: { item, tool, st, inputs, i, v, t0 } | null, wait }
+const DEMO_KINDS = ["apple", "kaki", "nashi", "imo", "potato", "daikon"];
+const DEMO_LV = { width: 4, sharp: 4, finish: 3 };
+function demoStart() {
+  if (WATCH || demo) return;
+  demo = { k: 0, n: 0, h: null, wait: now() + 300 };
+  document.documentElement.classList.add("titling");
+  ptr.mode = null;
+  rep = null;
+  view.deliver(); // 鉢の実は、送り出しておく
+  requestAnimationFrame(demoCam);
+}
+function demoNext() {
+  const kind = DEMO_KINDS[demo.k % DEMO_KINDS.length];
+  demo.k++;
+  const it = makeItem({ kind, seed: 4242 + demo.k * 131, gold: demo.k % 7 === 0 });
+  const tl = peelerOf(DEMO_LV, it);
+  const { inputs } = autoPeel(it, tl, { pattern: demo.k % 3 === 2 ? "tate" : "uzu", pitch: "normal" });
+  demo.h = { item: it, tool: tl, st: createState(it, tl), inputs, i: 0, v: 0, t0: now() + 650 };
+  view.setItem(it);
+  view.setTool(tl.R);
+  view.begin();
+}
+function demoFrame(t) {
+  const h = demo.h;
+  if (!h) {
+    if (t >= demo.wait) demoNext();
+    return;
+  }
+  const want = Math.floor((t - h.t0) / TICK_MS);
+  const far = want - h.st.tick > 8; // 裏に回っていて遅れたときは、皮を飛ばさずに追いつく
+  while (!h.st.done && h.st.tick < want) {
+    while (h.i < h.inputs.length && h.inputs[h.i] <= h.st.tick) {
+      h.v = h.inputs[h.i + 1];
+      h.i += 2;
+    }
+    step(h.st, h.item, h.v);
+    view.sync(h.st, { follow: true, quiet: far });
+  }
+  if (h.st.done) {
+    view.finish();
+    demo.h = null;
+    demo.n++;
+    demo.wait = t + 1100;
+    if (demo.n % 3 === 0) setTimeout(() => demo && view.deliver(), 900); // 3 個たまったら、納品して見せる
+  }
+}
+/** 見本のときのカメラ: 実が、札にかくれない所（横長なら左、縦長なら上）に、大きめに映るようにする。 */
+function demoCam() {
+  if (!demo) return;
+  const W = cv.clientWidth || 1, H = cv.clientHeight || 1, aspect = W / H;
+  const r = document.querySelector("#top .tcard").getBoundingClientRect();
+  const side = aspect > 1;
+  // 実を置きたい所（画面の割合）と、使える広さ
+  const fx = side ? Math.max(0.2, r.left / 2 / W) : 0.5;
+  const fy = side ? 0.5 : Math.max(0.14, Math.min(0.42, r.top / 2 / H));
+  const roomW = side ? r.left / W : 1, roomH = side ? 1 : r.top / H;
+  const tanH = Math.tan((28 * Math.PI) / 360);
+  const SIZE = 11; // 実と、ピーラーのまわりの大きさ（センチ）
+  const dist = Math.max(38, SIZE / (2 * tanH * Math.min(0.42, roomH * 0.8)), SIZE / (2 * tanH * aspect * Math.min(0.5, roomW * 0.8)));
+  const halfH = dist * tanH, halfW = halfH * aspect;
+  const FX = -3, FY = 16.5;
+  const ty = FY - (0.5 - fy) * 2 * halfH;
+  view.setCamera({ tx: FX + (0.5 - fx) * 2 * halfW, ty, dist, y: ty + dist * 0.08 });
+}
+addEventListener("resize", () => requestAnimationFrame(demoCam));
+/** 見本をやめて、台を、いまの部屋の実にもどす。 */
+function demoStop() {
+  if (!demo) return;
+  demo = null;
+  document.documentElement.classList.remove("titling");
+  view.setCamera(null);
+  view.deliver();
+  item = null;
+  st = null;
+  drive = "idle";
+  if (room) {
+    onMsg(room);
+    const o = room.shop.order;
+    if (o) view.setBowl(o.have, o.kind);
+  }
+}
 const topOn = () => !WATCH && $("top").classList.contains("on");
 const canPlay = () => !WATCH && room && item && room.turn === "human" && (room.phase === "wait" || room.phase === "human");
 
@@ -508,9 +595,8 @@ function frame() {
   const t = now();
   const dt = Math.min(250, t - lastFrame);
   lastFrame = t;
-  if (item && st) {
-    // トップ画面の後ろでは、実をゆっくり回して見せる
-    if (topOn() && drive === "idle") view.rotateBy(dt * 0.0005);
+  if (demo) demoFrame(t);
+  else if (item && st) {
     // 回す（◀ ▶・← →）
     if (rotDir && !WATCH) view.rotateBy(rotDir * dt * 0.0032);
     if (tiltDir && !WATCH) view.tiltBy(tiltDir * dt * 0.0022);
@@ -592,6 +678,12 @@ function frame() {
     sound.peel(st.down && !st.done ? Math.min(1, sp / 45) : 0, st.gone > 0 ? 1 : 0.15);
   }
   hud();
+  // トップ画面: 前に遊んだことがあれば「つづきから」
+  if (room && topOn()) {
+    const sh = room.shop;
+    setText($("startText"), (sh.total || 0) > 0 || (sh.delivered || 0) > 0 ? "つづきから" : "はじめる");
+    setText($("saveNote"), room.solo ? "進み具合は、このブラウザの中に残ります" : "進み具合は、このパソコンの中に残ります");
+  }
   view.render(t);
   requestAnimationFrame(frame);
 }
@@ -684,7 +776,7 @@ if (!WATCH) {
   const sndShow = () => {
     for (const [id, on] of [["bgmBtn", sound.bgm], ["seBtn", sound.se]]) {
       $(id).setAttribute("aria-pressed", String(on));
-      $(id).querySelector("span").textContent = on ? "あり" : "なし";
+      $(id).querySelector(".st").textContent = on ? "あり" : "なし";
     }
     try {
       localStorage.setItem(SND_KEY, JSON.stringify({ bgm: sound.bgm, se: sound.se }));
@@ -708,6 +800,7 @@ if (!WATCH) {
     sound.unlock();
     sound.click();
     $("top").classList.remove("on");
+    demoStop();
   });
   $("topBtn").addEventListener("click", () => {
     if (trial) endTrial();
@@ -715,7 +808,13 @@ if (!WATCH) {
     ptr.hit = null;
     rotDir = tiltDir = 0;
     sound.click();
+    if (drive === "human") {
+      // むいている途中の実は、最初からにもどす
+      drive = "idle";
+      restart();
+    }
     $("top").classList.add("on");
+    demoStart();
   });
   $("mode").addEventListener("change", () => link?.send({ t: "mode", mode: $("mode").value }));
   const say = () => {
@@ -752,6 +851,7 @@ window.__sagyou = {
 
 if (CAPTURE) import("./capture.js").then((m) => m.run(CAPTURE, view));
 else {
+  if (!WATCH) demoStart();
   connect();
   requestAnimationFrame(frame);
 }

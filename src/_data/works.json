@@ -202,8 +202,8 @@
     "videos": []
   },
   {
-    "slug": "rakugaki",
-    "title": "ドットちゃんのらくがき画廊",
+    "slug": "zukan",
+    "title": "ドットちゃんのお絵かき図鑑",
     "kind": "web",
     "kindLabel": "WEB",
     "filters": [
@@ -212,25 +212,25 @@
     ],
     "year": "2026",
     "group": "play",
-    "play": "/play/rakugaki/draw.html",
-    "tagline": "線12本で描いて、機械が何に見えたか当てる",
+    "play": "/play/zukan/",
+    "tagline": "AI が線だけで描き、機械が何に見えたか判定する",
     "statusLabel": "試作",
-    "image": "/img/games/rakugaki/thumb.jpg",
+    "image": "/img/games/zukan/thumb.jpg",
     "shots": [
-      "/img/games/rakugaki/shot1.jpg",
-      "/img/games/rakugaki/shot2.jpg",
-      "/img/games/rakugaki/shot3.jpg"
+      "/img/games/zukan/shot1.jpg",
+      "/img/games/zukan/shot2.jpg",
+      "/img/games/zukan/shot3.jpg"
     ],
     "clips": [
-      "/img/games/rakugaki/clip1.mp4",
-      "/img/games/rakugaki/clip2.mp4",
-      "/img/games/rakugaki/clip3.mp4"
+      "/img/games/zukan/clip1.mp4",
+      "/img/games/zukan/clip2.mp4",
+      "/img/games/zukan/clip3.mp4"
     ],
-    "summary": "マスコットの AI「ドットちゃん」が、お題の絵を線だけで描いて飾る画廊。機械が「何に見えたか」を判定し、人も同じ筆で描いて、ドットちゃんと点をくらべられる。",
+    "summary": "マスコットの AI「ドットちゃん」が、お題の絵を線だけで描いて、題と自分の点数を付けて飾る図鑑。機械が「何に見えたか」を判定し、人も同じ筆で描いて、ドットちゃんと点をくらべられる。",
     "description": [
-      "配信でお題が出ると、AI のドットちゃんが「うさぎは耳から描く！」と一言いってから、筆で線を1本ずつ描いていきます。使えるのは線だけ、12本まで。描き終わると、題と自分の点数と一言を付けて、画廊に飾ります。",
-      "できた絵は、機械が見本の絵と形をくらべて「何に見えたか」を判定します。90点と自信満々の絵が別の物に見えたり、はずれた絵がそのまま並んだりするのも見どころです。画廊では、線を描いた順に再生したり、同じお題の絵を見くらべたりできます。",
-      "「自分も描く」では、同じ筆と同じ機械で、人も遊べます。ドットちゃんの絵と点をくらべたり、見本を3秒だけ見てから描いたりできます。判定は「見本に形が似ているか」で、上手かどうかではありません。"
+      "お題が出ると、AI のドットちゃんが「うさぎは耳から描く！」と一言いってから、筆で線を1本ずつ描いていきます。使えるのは線だけ、12本まで。描き終わると、題と自分の点数と一言を付けて、図鑑に飾ります。",
+      "できた絵は、機械が見本の絵と形をくらべて「何に見えたか」を判定します。90点と自信満々の絵が別の物に見えたり、はずれた絵がそのまま図鑑に並んだりするのも見どころです。図鑑では、線を描いた順に再生したり、同じお題の絵を見くらべたりできます。機械が当たりと言ったドットちゃんの絵は、そのお題の見本に加わっていきます。",
+      "トップ画面の「はじめる」からは、人も同じ筆と同じ機械で遊べます。ドットちゃんの絵と点をくらべたり、見本を3秒だけ見てから描いたりできます。判定は「見本に形が似ているか」で、上手かどうかではありません。"
     ],
     "tech": [
       "JavaScript",
@@ -239,19 +239,19 @@
     ],
     "links": [
       {
-        "label": "自分も描く",
-        "url": "/play/rakugaki/draw.html",
+        "label": "はじめる",
+        "url": "/play/zukan/",
         "icon": "link",
         "internal": true
       },
       {
-        "label": "画廊を見る",
-        "url": "/play/rakugaki/",
+        "label": "図鑑を見る",
+        "url": "/play/zukan/gallery.html",
         "icon": "link",
         "internal": true
       }
     ],
-    "linkNote": "登録なし・無料の試作です。画廊の絵・題・一言は AI（Claude）が書いたものです。AI が描くのは配信のときだけで、サイトの画廊はときどき入れ替えます。マウスでも指でも描けます。",
+    "linkNote": "登録なし・無料の試作です。図鑑の絵・題・一言は AI（Claude）が書いたものです。AI が描くのは配信のときだけで、サイトの図鑑はときどき入れ替えます。マウスでも指でも描けます。音が鳴ります（トップ画面で切れます）。",
     "videos": []
   },
   {

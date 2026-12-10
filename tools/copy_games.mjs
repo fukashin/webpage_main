@@ -3,7 +3,7 @@
 //
 //   static/play/kawamuki/      ← G:\開発\create2\dotchan-sagyou  の web/ と rules/   → civildot.dev/play/kawamuki/
 //   static/play/wanawana-run/  ← G:\開発\create2\dotchan-action  の web/ と rules/   → civildot.dev/play/wanawana-run/
-//   static/play/rakugaki/      ← G:\開発\create2\dotchan-atelier の書き出し（作品集と「自分も描く」） → civildot.dev/play/rakugaki/
+//   static/play/zukan/         ← G:\開発\create2\dotchan-atelier の書き出し（トップ・描いてあそぶ・図鑑） → civildot.dev/play/zukan/
 //   src/img/games/<作品名>/     ← 各ゲームの media/（サムネ・画面の絵・プレイ動画）
 //
 // 公開版で変えるのは:
@@ -23,7 +23,7 @@ const SRC = "G:/開発/create2";
 const GAMES = [
   { slug: "kawamuki", dir: "dotchan-sagyou", rules: ["manual.mjs", "peel-task.mjs", "peel.mjs", "shop.mjs"] },
   { slug: "wanawana-run", dir: "dotchan-action", web: { only: ["index.html", "game.js"] }, rules: ["action-rules.mjs", "report.mjs", "skills.mjs", "score.mjs", "stages.json"] },
-  { slug: "rakugaki", dir: "dotchan-atelier", exportGallery: true },
+  { slug: "zukan", dir: "dotchan-atelier", exportGallery: true },
 ];
 const MEDIA = ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "clip1.mp4", "clip2.mp4", "clip3.mp4"];
 

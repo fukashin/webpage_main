@@ -8,6 +8,7 @@ import { simplify } from "./simplify.js";
 import { makeJudge } from "./judge.js";
 import { flattenThemes, pickTheme } from "./lottery.js";
 import { recordsFor, sendScore } from "./record.js";
+import { unlock, se, settings, setSound } from "./sound.js";
 
 const $ = (id) => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
@@ -57,7 +58,10 @@ function renderTheme() {
   bPeek.onclick = peek;
   const bNext = h("button", "btn", "お題を変える");
   bNext.type = "button";
-  bNext.onclick = () => newTheme();
+  bNext.onclick = () => {
+    se("page");
+    newTheme();
+  };
   row.append(bPeek, bNext);
   box.replaceChildren(h("div", "lbl", "お題"), h("div", "name", theme.name), h("div", "meta", `${levels[theme.level] ?? ""}${peeked ? "・見本を見て描く" : "・お題だけで描く"}`), row);
 }
@@ -84,6 +88,7 @@ function peek() {
   const ref = list[Math.floor(Math.random() * list.length)];
   peeked = true;
   peeking = true;
+  se("peek");
   renderTheme();
   redraw();
   drawStill(sheet, { tool: "brush", data: { strokes: ref.strokes } });
@@ -121,7 +126,10 @@ const endStroke = (e) => {
   if (!live || e.pointerId !== live.id) return;
   const s = simplify(live.pts); // 手の線を、ドットちゃんと同じ決まりの線（12 個までの点）にする
   live = null;
-  if (s) strokes.push(s);
+  if (s) {
+    strokes.push(s);
+    se("line");
+  }
   renderTheme();
   redraw();
 };
@@ -130,11 +138,13 @@ paper.addEventListener("pointercancel", endStroke);
 
 $("bUndo").onclick = () => {
   strokes.pop();
+  se("undo");
   renderTheme();
   redraw();
 };
 $("bClear").onclick = () => {
   strokes = [];
+  se("undo");
   renderTheme();
   redraw();
 };
@@ -165,6 +175,7 @@ $("bDone").onclick = () => {
     localStorage.setItem(HITS_KEY, JSON.stringify(rec.hits));
   } catch {}
   for (const [board, value] of rec.send) sendScore(board, value);
+  se(j.hit ? "hit" : "miss");
   const box = $("result");
   const head = h("h2", j.hit ? "hit" : "miss", j.hit ? `◎ 機械にも「${j.seen}」に見えた！` : `✕ 機械には「${j.seen}」に見えた`);
   const pts = h("div", "pts");
@@ -193,21 +204,74 @@ $("bDone").onclick = () => {
     const vs = h("div", null, j.score > top ? `あなた ${j.score} 点 ／ ドットちゃん ${top} 点 → あなたの勝ち！` : j.score < top ? `あなた ${j.score} 点 ／ ドットちゃん ${top} 点 → ドットちゃんの勝ち！` : `あなた ${j.score} 点 ／ ドットちゃん ${top} 点 → 引き分け！`);
     vs.id = "versus";
     box.append(strip, vs);
+    if (j.score > top) setTimeout(() => se("win"), 700);
   } else box.append(h("div", "note", "ドットちゃんは、まだこのお題を描いていません。アトリエで描くと、ここでくらべられます。"));
 
   const row = h("div", "row");
   row.style.cssText = "display:flex;gap:8px;margin-top:14px;flex-wrap:wrap";
   const again = h("button", "btn", "同じお題で、もう1回");
   again.type = "button";
-  again.onclick = () => newTheme(true);
+  again.onclick = () => {
+    se("page");
+    newTheme(true);
+  };
   const next = h("button", "btn main", "次のお題");
   next.type = "button";
-  next.onclick = () => newTheme();
+  next.onclick = () => {
+    se("page");
+    newTheme();
+  };
   row.append(next, again);
   box.append(row);
   box.hidden = false;
   $("howto").hidden = true;
 };
+
+// ---- トップ画面と音の設定 ----
+const top = $("top");
+function showSound() {
+  const s = settings();
+  for (const [id, on] of [["bBgm", s.bgm], ["bSe", s.se]]) {
+    $(id).setAttribute("aria-pressed", String(on));
+    $(id).querySelector("b").textContent = on ? "あり" : "なし";
+  }
+  $("rVol").value = String(Math.round(s.vol * 100));
+}
+function openTop(on) {
+  top.classList.toggle("on", on);
+  document.body.style.overflow = on ? "hidden" : "";
+  if (on) $("bStart").focus();
+}
+showSound();
+// 図鑑から「描いてあそぶ」で来たときは、トップ画面を出さずに、すぐ描ける
+openTop(location.hash !== "#play");
+document.addEventListener("pointerdown", unlock); // どこかを押したら、音の準備（ブラウザの決まり）
+document.addEventListener("keydown", unlock);
+$("bStart").onclick = () => {
+  unlock();
+  se("tap");
+  openTop(false);
+};
+$("bTop").onclick = () => {
+  se("tap");
+  openTop(true);
+};
+$("bBgm").onclick = () => {
+  unlock();
+  setSound({ bgm: !settings().bgm });
+  showSound();
+};
+$("bSe").onclick = () => {
+  unlock();
+  setSound({ se: !settings().se });
+  showSound();
+  se("tap");
+};
+$("rVol").oninput = () => {
+  unlock();
+  setSound({ vol: Number($("rVol").value) / 100 });
+};
+$("rVol").onchange = () => se("tap");
 
 try {
   const get = async (url) => (await fetch(url, { cache: "no-store" })).json();
