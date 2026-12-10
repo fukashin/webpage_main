@@ -825,3 +825,11 @@ html.gate-on .gate-ring circle { animation: gateRing var(--gate-wait, 5s) linear
   repeating-linear-gradient(0deg, rgba(0,0,0,.25) 0 1px, transparent 1px 3px); }
 .hub-video::before { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; left: 58%; width: 3px; background: var(--accent); transform-origin: top; transform: skewX(-12.5deg); opacity: .6; }
 @media (max-width: 720px) { .hub-video { display: none; } }
+
+/* 作品ページ: 遊ぶボタンと、画面の絵・プレイ映像（2026-12 ドットちゃんの3作から） */
+.work-play { margin-top: 18px; display: flex; align-items: center; gap: 12px; }
+.work-status { font-size: 12px; padding: 3px 8px; border: 1px solid currentColor; border-radius: 99px; opacity: .75; }
+.work-clips, .work-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin-top: 12px; }
+.work-clips video, .work-shots img { width: 100%; height: auto; display: block; border-radius: 6px; background: #111; aspect-ratio: 16 / 9; object-fit: cover; }
+.work-shots img { aspect-ratio: 8 / 5; }
+

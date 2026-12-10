@@ -10,6 +10,9 @@ ogType: article
       <div class="mono work-meta"><span class="kind {{ work.kind }}">{{ work.kindLabel }}</span> {{ work.year }}<span class="work-author">作者 {% if work.author %}{{ work.author }}{% else %}<a href="{{ '/' | url }}#creator">{{ site.name }}</a>{% endif %}</span></div>
       <h1>{{ work.title }}</h1>
       <p class="lead">{{ work.summary }}</p>
+      {%- if work.play %}
+      <p class="work-play"><a class="btn" href="{{ work.play | url if work.play.startsWith('/') else work.play }}"{% if not work.play.startsWith('/') %} target="_blank" rel="noopener"{% endif %}>遊ぶ ▶</a>{% if work.statusLabel %} <span class="mono work-status">{{ work.statusLabel }}</span>{% endif %}</p>
+      {%- endif %}
     </div>
   </div>
 
@@ -24,6 +27,27 @@ ogType: article
       <p>{{ p }}</p>
       {%- endfor %}
     </section>
+
+    {%- if work.clips or work.shots %}
+    <section>
+      <h2 class="mono">// screens</h2>
+      {%- if work.clips %}
+      <div class="work-clips">
+        {%- for c in work.clips %}
+        <video src="{{ c | url }}" poster="{{ (work.shots[loop.index0] if work.shots and work.shots[loop.index0] else work.image) | url }}" muted loop playsinline autoplay preload="none" aria-label="{{ work.title }} のプレイ映像 {{ loop.index }}"></video>
+        {%- endfor %}
+      </div>
+      <script>if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.querySelectorAll('.work-clips video').forEach(function(v){v.removeAttribute('autoplay');v.pause();v.controls=true});</script>
+      {%- endif %}
+      {%- if work.shots %}
+      <div class="work-shots">
+        {%- for sh in work.shots %}
+        <img src="{{ sh | url }}" alt="{{ work.title }} の画面 {{ loop.index }}" loading="lazy" width="1280" height="800">
+        {%- endfor %}
+      </div>
+      {%- endif %}
+    </section>
+    {%- endif %}
 
     <section>
       <h2 class="mono">// stack</h2>

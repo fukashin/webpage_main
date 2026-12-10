@@ -73,6 +73,150 @@
     "videos": []
   },
   {
+    "slug": "kawamuki",
+    "title": "皮むきラッシュ",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web"
+    ],
+    "year": "2026",
+    "group": "play",
+    "play": "/play/kawamuki/",
+    "tagline": "こすってむいて、納品して、ピーラーを強くする",
+    "statusLabel": "試作",
+    "image": "/img/games/kawamuki/thumb.jpg",
+    "shots": [
+      "/img/games/kawamuki/shot1.jpg",
+      "/img/games/kawamuki/shot2.jpg",
+      "/img/games/kawamuki/shot3.jpg"
+    ],
+    "clips": [
+      "/img/games/kawamuki/clip1.mp4",
+      "/img/games/kawamuki/clip2.mp4",
+      "/img/games/kawamuki/clip3.mp4"
+    ],
+    "summary": "りんごや大根の皮をピーラーでこすってむき、注文の数がそろったら納品。もらったコインで道具を強くしていく、手ざわりの作業ゲーム。最終目標は「金のピーラー」。",
+    "description": [
+      "台に出てくるりんご・なし・かき・じゃがいも・大根・さつまいもの皮を、マウスや指でこすってむきます。こすった所だけ皮がうすくなって、くるんと飛んでいきます。実は回したり、かたむけたりして、へたのまわりまでむけます。注文の数がそろうと納品で、コインがもらえます。",
+      "コインでピーラーの刃の幅・切れ味・しあげを強くすると、1個がどんどん早くむけるようになります。お店の看板や、放っておいてもむいてくれる自動皮むき機も買えます。目標が1つずつ出て、最後は「金のピーラー」で皮むき名人に。たまに出る金の実はコイン5倍です。強化と関係なく、だれでも同じ条件で速さを競える「ためしむき」もあります。",
+      "3D の画面は Three.js で、実の形も色もすべてコードで作っています。配信では、マスコットの AI「ドットちゃん」が同じゲームでむき方と買い物を決めて遊びます（サイトで遊べるのは1人用です）。"
+    ],
+    "tech": [
+      "Three.js",
+      "JavaScript",
+      "Web Audio API"
+    ],
+    "links": [
+      {
+        "label": "遊ぶ",
+        "url": "/play/kawamuki/",
+        "icon": "link",
+        "internal": true
+      }
+    ],
+    "linkNote": "登録なし・無料で、ブラウザだけで遊べる試作です。進み具合は、そのブラウザの中にだけ残ります。スマホは指1本で遊べます（WebGL2 が使えるブラウザが必要です）。",
+    "videos": []
+  },
+  {
+    "slug": "wanawana-run",
+    "title": "わなわなラン",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web"
+    ],
+    "year": "2026",
+    "group": "play",
+    "play": "/play/wanawana-run/",
+    "tagline": "立て札を信じるな。やられて覚える、わなだらけの道",
+    "statusLabel": "試作",
+    "image": "/img/games/wanawana-run/thumb.jpg",
+    "shots": [
+      "/img/games/wanawana-run/shot1.jpg",
+      "/img/games/wanawana-run/shot2.jpg",
+      "/img/games/wanawana-run/shot3.jpg"
+    ],
+    "clips": [
+      "/img/games/wanawana-run/clip1.mp4",
+      "/img/games/wanawana-run/clip2.mp4",
+      "/img/games/wanawana-run/clip3.mp4"
+    ],
+    "summary": "見えないトゲ、にせの床、うそを書いた立て札。やられるたびにわなの場所が分かっていく、短い横スクロールのアクション。5つのステージを、少ない失敗と短い時間でクリアする。",
+    "description": [
+      "左右に歩き、ジャンプとダッシュで、穴・トゲ・段差・動く床を越えて、ゴールの旗まで走ります。1つのステージは10〜20秒。やられたら、その場ですぐやり直しです。",
+      "ステージには、見えないわながあります。近づくと出るトゲ、乗るとすり抜けるにせの床、上から落ちてくるブロック、近づくと逃げるゴールの旗。立て札には、本当のこともうそも書いてあります。最初の1回はほぼ引っかかるように、わざと意地悪に作ってあります。引っかかったわなには印が付き、下の地図に赤い番号で残るので、やられるほどコースが分かっていきます。",
+      "絵も形もすべてコードで描いています。配信では、マスコットの AI「ドットちゃん」が同じステージを走り、見ている人が障害物の番号で助言できます（サイトで遊べるのは1人用です）。"
+    ],
+    "tech": [
+      "JavaScript",
+      "Canvas 2D"
+    ],
+    "links": [
+      {
+        "label": "遊ぶ",
+        "url": "/play/wanawana-run/",
+        "icon": "link",
+        "internal": true
+      }
+    ],
+    "linkNote": "登録なし・無料の試作です。PC はキーボード（← → で歩く、スペースでジャンプ、Shift でダッシュ）、スマホは画面の下のボタンで遊べます。音はありません。",
+    "videos": []
+  },
+  {
+    "slug": "rakugaki",
+    "title": "ドットちゃんのらくがき画廊",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web",
+      "ai"
+    ],
+    "year": "2026",
+    "group": "play",
+    "play": "/play/rakugaki/draw.html",
+    "tagline": "線12本で描いて、機械が何に見えたか当てる",
+    "statusLabel": "試作",
+    "image": "/img/games/rakugaki/thumb.jpg",
+    "shots": [
+      "/img/games/rakugaki/shot1.jpg",
+      "/img/games/rakugaki/shot2.jpg",
+      "/img/games/rakugaki/shot3.jpg"
+    ],
+    "clips": [
+      "/img/games/rakugaki/clip1.mp4",
+      "/img/games/rakugaki/clip2.mp4",
+      "/img/games/rakugaki/clip3.mp4"
+    ],
+    "summary": "マスコットの AI「ドットちゃん」が、お題の絵を線だけで描いて飾る画廊。機械が「何に見えたか」を判定し、人も同じ筆で描いて、ドットちゃんと点をくらべられる。",
+    "description": [
+      "配信でお題が出ると、AI のドットちゃんが「うさぎは耳から描く！」と一言いってから、筆で線を1本ずつ描いていきます。使えるのは線だけ、12本まで。描き終わると、題と自分の点数と一言を付けて、画廊に飾ります。",
+      "できた絵は、機械が見本の絵と形をくらべて「何に見えたか」を判定します。90点と自信満々の絵が別の物に見えたり、はずれた絵がそのまま並んだりするのも見どころです。画廊では、線を描いた順に再生したり、同じお題の絵を見くらべたりできます。",
+      "「自分も描く」では、同じ筆と同じ機械で、人も遊べます。ドットちゃんの絵と点をくらべたり、見本を3秒だけ見てから描いたりできます。判定は「見本に形が似ているか」で、上手かどうかではありません。"
+    ],
+    "tech": [
+      "JavaScript",
+      "SVG",
+      "Claude API"
+    ],
+    "links": [
+      {
+        "label": "自分も描く",
+        "url": "/play/rakugaki/draw.html",
+        "icon": "link",
+        "internal": true
+      },
+      {
+        "label": "画廊を見る",
+        "url": "/play/rakugaki/",
+        "icon": "link",
+        "internal": true
+      }
+    ],
+    "linkNote": "登録なし・無料の試作です。画廊の絵・題・一言は AI（Claude）が書いたものです。AI が描くのは配信のときだけで、サイトの画廊はときどき入れ替えます。マウスでも指でも描けます。",
+    "videos": []
+  },
+  {
     "slug": "shivtool",
     "title": "シヴツール",
     "kind": "mobile",

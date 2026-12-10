@@ -12,7 +12,7 @@
 
 import * as THREE from "three";
 import { RoomEnvironment } from "../vendor/RoomEnvironment.js";
-import { rAt, yAt, makeItem, GW, GH } from "../../kawamuki-rules/peel.js";
+import { rAt, yAt, makeItem, GW, GH } from "../rules/peel.js";
 
 const TAU = Math.PI * 2;
 const FX = -3, FZ = 0, STAND_Y = 12; // 実をのせる台の位置と高さ（センチ）

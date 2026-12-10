@@ -1,0 +1,99 @@
+// ドットちゃんの3つのゲーム（皮むき・アクション・らくがき）の1人用を、サイトに写す。
+//   node tools/copy_games.mjs → npx @11ty/eleventy
+//
+//   static/play/kawamuki/      ← G:\開発\create2\dotchan-sagyou  の web/ と rules/   → civildot.dev/play/kawamuki/
+//   static/play/wanawana-run/  ← G:\開発\create2\dotchan-action  の web/ と rules/   → civildot.dev/play/wanawana-run/
+//   static/play/rakugaki/      ← G:\開発\create2\dotchan-atelier の書き出し（作品集と「自分も描く」） → civildot.dev/play/rakugaki/
+//   src/img/games/<作品名>/     ← 各ゲームの media/（サムネ・画面の絵・プレイ動画）
+//
+// 公開版で変えるのは:
+//   - rules/ を、ページのフォルダの中（./rules/）に入れる。読みこみの道（../rules/）を1段浅くする
+//   - .mjs を .js に名前を変える（配る側が .mjs を JavaScript として渡すか分からないため）。import の名前も合わせる
+//   - ページの頭に noindex を足す（検索に出すのは作品ページ /works/<作品名>/ のほう）
+// ゲームの中身は手で直さない。直すときは元で直して、これを流し直す。
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const PLAY = path.join(SITE, "static", "play");
+const IMG = path.join(SITE, "src", "img", "games");
+const SRC = "G:/開発/create2";
+
+const GAMES = [
+  { slug: "kawamuki", dir: "dotchan-sagyou", rules: ["manual.mjs", "peel-task.mjs", "peel.mjs", "shop.mjs"] },
+  { slug: "wanawana-run", dir: "dotchan-action", web: { only: ["index.html", "game.js"] }, rules: ["action-rules.mjs", "report.mjs", "skills.mjs", "score.mjs", "stages.json"] },
+  { slug: "rakugaki", dir: "dotchan-atelier", exportGallery: true },
+];
+const MEDIA = ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "clip1.mp4", "clip2.mp4", "clip3.mp4"];
+
+/** 読みこみの道を直す: "../rules/x.mjs" → "./rules/x.js"、"../../rules/x.mjs" → "../rules/x.js"、"./x.mjs" → "./x.js" */
+function relink(text) {
+  text = text.replace(/(["'`])((?:\.\.\/)+)rules\//g, (_, q, ups) => q + (ups.length > 3 ? ups.slice(3) : "./") + "rules/");
+  text = text.replace(/(["'`])((?:\.\.?\/)[^"'`\s]*?)\.mjs\1/g, (_, q, p) => q + p + ".js" + q);
+  return text;
+}
+
+function copyDir(from, to, { only, skip = [] } = {}) {
+  fs.mkdirSync(to, { recursive: true });
+  for (const e of fs.readdirSync(from, { withFileTypes: true })) {
+    if (only && !only.includes(e.name)) continue;
+    if (skip.includes(e.name)) continue;
+    const a = path.join(from, e.name), b = path.join(to, e.name);
+    if (e.isDirectory()) copyDir(a, b, { skip });
+    else fs.copyFileSync(a, b);
+  }
+}
+
+function walk(dir, fn) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p, fn);
+    else fn(p);
+  }
+}
+
+fs.rmSync(PLAY, { recursive: true, force: true });
+
+for (const g of GAMES) {
+  const src = path.join(SRC, g.dir);
+  const dst = path.join(PLAY, g.slug);
+  if (g.exportGallery) {
+    const { exportGallery } = await import(pathToFileURL(path.join(src, "tools", "export.mjs")).href);
+    const r = exportGallery({ outDir: dst });
+    console.log(`${g.slug}: 作品集を書き出し（作品 ${r.count} 枚・見本 ${r.refs} 枚）`);
+  } else {
+    copyDir(path.join(src, "web"), dst, g.web);
+    fs.mkdirSync(path.join(dst, "rules"));
+    for (const f of g.rules) fs.copyFileSync(path.join(src, "rules", f), path.join(dst, "rules", f.replace(/\.mjs$/, ".js")));
+    walk(dst, (p) => {
+      if (!/\.(js|html)$/.test(p) || p.includes(`${path.sep}vendor${path.sep}`)) return;
+      const t = fs.readFileSync(p, "utf8"), n = relink(t);
+      if (n !== t) fs.writeFileSync(p, n);
+    });
+  }
+  // 読みこむ先（import・fetch・src）が、写した中に全部あるか
+  walk(dst, (p) => {
+    if (!/\.(js|html)$/.test(p) || p.includes(`${path.sep}vendor${path.sep}`)) return;
+    const t = fs.readFileSync(p, "utf8");
+    for (const m of t.matchAll(/(?:from|import\(|fetch\(|src=)\s*["'](\.{1,2}\/[^"'?#]+)/g)) {
+      const target = path.resolve(path.dirname(p), m[1]);
+      if (!target.startsWith(dst) || !fs.existsSync(target)) throw new Error(`読みこむ先が無い: ${p} → ${m[1]}`);
+    }
+  });
+  // 検索に出さない（ページの頭）
+  walk(dst, (p) => {
+    if (!p.endsWith(".html")) return;
+    let h = fs.readFileSync(p, "utf8");
+    if (h.includes('name="robots"')) return;
+    const m = h.match(/<meta charset="utf-8"\s*\/?>/i);
+    if (!m) throw new Error(`charset の行が無い: ${p}`);
+    fs.writeFileSync(p, h.replace(m[0], m[0] + '\n<meta name="robots" content="noindex">'));
+  });
+  // 絵と動画
+  const img = path.join(IMG, g.slug);
+  fs.rmSync(img, { recursive: true, force: true });
+  fs.mkdirSync(img, { recursive: true });
+  for (const f of MEDIA) fs.copyFileSync(path.join(src, "media", f), path.join(img, f));
+  console.log(`${g.slug}: 写した`);
+}

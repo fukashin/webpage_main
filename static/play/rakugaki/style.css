@@ -1,0 +1,54 @@
+/* アトリエと作品集で共通の見た目。紙と筆と壁だけ。 */
+:root {
+  --wall: #efe6d6;
+  --wall-deep: #e3d6c0;
+  --paper: #fcfaf4;
+  --ink: #2b2622;
+  --wood: #8a5a35;
+  --wood-light: #b98552;
+  --gold: #c9a23f;
+  --red: #c2452f;
+  --machine: #2f7d5b;
+  --machine-miss: #5b6f8f;
+  --text: #3a312a;
+  --sub: #7a6c5f;
+  --line: #d6c7ae;
+  --card: #fffdf8;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", sans-serif;
+  color: var(--text);
+  background: var(--wall);
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: #7b4a25; }
+
+/* 紙の上の線（筆） */
+.sheet { display: block; width: 100%; height: 100%; overflow: visible; }
+.sheet .ink { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sheet.thumb .ink { stroke-width: 2.1; }
+.sheet .unknown-box { fill: none; stroke: var(--line); stroke-width: 0.8; stroke-dasharray: 3 2; }
+.sheet .unknown-text { font-size: 7px; text-anchor: middle; fill: var(--sub); }
+.sheet .unknown-text.small { font-size: 4.6px; }
+
+/* 額ぶち（壁の絵・作品集の札） */
+.frame {
+  background: var(--paper);
+  border: var(--fw, 6px) solid var(--wood);
+  border-color: var(--wood-light) var(--wood) #6f4526 var(--wood);
+  box-shadow: 0 var(--fs, 3px) calc(var(--fs, 3px) * 2.4) rgba(70, 45, 20, 0.28), inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  aspect-ratio: 1;
+  padding: 6%;
+}
+.frame.heavy { border-color: #ecd27a var(--gold) #9b7a25 var(--gold); }
+.frame.plain { border-color: #cfc3b0 #b7aa96 #9d917f #b7aa96; }
+
+.badge { display: inline-block; font-size: 0.72em; line-height: 1; padding: 0.3em 0.55em; border-radius: 99px; background: #e9dcc5; color: #6b5a45; white-space: nowrap; vertical-align: middle; }
+.badge.heavy { background: #f3e2a4; color: #6f5510; }
+.badge.sample { background: #dfe6e2; color: #4a5c54; }
+.badge.practice { background: #e6ddee; color: #5b4a6e; }
+.score { color: var(--red); font-weight: 700; }
+.mscore { color: var(--machine); font-weight: 700; }
+.mscore.miss { color: var(--machine-miss); }

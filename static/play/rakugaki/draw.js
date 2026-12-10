@@ -1,0 +1,226 @@
+// 「自分も描く」の画面。人が、ドットちゃんと同じ決まり（線は 12 本まで・1本は 12 個の点まで）で描いて、
+// 同じ機械（rules/judge.mjs）に判定してもらう。計算は全部このページの中でやる（Claude もサーバーの計算も使わない）。
+// 描いた絵は、どこにも送らないし、残さない。記録の板に送るのは、機械の点と当てた数だけ（record.js。受け口ができるまでは何も起きない）。
+
+import { makeSvg, drawStill, thumb } from "./paper.js";
+import { pathD, MAX_STROKES } from "./strokes.js";
+import { simplify } from "./simplify.js";
+import { makeJudge } from "./judge.js";
+import { flattenThemes, pickTheme } from "./lottery.js";
+import { recordsFor, sendScore } from "./record.js";
+
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const h = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+const PEEK_MS = 3000;
+
+const paper = $("paper");
+const sheet = makeSvg();
+paper.append(sheet);
+
+let themes = [];
+let levels = {};
+let refs = [];
+let judge = null;
+let works = []; // ドットちゃんの作品（くらべる相手）
+let theme = null;
+let strokes = [];
+let recent = [];
+let peeked = false; // このお題で、見本を見たか
+let peeking = false;
+let judged = false;
+let live = null; // いま引いている最中の線 { el, pts }
+
+function redraw() {
+  sheet.classList.remove("peek");
+  drawStill(sheet, { tool: "brush", data: { strokes } });
+  $("count").textContent = `線 ${strokes.length} / ${MAX_STROKES} 本`;
+  $("bUndo").disabled = !strokes.length || judged;
+  $("bClear").disabled = !strokes.length || judged;
+  $("bDone").disabled = !strokes.length || judged || peeking;
+  $("hint").textContent = strokes.length || peeking ? "" : judged ? "" : `ここに「${theme?.name ?? ""}」を描いてね`;
+  paper.classList.toggle("locked", judged || peeking || strokes.length >= MAX_STROKES);
+}
+
+function renderTheme() {
+  const box = $("theme");
+  const row = h("div", "row");
+  const bPeek = h("button", "btn", peeked ? "見本は、もう見た" : "見本を 3 秒見る");
+  bPeek.type = "button";
+  bPeek.disabled = peeked || judged || strokes.length > 0 || !refs.some((r) => r.theme === theme.name);
+  bPeek.title = "描きはじめる前に、1回だけ見られます";
+  bPeek.onclick = peek;
+  const bNext = h("button", "btn", "お題を変える");
+  bNext.type = "button";
+  bNext.onclick = () => newTheme();
+  row.append(bPeek, bNext);
+  box.replaceChildren(h("div", "lbl", "お題"), h("div", "name", theme.name), h("div", "meta", `${levels[theme.level] ?? ""}${peeked ? "・見本を見て描く" : "・お題だけで描く"}`), row);
+}
+
+function newTheme(same = false) {
+  if (!same) {
+    theme = pickTheme(themes, { recent, avoid: 10, againRate: 0 });
+    recent.push(theme.name);
+    peeked = false;
+  }
+  strokes = [];
+  judged = false;
+  peeking = false;
+  $("result").hidden = true;
+  $("howto").hidden = false;
+  renderTheme();
+  redraw();
+}
+
+/** 見本を 3 秒だけ見せる（描きはじめる前に、1回だけ）。 */
+function peek() {
+  const list = refs.filter((r) => r.theme === theme.name);
+  if (!list.length || peeked) return;
+  const ref = list[Math.floor(Math.random() * list.length)];
+  peeked = true;
+  peeking = true;
+  renderTheme();
+  redraw();
+  drawStill(sheet, { tool: "brush", data: { strokes: ref.strokes } });
+  sheet.classList.add("peek");
+  $("hint").textContent = "";
+  setTimeout(() => {
+    peeking = false;
+    redraw();
+  }, PEEK_MS);
+}
+
+// ---- 描く ----
+const pos = (e) => {
+  const r = paper.getBoundingClientRect();
+  return [((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100];
+};
+paper.addEventListener("pointerdown", (e) => {
+  if (judged || peeking || strokes.length >= MAX_STROKES || live) return;
+  e.preventDefault();
+  try {
+    paper.setPointerCapture(e.pointerId); // 紙の外に出ても、線を引き続けられるように
+  } catch {}
+  const el = document.createElementNS(NS, "polyline");
+  el.setAttribute("class", "live");
+  sheet.append(el);
+  live = { el, pts: [pos(e)], id: e.pointerId };
+  $("hint").textContent = "";
+});
+paper.addEventListener("pointermove", (e) => {
+  if (!live || e.pointerId !== live.id) return;
+  live.pts.push(pos(e));
+  live.el.setAttribute("points", live.pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" "));
+});
+const endStroke = (e) => {
+  if (!live || e.pointerId !== live.id) return;
+  const s = simplify(live.pts); // 手の線を、ドットちゃんと同じ決まりの線（12 個までの点）にする
+  live = null;
+  if (s) strokes.push(s);
+  renderTheme();
+  redraw();
+};
+paper.addEventListener("pointerup", endStroke);
+paper.addEventListener("pointercancel", endStroke);
+
+$("bUndo").onclick = () => {
+  strokes.pop();
+  renderTheme();
+  redraw();
+};
+$("bClear").onclick = () => {
+  strokes = [];
+  renderTheme();
+  redraw();
+};
+
+// ---- 判定 ----
+function mini(work, lines) {
+  const box = h("div", "mini");
+  const frame = h("div", `frame${work.weight === "heavy" ? " heavy" : ""}`);
+  frame.append(thumb(work));
+  box.append(frame, ...lines.map((t, i) => h("div", i ? "who" : null, t)));
+  return box;
+}
+
+$("bDone").onclick = () => {
+  if (!strokes.length || judged) return;
+  judged = true;
+  renderTheme();
+  redraw();
+  const j = judge.judge(strokes, theme.name);
+  // 記録の板（見本を見た絵は数えない）。「きょう当てた数」は、このブラウザの中だけに残す
+  const HITS_KEY = "atelier.hits";
+  let prev = null;
+  try {
+    prev = JSON.parse(localStorage.getItem(HITS_KEY) || "null");
+  } catch {}
+  const rec = recordsFor(j, { peeked, prev });
+  try {
+    localStorage.setItem(HITS_KEY, JSON.stringify(rec.hits));
+  } catch {}
+  for (const [board, value] of rec.send) sendScore(board, value);
+  const box = $("result");
+  const head = h("h2", j.hit ? "hit" : "miss", j.hit ? `◎ 機械にも「${j.seen}」に見えた！` : `✕ 機械には「${j.seen}」に見えた`);
+  const pts = h("div", "pts");
+  const b = h("b", `mscore${j.hit ? "" : " miss"}`, String(j.score ?? "—"));
+  pts.append(h("span", null, "機械の点"), b, h("span", "note", `点（「${theme.name}」の見本との近さ）`));
+  const note = h("div", "note", `機械の候補: ${j.top.map((t) => t.theme).join(" → ")}`);
+  const rec2 = h("div", "note", peeked ? "見本を見て描いた絵は、記録に数えません。" : `きょう当てた数: ${rec.hits.n} 枚`);
+  box.replaceChildren(head, pts, note, rec2);
+
+  // いちばん近かった見本
+  const ref = refs.find((r) => r.id === j.ref);
+  if (ref) {
+    box.append(h("h3", null, "いちばん近かった見本"));
+    const strip = h("div", "strip");
+    strip.append(mini({ tool: "brush", data: { strokes: ref.strokes } }, ref.src === "dot" ? [ref.title || theme.name, "ドットちゃんの絵（当たりだったので、見本になった）"] : [`「${theme.name}」の見本`]));
+    box.append(strip);
+  }
+
+  // ドットちゃんの同じお題の絵と、機械の点でくらべる
+  const dot = works.filter((w) => w.tool === "brush" && w.theme === theme.name && w.judge && !w.sample).sort((a, c) => c.judge.score - a.judge.score);
+  box.append(h("h3", null, `ドットちゃんの「${theme.name}」`));
+  if (dot.length) {
+    const strip = h("div", "strip");
+    for (const w of dot.slice(0, 3)) strip.append(mini(w, [w.title, `機械 ${w.judge.hit ? "◎" : `「${w.judge.seen}」？`} ${w.judge.score}点${w.practice ? "（練習）" : ""}`]));
+    const top = dot[0].judge.score;
+    const vs = h("div", null, j.score > top ? `あなた ${j.score} 点 ／ ドットちゃん ${top} 点 → あなたの勝ち！` : j.score < top ? `あなた ${j.score} 点 ／ ドットちゃん ${top} 点 → ドットちゃんの勝ち！` : `あなた ${j.score} 点 ／ ドットちゃん ${top} 点 → 引き分け！`);
+    vs.id = "versus";
+    box.append(strip, vs);
+  } else box.append(h("div", "note", "ドットちゃんは、まだこのお題を描いていません。アトリエで描くと、ここでくらべられます。"));
+
+  const row = h("div", "row");
+  row.style.cssText = "display:flex;gap:8px;margin-top:14px;flex-wrap:wrap";
+  const again = h("button", "btn", "同じお題で、もう1回");
+  again.type = "button";
+  again.onclick = () => newTheme(true);
+  const next = h("button", "btn main", "次のお題");
+  next.type = "button";
+  next.onclick = () => newTheme();
+  row.append(next, again);
+  box.append(row);
+  box.hidden = false;
+  $("howto").hidden = true;
+};
+
+try {
+  const get = async (url) => (await fetch(url, { cache: "no-store" })).json();
+  const [tj, rj, wj] = await Promise.all([get("themes.json"), get("refs.json"), get("works.json").catch(() => ({ works: [] }))]);
+  levels = tj.levels ?? {};
+  refs = rj.refs ?? [];
+  judge = makeJudge(refs);
+  // 見本のあるお題だけ出す（見本が無いと、判定できない）
+  themes = flattenThemes(tj).filter((t) => judge.themes.includes(t.name));
+  works = wj.works ?? [];
+  if (wj.static) $("toAtelier").style.display = "none"; // サイトに置いた形には、アトリエの画面がない
+  newTheme();
+} catch (e) {
+  $("hint").textContent = "お題と見本を読めませんでした。サーバーを起動してから、開き直してください。";
+  console.error(e);
+}

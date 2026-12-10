@@ -6,10 +6,10 @@
 
 import { createPeelView } from "./tasks/peel-view.js";
 import { createSound } from "./sound.js";
-import { makeItem, createState, step, enc, hashState, peelerOf, autoPeel, TPS, KIND_IDS, KINDS } from "../kawamuki-rules/peel.js";
+import { makeItem, createState, step, enc, hashState, peelerOf, autoPeel, TPS, KIND_IDS, KINDS } from "./rules/peel.js";
 import { countFruit, trialDone, mine } from "./score.js";
-import { peelTask } from "../kawamuki-rules/peel-task.js";
-import { blankSave, taskSave, ensureOrder, addFruit, buy, publicSave, machineStep, checkGoals, dayOf } from "../kawamuki-rules/shop.js";
+import { peelTask } from "./rules/peel-task.js";
+import { blankSave, taskSave, ensureOrder, addFruit, buy, publicSave, machineStep, checkGoals, dayOf } from "./rules/shop.js";
 
 const qs = new URLSearchParams(location.search);
 const WATCH = qs.get("watch") === "1" || qs.get("capture") != null;
@@ -38,15 +38,11 @@ let rep = null; // 再生: { inputs, k, v, avail, wall0, live }
 let link = null; // 送る口（サーバー or 1人用の部屋）
 let thinkEnd = 0, thinkTotal = 1;
 let lastFrame = now(), lastMoved = 0, lastTurnCheck = 0;
-// ためしむき（だれでも同じ条件の記録）: きょうの実（日付で決まる。みんな同じ）を、はじめのピーラー（ぜんぶレベル 1）で1個むく時間
+// ためしむき（だれでも同じ条件の記録）: いつも同じりんご1個を、はじめのピーラー（ぜんぶレベル 1）でむく時間
 let trial = null; // { saved: {item, tool, st, n}, day, started, done }
 const LV1 = { width: 1, sharp: 1, finish: 1 };
-/** きょうの実（日付で決まる。だれでも同じ実）。 */
-function trialDesc(day) {
-  let h = 2166136261;
-  for (const c of day) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
-  return { kind: KIND_IDS[h % KIND_IDS.length], seed: (h | 1) >>> 0 };
-}
+/** ためしむきの実（いつも同じ。日ごとに条件を変えない決まり）。 */
+const TRIAL_DESC = { kind: "apple", seed: 20261210 };
 
 // ---- 部屋とつなぐ ----
 /** 手元のサーバー（このパソコン・同じ Wi-Fi）で開いたときだけ、部屋につなぐ。サイトに置いたときは、つながずに1人用で遊ぶ。 */
@@ -432,7 +428,7 @@ function hud() {
 function trialHud() {
   setText($("orderNo"), "ためしむき");
   setText($("who"), "");
-  setText($("orderItem"), `きょうの実: ${item.name}`);
+  setText($("orderItem"), `${item.name}1個（はじめのピーラー）`);
   const dots = $("dots");
   if (dots._k !== "trial") {
     dots._k = "trial";
@@ -443,8 +439,8 @@ function trialHud() {
   $("leftFill").style.width = `${left}%`;
   $("goalMark").style.left = `${Math.round(tool.finish * 100)}%`;
   const best = mine(trial.day).trial;
-  setText($("goalText"), trial.started ? `${(st.tick / TPS).toFixed(1)} 秒${best ? `（きょうのベスト ${(best / 1000).toFixed(1)} 秒）` : ""}` : "さわった時から計ります");
-  setText($("msg"), "ためしむき: はじめのピーラーで、きょうの実を1個。速さを計ります（コインは入りません）");
+  setText($("goalText"), trial.started ? `${(st.tick / TPS).toFixed(1)} 秒${best ? `（ベスト ${(best / 1000).toFixed(1)} 秒）` : ""}` : `さわった時から計ります${best ? `（ベスト ${(best / 1000).toFixed(1)} 秒）` : ""}`);
+  setText($("msg"), "ためしむき: はじめのピーラーで、りんごを1個。速さを計ります（コインは入りません）");
   $("trialBtn").textContent = "ためしむきをやめる";
   $("trialBtn").disabled = !!trial.done;
 }
@@ -456,14 +452,14 @@ function startTrial() {
   const day = dayOf();
   trial = { saved: { item, tool, st, n: room.n }, day, started: false, done: false };
   link?.send({ t: "began", n: room.n }); // 部屋の番を、自分のままにしておく（AI に回らないように）
-  item = makeItem(trialDesc(day));
+  item = makeItem(TRIAL_DESC);
   tool = peelerOf(LV1, item);
   st = createState(item, tool);
   view.setItem(item);
   view.setTool(tool.R);
   drive = "trial";
   Object.assign(me, { idle: 0, acc: 0 });
-  toast(`ためしむき: きょうの実は ${item.name}`, "up");
+  toast("ためしむき: りんごを1個、はじめのピーラーで", "up");
 }
 /** ためしむきを終える（done = むき終わった）。台の実を、元にもどす。 */
 function endTrial() {
@@ -575,7 +571,7 @@ function frame() {
         const r = trialDone(trial.day, ms);
         view.finish();
         sound.chime(r.newBest);
-        toast(`ためしむき ${(ms / 1000).toFixed(1)} 秒${r.newBest ? "　きょうのベスト！" : `（ベスト ${(r.best / 1000).toFixed(1)} 秒）`}`, r.newBest ? "good" : "");
+        toast(`ためしむき ${(ms / 1000).toFixed(1)} 秒${r.newBest ? "　ベスト！" : `（ベスト ${(r.best / 1000).toFixed(1)} 秒）`}`, r.newBest ? "good" : "");
         setTimeout(endTrial, 2200);
       }
     } else if (drive === "replay" && rep && !st.done) {

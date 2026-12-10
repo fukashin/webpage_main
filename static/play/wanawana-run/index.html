@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ドットちゃんアクション（試作）</title>
+<style>
+  :root { --bg:#14161c; --panel:#1f232d; --line:#343a48; --text:#e8eaf0; --sub:#9aa3b5; --you:#4fc3c8; --ai:#ff9a5c; --ok:#7bd88f; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, "Yu Gothic UI", "Hiragino Sans", sans-serif; }
+  body { padding:10px 12px 24px; max-width:1000px; margin:0 auto; -webkit-user-select:none; user-select:none; }
+  header { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-bottom:8px; }
+  h1 { font-size:17px; margin:0 8px 0 0; }
+  select, button, input { font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:5px 9px; }
+  button { cursor:pointer; }
+  button:hover { border-color:var(--sub); }
+  #net { font-size:12px; color:var(--sub); margin-left:auto; }
+  #stageWrap { position:relative; }
+  canvas { display:block; width:100%; aspect-ratio:16/9; background:#000; border-radius:8px; image-rendering:pixelated; touch-action:none; }
+  #map { aspect-ratio:auto; height:auto; margin-top:6px; background:#171a22; border-radius:6px; image-rendering:auto; }
+  #bubble { position:absolute; left:50%; top:12%; transform:translateX(-50%); max-width:86%; background:#fff; color:#222; border-radius:14px; padding:6px 14px; font-size:15px; font-weight:600; border:2px solid var(--ai); opacity:0; transition:opacity .2s; pointer-events:none; }
+  #bubble.on { opacity:1; }
+  /* タッチ用のボタン（スマホ・タブレットだけ出す）。左から: 左・右・やり直す・ダッシュ・ジャンプ */
+  #pad { display:none; grid-template-columns:1fr 1fr .7fr 1fr 1.25fr; gap:8px; margin-top:8px; align-items:end; }
+  #pad button { width:100%; height:64px; padding:0; font-size:22px; border-radius:14px; touch-action:none; }
+  #pad button.on { background:#3a4256; border-color:var(--you); }
+  #pad .wide { font-size:15px; }
+  #pad .small { height:40px; font-size:11px; }
+  @media (hover:none), (pointer:coarse) { #pad { display:grid; } #keys { display:none; } }
+  /* スマホを横にしたとき: 画面を高さいっぱいにして、ボタンを画面の下に重ねる */
+  @media (pointer:coarse) and (orientation:landscape) {
+    canvas { width:auto; height:calc(100vh - 16px); max-width:100%; margin:0 auto; }
+    #pad { position:absolute; left:8px; right:8px; bottom:8px; margin:0; opacity:.7; grid-template-columns:90px 90px 60px 1fr 90px 110px; }
+    #pad button[data-b="8"] { grid-column:5; }
+  }
+  #plan { font-size:12px; color:var(--sub); min-height:17px; margin:6px 2px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #score { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 12px; }
+  .card.turn { border-color:currentColor; }
+  .card h2 { font-size:14px; margin:0 0 4px; }
+  .card.you { color:var(--you); } .card.ai { color:var(--ai); }
+  .card .nums { color:var(--text); font-size:20px; font-variant-numeric:tabular-nums; }
+  .card .nums small { font-size:12px; color:var(--sub); margin-right:10px; }
+  .card .last { color:var(--sub); font-size:12px; min-height:16px; margin-top:3px; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; font-variant-numeric:tabular-nums; }
+  th, td { border-bottom:1px solid var(--line); padding:5px 8px; text-align:right; }
+  th:first-child, td:first-child { text-align:left; }
+  th { color:var(--sub); font-weight:500; }
+  td.win { color:var(--ok); font-weight:700; }
+  #learn { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 12px; margin-top:10px; }
+  #learn h2 { font-size:14px; margin:0 0 2px; color:var(--ai); }
+  #learn .info { font-size:13px; color:var(--text); font-variant-numeric:tabular-nums; }
+  #learn .info small { color:var(--sub); }
+  #learn canvas { width:100%; height:64px; aspect-ratio:auto; background:#171a22; border-radius:4px; margin:6px 0; image-rendering:auto; }
+  #learn .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:13px; }
+  #chat { display:flex; gap:8px; margin-top:10px; }
+  #chat input { flex:1; -webkit-user-select:text; user-select:text; }
+  #keys { color:var(--sub); font-size:12px; margin-top:10px; line-height:1.7; }
+  /* 1人用（サーバーなし = サイトに置いた形）: AI がいないと使えない物を出さない */
+  html.solo .net-only { display:none !important; }
+  html.solo #score { grid-template-columns:1fr; }
+  /* 見る用（?watch=1）: 配信の枠に入れる表示。操作の列・吹き出し・学習・表・話しかける欄は出さない。
+     ゲームの画面（16:9）＋地図（640:56）＋下の 2 行（指示と成績。合わせて 84px）が、枠の中にちょうど収まる幅にする。スクロールバーは出さない */
+  html.watch, html.watch body { height:100%; overflow:hidden; }
+  html.watch body { --w:min(100vw, calc((100vh - 84px) / 0.65)); padding:0; max-width:none; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  html.watch header, html.watch #pad, html.watch #bubble, html.watch #learn, html.watch #tbl, html.watch #chat, html.watch #keys { display:none !important; }
+  html.watch #stageWrap, html.watch #map, html.watch #plan, html.watch #score { width:var(--w); flex:none; }
+  html.watch #cv { width:100%; height:auto; border-radius:0; }
+  html.watch #map { margin:4px 0 0; aspect-ratio:640/56; border-radius:0; }
+  html.watch #plan { height:16px; min-height:0; line-height:16px; margin:3px 0 0; padding:0 8px; font-size:13px; color:var(--ai); }
+  html.watch #score { margin-top:4px; height:57px; gap:6px; }
+  html.watch .card { padding:4px 12px; overflow:hidden; display:grid; grid-template-columns:auto 1fr; column-gap:14px; align-items:baseline; }
+  html.watch .card h2 { margin:0; font-size:15px; white-space:nowrap; }
+  html.watch .card .nums { font-size:19px; white-space:nowrap; }
+  html.watch .card .nums small { font-size:13px; }
+  html.watch .card .last { grid-column:1 / -1; font-size:13px; min-height:17px; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <h1>ドットちゃんアクション</h1>
+  <label>ステージ <select id="selStage"></select></label>
+  <label class="net-only">遊び方 <select id="selMode">
+    <option value="alt">交代で（人 → AI）</option>
+    <option value="human">人だけ</option>
+    <option value="ai">AI だけ（見る）</option>
+  </select></label>
+  <label class="net-only" title="AI の番の締め切り。見ている人の助言を待つ時間もふくむ">作戦タイム <select id="selPlan">
+    <option value="3">3 秒</option><option value="5">5 秒</option><option value="8">8 秒</option><option value="10">10 秒</option>
+    <option value="15" selected>15 秒</option><option value="20">20 秒</option><option value="30">30 秒</option>
+  </select></label>
+  <button id="btnNext">次のステージ</button>
+  <button id="btnReset">はじめから</button>
+  <span id="net">つないでいます…</span>
+</header>
+
+<div id="stageWrap">
+  <canvas id="cv" width="640" height="360"></canvas>
+  <div id="bubble"></div>
+  <div id="pad">
+    <button data-b="1">◀</button><button data-b="2">▶</button><button data-b="16" class="small">やり直す</button>
+    <button data-b="8" class="wide">ダッシュ</button><button data-b="4" class="wide">ジャンプ</button>
+  </div>
+</div>
+<canvas id="map" width="640" height="56" title="ステージ全体の地図。数字は障害物の番号、× はやられた場所（青 = 人、だいだい = AI）"></canvas>
+<div id="plan"></div>
+
+<div id="score">
+  <div class="card you" id="cardYou"><h2 id="hYou">あなた</h2><div class="nums" id="numYou"></div><div class="last" id="lastYou"></div></div>
+  <div class="card ai net-only" id="cardAi"><h2 id="aiName">ドットちゃん（AI）</h2><div class="nums" id="numAi"></div><div class="last" id="lastAi"></div></div>
+</div>
+<div id="learn">
+  <h2>速い体の学習（AI の体が、練習で上達していく様子）</h2>
+  <div class="info" id="learnInfo"></div>
+  <canvas id="learnCv" width="640" height="64"></canvas>
+  <div class="row">
+    <label>世代 <select id="selGen"></select></label>
+    <button id="btnBodyRun">この世代の体を走らせて見る</button>
+    <button id="btnTrain">練習させる（+5 世代）</button>
+    <button id="btnBodyReset">体を作り直す</button>
+    <small style="color:var(--sub)">棒は、世代ごとのいちばんの体が進めた距離（右はしがゴール。緑はゴールできた世代）</small>
+  </div>
+</div>
+<table id="tbl"></table>
+
+<form id="chat" class="net-only"><input id="chatText" maxlength="100" placeholder="ドットちゃんに話しかける（つないでいるときだけ）"><button>送る</button></form>
+<div id="keys">
+  ← → または A D: 歩く　／　スペース・↑・W・Z: ジャンプ（長く押すと高く跳ぶ）　／　Shift・X: ダッシュ　／　R: やり直す（失敗に数える）　／　Enter: 次のステージ<br>
+  自分の番のときに、何かボタンを押すと走り出します。やられたら、すぐやり直しです。
+</div>
+
+<script type="module" src="./game.js"></script>
+</body>
+</html>
