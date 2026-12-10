@@ -30,7 +30,9 @@
   #leftRow small { font-size:calc(var(--u)*.9); }
   #leftRow small:first-child { flex-basis:100%; }
   #left { font-size:calc(var(--u)*3.1); font-weight:bold; line-height:1; font-variant-numeric:tabular-nums; min-width:1.7em; text-align:right; }
-  #leftBar { height:calc(var(--u)*.7); border-radius:99px; background:#e6d8ba; overflow:hidden; margin-top:.35em; }
+  #leftBar { position:relative; height:calc(var(--u)*.7); border-radius:99px; background:#e6d8ba; margin-top:.35em; }
+  #goalMark { position:absolute; top:calc(var(--u)*-.25); bottom:calc(var(--u)*-.25); width:3px; margin-left:-1px; background:var(--ok); border-radius:2px; }
+  #goalText { font-size:calc(var(--u)*.8); color:#3d7a40; font-weight:bold; margin-top:.3em; white-space:nowrap; }
   #leftFill { height:100%; width:100%; background:var(--accent); border-radius:99px; transition:width .12s linear; }
   #rec { font-size:calc(var(--u)*.92); white-space:nowrap; font-variant-numeric:tabular-nums; }
   #rec b { font-size:1.35em; }
@@ -39,6 +41,23 @@
   #rec .sub { font-size:.86em; opacity:.9; }
   #lv { margin:.25em 0; line-height:1.5; }
   #lv span { display:inline-block; background:#f3e6c8; border-radius:.4em; padding:0 .4em; margin-right:.15em; }
+  #machine { display:none; margin-top:.35em; padding-top:.35em; border-top:1px dashed var(--line); font-size:calc(var(--u)*.82); }
+  #machine.on { display:block; }
+  #machine .mrow { display:flex; justify-content:space-between; gap:.6em; white-space:nowrap; }
+  #mBar, #gBar { height:calc(var(--u)*.45); border-radius:99px; background:#e6d8ba; overflow:hidden; margin-top:.25em; }
+  #mFill { height:100%; width:0; background:#2f8f86; border-radius:99px; }
+  #shopLv span { display:inline-block; background:#dff1ee; border-radius:.4em; padding:0 .4em; margin-right:.15em; }
+  #goal { border-color:#e6c768; background:rgba(255,248,222,.94); }
+  #goal .gh { display:flex; justify-content:space-between; font-size:calc(var(--u)*.78); color:#9a6a00; font-weight:bold; }
+  #gName { font-size:calc(var(--u)*.95); font-weight:bold; margin-top:.15em; line-height:1.3; }
+  #gFill { height:100%; width:0; background:#d9a21b; border-radius:99px; }
+  #gNum { font-size:calc(var(--u)*.75); margin-top:.15em; opacity:.85; font-variant-numeric:tabular-nums; }
+  #goal.master { background:linear-gradient(135deg,#fff3c4,#f6d26a); }
+  #master { left:58%; top:44%; transform:translate(-50%,-50%) scale(.9); text-align:center; opacity:0; transition:opacity .4s, transform .4s; padding:calc(var(--u)*1.2) calc(var(--u)*2.2); border:3px solid #d9a21b; background:linear-gradient(135deg,#fff8dc,#f6d26a); white-space:nowrap; }
+  #master.on { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #master .crown { font-size:calc(var(--u)*3); color:#c48a00; line-height:1; }
+  #master h2 { margin:.1em 0; font-size:calc(var(--u)*2.4); color:#7a4f00; }
+  #master div { font-size:calc(var(--u)*1.05); }
   #msg { left:50%; bottom:calc(var(--u)*.8); transform:translateX(-50%); font-size:calc(var(--u)*1.0); text-align:center; max-width:94%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #msg:empty { display:none; }
   #msg.ai { border-color:#9dbdd3; color:#1f4c6b; }
@@ -72,6 +91,11 @@
   #bar .up b { display:block; font-size:13px; }
   #bar .up span { font-size:12px; color:var(--coin); font-weight:bold; }
   #bar .up.can { background:#e8faf6; }
+  #bar .up.shop { border-color:#9dbdd3; }
+  #bar .up.shop.can { background:#e8f2fa; }
+  #bar .up.gold { border-color:#e6c768; }
+  #bar .up.gold.can { background:#fff3c4; }
+  #bar .up.got { display:none; }
   #bar .rotb { min-width:44px; font-size:16px; }
   #bar #chat { flex:1 1 180px; display:none; gap:6px; }
   #bar #chat.on { display:flex; }
@@ -81,6 +105,9 @@
   /* 見る用（?watch=1）: 配信の枠に入れる表示。操作の列・吹き出しは出さない。枠いっぱいに出す。 */
   html.watch #bar, html.watch #bubble { display:none !important; }
   html.watch #cv { cursor:default; }
+  /* 撮影用（?capture=…）: 3D の画面だけを、決まった大きさで描く */
+  html.capture #side, html.capture .card, html.capture #bar { display:none !important; }
+  html.capture, html.capture body { overflow:hidden; }
   /* 縦長（スマホ）: 札を上に横並びにする */
   @media (max-aspect-ratio: 1/1) {
     :root { --u:clamp(11px, 3.3vw, 18px); }
@@ -89,7 +116,11 @@
     #leftRow small:first-child { flex-basis:auto; }
     #left { font-size:calc(var(--u)*2.4); }
     #rec { flex:0 0 auto; text-align:right; font-size:calc(var(--u)*.82); }
-    #lv span { display:block; margin:0 0 .1em; }
+    #lv span, #shopLv span { display:block; margin:0 0 .1em; }
+    #side { flex-wrap:wrap; }
+    #side #goal { flex-basis:100%; padding:calc(var(--u)*.35) calc(var(--u)*.8); }
+    #gName { font-size:calc(var(--u)*.85); }
+    #master { left:50%; }
     #toast, #think, #deliver, #bubble { left:50%; }
     #toast { top:34%; font-size:calc(var(--u)*1.25); }
     #msg { white-space:normal; width:92%; font-size:calc(var(--u)*.9); }
@@ -109,15 +140,25 @@
       <div id="orderItem">…</div>
       <div id="dots"></div>
       <div id="leftRow"><small>皮の残り</small><span id="left">100</span><small>%</small></div>
-      <div id="leftBar"><div id="leftFill"></div></div>
+      <div id="leftBar"><div id="leftFill"></div><div id="goalMark"></div></div>
+      <div id="goalText"></div>
     </div>
     <div class="card" id="rec">
       <div id="coinRow">◎ <b id="coins">0</b> コイン</div>
       <div class="sub" id="lvTitle">ピーラー</div>
       <div class="sub" id="lv"><span id="lvW">刃の幅 Lv1</span><span id="lvS">切れ味 Lv1</span><span id="lvF">しあげ Lv1</span></div>
+      <div class="sub" id="shopLv"><span id="lvA">自動皮むき機 なし</span><span id="lvG">看板 ×1</span></div>
       <div class="sub">今日 <b id="today">0</b> 個　納品 <b id="delivered">0</b> 回</div>
+      <div id="machine"><div class="mrow"><span id="mText">自動皮むき機</span><span id="mMade"></span></div><div id="mBar"><div id="mFill"></div></div></div>
+    </div>
+    <div class="card" id="goal">
+      <div class="gh"><span id="gTitle">目標</span><span id="gCount"></span></div>
+      <div id="gName">…</div>
+      <div id="gBar"><div id="gFill"></div></div>
+      <div id="gNum"></div>
     </div>
   </div>
+  <div class="card" id="master"><div class="crown">★</div><h2 id="masterTitle">皮むき名人！</h2><div id="masterText">金のピーラーを手に入れた！ これからはコイン 2 倍</div></div>
   <div class="card" id="think"><div id="thinkText">考え中…</div><div class="opts" id="thinkOpts"></div><div id="thinkBar"><div id="thinkFill"></div></div></div>
   <div class="card" id="bubble"></div>
   <div class="card" id="toast"></div>
@@ -126,12 +167,13 @@
   <div class="card" id="conn">つないでいます…</div>
 </div>
 <div id="bar">
-  <div class="grp"><label>回す</label><button class="rotb" data-rot="-1">◀</button><button class="rotb" data-rot="1">▶</button></div>
-  <div class="grp"><label>ピーラーを強くする</label><button class="up" data-stat="width"></button><button class="up" data-stat="sharp"></button><button class="up" data-stat="finish"></button></div>
-  <div class="grp"><button id="snd">音 ♪</button></div>
+  <div class="grp"><label>回す</label><button class="rotb" data-rot="-1">◀</button><button class="rotb" data-rot="1">▶</button><button class="rotb" data-tilt="1">▲</button><button class="rotb" data-tilt="-1">▼</button></div>
+  <div class="grp"><label>ピーラー</label><button class="up" data-stat="width"></button><button class="up" data-stat="sharp"></button><button class="up" data-stat="finish"></button></div>
+  <div class="grp"><label>お店</label><button class="up shop" data-stat="auto"></button><button class="up shop" data-stat="sign"></button><button class="up gold" data-stat="gold"></button></div>
+  <div class="grp"><button id="trialBtn" title="きょうの実（だれでも同じ）を、はじめのピーラーで1個むく時間を計ります">ためしむき</button><button id="snd">音 ♪</button></div>
   <div class="grp" id="modeGrp"><label>遊び方</label><select id="mode"><option value="alt">AI と交代で</option><option value="human">人だけ</option><option value="ai">AI だけ（見る）</option></select></div>
   <div id="chat"><input id="chatIn" maxlength="100" placeholder="ドットちゃんに話しかける"><button id="chatGo">送る</button></div>
-  <div id="help">実の皮を、押したままこすると、むけます。実の外側を横になぞるか、◀ ▶ で、実を回せます（キーボード: ← → = 回す）。数がそろうと納品で、もらったコインでピーラーを強くできます</div>
+  <div id="help">実の皮を、押したままこすると、むけます。全部むかなくても、緑の線（残り 10%）まででOK。コインがたまったら、自動皮むき機・お店の看板を買うと、もっと速くかせげます。最終目標は金のピーラー。実の外側をなぞるか、◀ ▶ ▲ ▼ で、実を回したり、上下にかたむけたりできます（キーボード: ← → ↑ ↓）。数がそろうと納品で、もらったコインでピーラーを強くできます</div>
 </div>
 <script type="module" src="./game.js"></script>
 </body>

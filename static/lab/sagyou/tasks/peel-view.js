@@ -211,10 +211,19 @@ function tagTex(big, unit, small, gold) {
     g.strokeStyle = gold ? "#a8781a" : "#b9a988"; g.lineWidth = 5; g.stroke();
     g.fillStyle = "#4a3520"; g.textAlign = "center"; g.textBaseline = "alphabetic";
     const F = "'BIZ UDPGothic','Yu Gothic UI','Hiragino Sans',sans-serif";
-    g.font = `bold 84px ${F}`;
-    g.fillText(String(big), w / 2 - 26, 92);
+    // 数字のけたが多いときは、文字を小さくして、「個」にかぶらないようにする
+    const digits = String(big).length, size = digits <= 2 ? 84 : digits === 3 ? 72 : digits === 4 ? 58 : 48;
+    g.font = `bold ${size}px ${F}`;
+    const nw = g.measureText(String(big)).width;
     g.font = `bold 34px ${F}`;
-    g.fillText(unit, w / 2 + 70, 90);
+    const uw = g.measureText(unit).width;
+    const x0 = w / 2 - (nw + 6 + uw) / 2;
+    g.textAlign = "left";
+    g.font = `bold ${size}px ${F}`;
+    g.fillText(String(big), x0, 92);
+    g.font = `bold 34px ${F}`;
+    g.fillText(unit, x0 + nw + 6, 90);
+    g.textAlign = "center";
     g.font = `bold 27px ${F}`;
     g.fillText(small, w / 2, 134);
   });
@@ -289,7 +298,145 @@ export function createPeelView(canvas, { watch = false } = {}) {
   for (let k = 0; k < 4; k++) BOWL_SLOTS.push([Math.cos(k * 1.571 + 1.0) * 2.9, 6.6, Math.sin(k * 1.571 + 1.0) * 2.9]);
   BOWL_SLOTS.push([0, 9.4, 0]);
 
-  // ---- ピーラー（刃・左右のうで・持ち手） ----
+  // ---- 自動皮むき機（買うと、台と鉢の間の奥に出る） ----
+  // 木の台・ミントの箱・ガラスのドーム。ドームの中で小さな実が回り、むけた所が上から実の色になっていく（次の1個までの進み具合）。
+  const machine = new THREE.Group();
+  const mint = new THREE.MeshPhysicalMaterial({ color: 0x3a9e93, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+  const mInner = new THREE.Group(); // ドームの中の実（回る）
+  const mGears = [];
+  let mArm = null, mPlate = null, mFruit = null, mKind = "", mLv = 0, mProg = 0;
+  const mPeelData = new Uint8Array(4 * 16 * 4);
+  const mPeelTex = new THREE.DataTexture(mPeelData, 4, 16, THREE.RGBAFormat);
+  mPeelTex.wrapS = THREE.RepeatWrapping;
+  mPeelTex.magFilter = mPeelTex.minFilter = THREE.LinearFilter;
+  {
+    const box = (w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; machine.add(m); return m; };
+    box(9.4, 1.0, 7.4, darkWood, 0, 0.5, 0);
+    box(8.2, 5.6, 6.2, mint, 0, 3.8, 0);
+    box(8.6, 0.5, 6.6, brass, 0, 6.85, 0);
+    // 前のまど（出口）と、すべり台
+    box(3.2, 2.2, 0.3, new THREE.MeshStandardMaterial({ color: 0x24413d, roughness: 0.6 }), 0, 2.9, 3.05);
+    const chute = box(3.0, 0.25, 3.0, steel, 0, 1.55, 4.3);
+    chute.rotation.x = 0.32;
+    // ガラスのドーム
+    const glass = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 2.9, 4.6, 40, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transparent: true, opacity: 0.22, side: THREE.DoubleSide, clearcoat: 1 }));
+    glass.position.set(0, 9.4, 0);
+    machine.add(glass);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(2.95, 32, 12, 0, TAU, 0, Math.PI / 2), mint);
+    cap.position.set(0, 11.7, 0); cap.scale.y = 0.45; cap.castShadow = true;
+    machine.add(cap);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 10), brass);
+    knob.position.set(0, 13.2, 0);
+    machine.add(knob);
+    // 中の軸と、実
+    const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 4.4, 10), steel);
+    spindle.position.set(0, 9.3, 0);
+    machine.add(spindle);
+    mInner.position.set(0, 9.4, 0);
+    machine.add(mInner);
+    // 刃のうで（上下にゆれる）
+    mArm = new THREE.Group();
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 2.2), steel);
+    arm.position.set(0, 0, 1.1);
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.08), steel);
+    tip.position.set(0, 0, 0.05);
+    mArm.add(arm, tip);
+    mArm.position.set(1.5, 9.4, 1.7);
+    machine.add(mArm);
+    // 横の歯車
+    for (const [y, z, r, sgn] of [[4.6, -1.2, 1.5, 1], [3.0, 1.3, 1.0, -1]]) {
+      const g = new THREE.Group();
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.35, 24), brass);
+      disc.rotation.z = Math.PI / 2;
+      g.add(disc);
+      for (let k = 0; k < 10; k++) {
+        const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.4, 0.45), brass);
+        const a = (k / 10) * TAU;
+        tooth.position.set(0, Math.cos(a) * (r + 0.15), Math.sin(a) * (r + 0.15));
+        tooth.rotation.x = -a;
+        g.add(tooth);
+      }
+      g.position.set(4.3, y, z);
+      g.userData.sgn = sgn / r;
+      machine.add(g);
+      mGears.push(g);
+    }
+    // 名札
+    mPlate = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.4), new THREE.MeshBasicMaterial({ toneMapped: false }));
+    mPlate.position.set(0, 5.4, 3.12);
+    machine.add(mPlate);
+  }
+  machine.visible = false;
+  scene.add(machine);
+  const coins = []; // 機械が「ばら売り」したときに飛ぶコイン
+  const coinGeo = new THREE.CylinderGeometry(0.7, 0.7, 0.18, 20);
+  const coinMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.25, metalness: 1 });
+  function plateTex(lv) {
+    return canvasTex(448, 112, (g, w, h) => {
+      g.fillStyle = "#f7efd8"; g.beginPath(); g.roundRect(3, 3, w - 6, h - 6, 16); g.fill();
+      g.strokeStyle = "#b9a988"; g.lineWidth = 5; g.stroke();
+      g.fillStyle = "#24413d"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.font = "bold 46px 'BIZ UDPGothic','Yu Gothic UI','Hiragino Sans',sans-serif";
+      g.fillText(`自動皮むき機 Lv${lv}`, w / 2, h / 2 + 2);
+    });
+  }
+  /** 機械のレベル（0 = 持っていない）・次の1個までの進み具合（0〜1）・中の実の種類。 */
+  function setMachine(lv, prog = 0, kind = "") {
+    if (lv !== mLv) {
+      mLv = lv;
+      machine.visible = lv > 0;
+      if (lv > 0) {
+        mPlate.material.map?.dispose();
+        mPlate.material.map = plateTex(lv);
+        mPlate.material.needsUpdate = true;
+      }
+    }
+    if (kind && kind !== mKind) {
+      mKind = kind;
+      if (mFruit) { mInner.remove(mFruit); mFruit.geometry.dispose(); mFruit.material.dispose(); }
+      const it = makeItem({ kind, seed: 5 });
+      mFruit = new THREE.Mesh(fruitGeometry(it, 40), fruitMaterial(it, mPeelTex));
+      const s = 2.1 / Math.max(it.rMax, (it.top - it.bottom) / 2);
+      mFruit.scale.setScalar(s);
+      mFruit.position.y = -((it.top + it.bottom) / 2) * s;
+      mFruit.castShadow = true;
+      mInner.add(mFruit);
+    }
+    mProg = prog;
+  }
+  /** 機械が1個むいた: 注文に入るなら鉢へ飛ばす。入らない（ばら売り）なら、コインが飛ぶ。 */
+  function machinePop(kind, toOrder) {
+    if (!machine.visible) return;
+    const from = new THREE.Vector3(0, 2.6, 4.6).applyMatrix4(machine.matrixWorld);
+    if (toOrder) {
+      const it = makeItem({ kind, seed: 900 + bowlItems.length * 7 });
+      addToBowl(it, fruitGeometry(it, 48), true, from);
+    } else {
+      for (let k = 0; k < 3; k++) {
+        const m = new THREE.Mesh(coinGeo, coinMat);
+        m.position.copy(from);
+        m.castShadow = true;
+        scene.add(m);
+        coins.push({ m, t: -k * 0.08, v: new THREE.Vector3((Math.random() - 0.5) * 6, 16 + Math.random() * 5, 2 + Math.random() * 3) });
+      }
+    }
+  }
+
+  // ---- ピーラー（刃・左右のうで・持ち手）。金のピーラーを手に入れると、金色になる ----
+  const gripMat = new THREE.MeshPhysicalMaterial({ color: 0x2f8f86, roughness: 0.35, clearcoat: 0.6 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xf0c24a, roughness: 0.18, metalness: 1 });
+  let master = false;
+  function setMaster(on) {
+    if (on === master) return;
+    master = on;
+    peeler.traverse((o) => {
+      if (!o.isMesh) return;
+      o.userData.mat0 ??= o.material;
+      o.material = on ? goldMat : o.userData.mat0;
+    });
+    shelfKey = ""; // 壁の札も描き直す
+    if (lastShelf) setShelf(lastShelf);
+  }
   const peeler = new THREE.Group();
   const head = new THREE.Group(); // 刃の幅に合わせて、横にのびる
   {
@@ -304,7 +451,7 @@ export function createPeelView(canvas, { watch = false } = {}) {
     const yoke = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.3, 0.3), steel);
     yoke.position.set(0, 1.6, 0.32); yoke.castShadow = true;
     head.add(yoke);
-    const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 4.6, 6, 14), new THREE.MeshPhysicalMaterial({ color: 0x2f8f86, roughness: 0.35, clearcoat: 0.6 }));
+    const grip = new THREE.Mesh(new THREE.CapsuleGeometry(0.62, 4.6, 6, 14), gripMat);
     grip.position.set(0, 4.5, 0.45); grip.scale.z = 0.72; grip.castShadow = true;
     const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.4, 14), brass);
     ring.position.set(0, 1.95, 0.4); ring.scale.z = 0.72;
@@ -363,11 +510,17 @@ export function createPeelView(canvas, { watch = false } = {}) {
   peelTex.wrapS = THREE.RepeatWrapping; peelTex.wrapT = THREE.ClampToEdgeWrapping;
   peelTex.magFilter = peelTex.minFilter = THREE.LinearFilter; peelTex.generateMipmaps = false;
 
+  // fruitG = 台の上の位置。tiltG = 実のまん中を軸に、回す（rot）・かたむける（tilt）
   const fruitG = new THREE.Group();
   fruitG.position.set(FX, STAND_Y, FZ);
   scene.add(fruitG);
-  let item = null, fruit = null, extras = null, baseY = 0;
+  const tiltG = new THREE.Group();
+  fruitG.add(tiltG);
+  let item = null, fruit = null, extras = null, baseY = 0, midY = 0, halfH = 1;
   let rot = 0, rotTarget = null; // 実の向き（自分で回す）と、そこへ向かう先
+  let tilt = 0, tiltTarget = null; // 上下のかたむき（＋ = 上のてっぺんが手前に来る）
+  const TILT_MAX = 1.3;
+  let rowN = []; // ます目の行ごとの、表面の外向きの向き [横の成分, たての成分]
   let pen = { down: false, u: 0, v: 0.5, show: false }, penAt = 0;
   let lastLeft = -1, arrive = 0, toolR = 0.7;
   const wallG = new THREE.Group();
@@ -413,21 +566,32 @@ export function createPeelView(canvas, { watch = false } = {}) {
 
   function setItem(it, { instant = false } = {}) {
     if (fruit) {
-      fruitG.remove(fruit); fruit.geometry.dispose(); fruit.material.dispose();
-      fruitG.remove(extras);
+      tiltG.remove(fruit); fruit.geometry.dispose(); fruit.material.dispose();
+      tiltG.remove(extras);
     }
     item = it;
     resetMap();
     fruit = new THREE.Mesh(fruitGeometry(it), fruitMaterial(it, peelTex));
     fruit.castShadow = true; fruit.receiveShadow = true;
-    baseY = -Math.min(...it.yT) - 0.25;
-    fruit.position.y = baseY;
+    const yMin = Math.min(...it.yT), yMax = Math.max(...it.yT);
+    baseY = -yMin - 0.25;
+    midY = (yMin + yMax) / 2;
+    halfH = (yMax - yMin) / 2;
+    fruit.position.y = -midY;
     extras = makeExtras(it);
-    extras.position.y = baseY;
-    fruitG.add(fruit, extras);
+    extras.position.y = -midY;
+    tiltG.add(fruit, extras);
     fruitG.visible = true;
     arrive = instant ? 1 : 0;
-    rotTarget = null;
+    rotTarget = tiltTarget = null;
+    tilt = 0;
+    rowN = [];
+    for (let j = 0; j < GH; j++) {
+      const sp = ((j + 0.5) / GH) * it.S, e = 0.1;
+      let dr = rAt(it, Math.min(it.S, sp + e)) - rAt(it, Math.max(0, sp - e)), dy = yAt(it, Math.min(it.S, sp + e)) - yAt(it, Math.max(0, sp - e));
+      const l = Math.hypot(dr, dy) || 1;
+      rowN.push([-dy / l, dr / l]);
+    }
     pen = { down: false, u: 0, v: 0.5, show: false };
     const L = lookOf(it);
     colA.set(L.A); colF.set(L.flesh);
@@ -451,10 +615,19 @@ export function createPeelView(canvas, { watch = false } = {}) {
     const e = 0.08;
     let dr = rAt(item, Math.min(item.S, sp + e)) - rAt(item, Math.max(0, sp - e)), dy = yAt(item, Math.min(item.S, sp + e)) - yAt(item, Math.max(0, sp - e));
     const l = Math.hypot(dr, dy) || 1; dr /= l; dy /= l;
-    const a = u * TAU - rot, c = Math.cos(a), s = Math.sin(a);
-    tmpP.set(FX + r * c, fruitG.position.y + baseY + y, FZ + r * s);
-    tmpN.set(-dy * c, dr, -dy * s);
+    const a = u * TAU, c = Math.cos(a), s = Math.sin(a);
+    placeFruit();
+    tmpP.set(r * c, y, r * s).applyMatrix4(fruit.matrixWorld);
+    tmpN.set(-dy * c, dr, -dy * s).transformDirection(fruit.matrixWorld);
     return { p: tmpP, n: tmpN };
+  }
+  /** 実を、いまの向き（rot・tilt）に置く。かたむけた分だけ、台から少し持ち上げる。 */
+  function placeFruit() {
+    const sa = Math.abs(Math.sin(tilt)), ca = Math.cos(tilt);
+    const up = Math.max(0, halfH * ca + (item ? item.rMax : 0) * sa - halfH) + 0.5 * sa;
+    tiltG.position.y = baseY + midY + up;
+    tiltG.rotation.set(tilt, rot, 0);
+    fruitG.updateMatrixWorld(true);
   }
 
   /**
@@ -471,7 +644,11 @@ export function createPeelView(canvas, { watch = false } = {}) {
     }
     pen.down = !!st.down && !st.done;
     if (st.down) { pen.u = st.pu; pen.v = st.pv; pen.show = true; penAt = performance.now(); }
-    if (follow && st.down) rotTarget = st.pu * TAU - FRONT;
+    if (follow && st.down) {
+      rotTarget = st.pu * TAU - FRONT;
+      // 上のはし・下のはしをこすっている間は、そこが見えるように、かたむける
+      tiltTarget = st.pv < 0.26 ? ((0.26 - st.pv) / 0.26) * 1.0 : st.pv > 0.74 ? (-(st.pv - 0.74) / 0.26) * 1.0 : 0;
+    }
     if (!quiet && st.gone > 0 && st.down) {
       bitCarry += st.gone / 1.1;
       const n = Math.min(6, Math.floor(bitCarry));
@@ -494,36 +671,54 @@ export function createPeelView(canvas, { watch = false } = {}) {
     ray.setFromCamera(ndc, camera);
     const hit = ray.intersectObject(fruit, false)[0];
     if (!hit || !hit.uv) return null;
-    return { u: hit.uv.x, v: hit.uv.y, edge: (hit.point.x - FX) / item.rMax };
+    const cy = fruitG.position.y + tiltG.position.y;
+    return { u: hit.uv.x, v: hit.uv.y, edge: (hit.point.x - FX) / item.rMax, edgeY: (hit.point.y - cy) / Math.max(halfH, item.rMax) };
   }
   /** 実を回す（ラジアン）。 */
   function rotateBy(d) {
     rot += d;
     rotTarget = null;
   }
+  /** 実を上下にかたむける（ラジアン。＋ = 上のてっぺんが手前に来る）。 */
+  function tiltBy(d) {
+    tilt = Math.max(-TILT_MAX, Math.min(TILT_MAX, tilt + d));
+    tiltTarget = null;
+  }
   /**
-   * 手前の面の皮がほとんど無くなっていたら、皮の残っている面を手前に回す。回したら true。
-   * （人が手を離したときに呼ぶ。自分で回さなくても、次の面が来る）
+   * いま見えている面の皮がほとんど無くなっていたら、皮の残っている面が見える向きに、回して・かたむける。向きを変えたら true。
+   * （人が手を止めたときに呼ぶ。自分で回さなくても、次の面が来る。上のてっぺん・下のてっぺんに残っていれば、そこを見せる）
    */
   function turnToSkin(st, force = false) {
-    if (!item || st.done) return false;
-    const col = new Float32Array(GW);
-    let all = 0;
-    for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) { const w = st.skin[j * GW + i] * item.rowA[j]; col[i] += w; all += w; }
-    if (all <= 0) return false;
-    // いま手前（カメラ側）を向いている列
-    const center = (((Math.PI / 2 + rot) / TAU) % 1 + 1) % 1 * GW;
-    const win = Math.round(GW * 0.19); // 手前とみなす幅（±68°）
-    const sumAt = (c) => { let s = 0; for (let k = -win; k <= win; k++) s += col[((Math.round(c) + k) % GW + GW) % GW]; return s; };
-    const front = sumAt(center), full = (255 * item.total * (2 * win + 1)) / GW;
-    if (!force && front > full * 0.035) return false;
-    let best = 0, bi = 0;
-    for (let c = 0; c < GW; c += 2) { const s = sumAt(c); if (s > best) { best = s; bi = c; } }
-    let target = ((bi + 0.5) / GW) * TAU - Math.PI / 2;
-    // いちばん近い回り方で
-    let d = target - rot;
-    d -= Math.round(d / TAU) * TAU;
+    if (!item || st.done || !rowN.length) return false;
+    // 向き（回し r・かたむき t）ごとの、「見えている皮の量」: ます目ごとに、皮の残り × 広さ × カメラへの向き
+    const score = (r, t) => {
+      const st_ = Math.sin(t), ct_ = Math.cos(t);
+      let sum = 0;
+      for (let j = 0; j < GH; j++) {
+        const nr = rowN[j][0], ny = rowN[j][1], w = item.rowA[j];
+        for (let i = 0; i < GW; i += 2) {
+          const sk = st.skin[j * GW + i];
+          if (!sk) continue;
+          const z = ny * st_ + nr * Math.sin(((i + 0.5) / GW) * TAU - r) * ct_;
+          if (z > 0.3) sum += sk * w * z;
+        }
+      }
+      return sum;
+    };
+    const full = 255 * item.total * 0.12; // 何も むけていない実の、見えている皮の量の目安
+    if (!force && score(rot, tilt) > full * 0.07) return false;
+    let best = 0, br = rot, bt = 0;
+    for (const t of [0, 1.0, -1.0])
+      for (let k = 0; k < 16; k++) {
+        const r = (k / 16) * TAU;
+        const s = score(r, t) * (t === 0 ? 1.25 : 1); // まっすぐの向きを、少しひいきする
+        if (s > best) { best = s; br = r; bt = t; }
+      }
+    if (best <= 0) return false;
+    let d = br - rot;
+    d -= Math.round(d / TAU) * TAU; // いちばん近い回り方で
     rotTarget = rot + d;
+    tiltTarget = bt;
     return true;
   }
 
@@ -566,10 +761,12 @@ export function createPeelView(canvas, { watch = false } = {}) {
     return grp;
   }
   /** 壁に、納品の数（左はし・金の札）と、最近の納品を並べる。shop = 部屋から届いた、たくわえ。 */
+  let lastShelf = null;
   function setShelf(shop, pop = false) {
     if (!shop) return;
+    lastShelf = shop;
     const list = (shop.shelf || []).slice(-7);
-    const k = JSON.stringify([shop.delivered, shop.total, list.map((d) => d.no)]);
+    const k = JSON.stringify([shop.delivered, Math.floor(shop.total / 10), list.map((d) => d.no), master]);
     if (k === shelfKey) return;
     shelfKey = k;
     for (const c of [...wallG.children]) {
@@ -578,7 +775,7 @@ export function createPeelView(canvas, { watch = false } = {}) {
     }
     if (!shop.delivered) return;
     const lastKind = list.length ? list[list.length - 1].kind : "apple";
-    wallG.add(shelfItem(-14.5, lastKind, 7, Math.min(24, 6 + shop.delivered * 0.9), shop.total, "個", `納品 ${shop.delivered} 回`, true));
+    wallG.add(shelfItem(-14.5, lastKind, 7, Math.min(24, 6 + shop.delivered * 0.9), shop.total, "個", master ? "★ 皮むき名人 ★" : `納品 ${shop.delivered} 回`, true));
     list.forEach((d, i) => {
       const g = shelfItem(-14.5 + (i + 1) * 5.4, d.kind, d.no * 13 + 1, Math.min(22, 4 + d.n * 1.7), d.n, "個", `${d.name} ${"★".repeat(Math.round(d.star))}`, false);
       wallG.add(g);
@@ -588,7 +785,7 @@ export function createPeelView(canvas, { watch = false } = {}) {
 
   // ---- 鉢 ----
   /** むいた実を、鉢に1つ足す（鉢の子にする。fly = 台から飛んでくる）。 */
-  function addToBowl(it, geo, fly) {
+  function addToBowl(it, geo, fly, fromWorld) {
     const tex = new THREE.DataTexture(new Uint8Array([255, 190, 0, 255]), 1, 1, THREE.RGBAFormat);
     tex.needsUpdate = true;
     const m = new THREE.Mesh(geo, fruitMaterial(it, tex));
@@ -603,10 +800,10 @@ export function createPeelView(canvas, { watch = false } = {}) {
     bowlItems.push(m);
     if (fly) {
       const bs = bowlG.scale.x;
-      const fromP = new THREE.Vector3(FX, STAND_Y - Math.min(...it.yT) - 0.25, FZ).sub(bowlG.position).divideScalar(bs);
+      const fromP = (fromWorld ? fromWorld.clone() : new THREE.Vector3(FX, STAND_Y - Math.min(...it.yT) - 0.25, FZ)).sub(bowlG.position).divideScalar(bs);
       m.position.copy(fromP);
       m.scale.setScalar(1 / bs);
-      m.rotation.y = -rot;
+      m.rotation.y = rot;
       flyers.push({ m, t: 0, fromP, toP, s0: 1 / bs, sc, rz });
     } else {
       m.position.copy(toP); m.scale.setScalar(sc); m.rotation.set(0, ry, rz);
@@ -637,6 +834,7 @@ export function createPeelView(canvas, { watch = false } = {}) {
 
   // ---- 画面の比に合わせて、カメラと鉢を置く ----
   let aspect = 1.42;
+  let camOverride = null; // 撮影用: カメラの向け先・遠さを変える {tx, ty, dist, y}
   function layout() {
     const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
     aspect = w / h;
@@ -651,6 +849,10 @@ export function createPeelView(canvas, { watch = false } = {}) {
     camera.userData = { tx, ty: 13.0 + 3.2 * (1 - k), dist }; // 縦長のときは、上の札にかくれないように、全体を下げて映す
     bowlG.scale.setScalar(0.6 + 0.16 * k);
     bowlG.position.set(5 + 8.5 * k, TABLE_Y, 12 - 11 * k);
+    machine.position.set(5 + 3.5 * k, TABLE_Y, -13);
+    machine.rotation.y = -0.35;
+    machine.scale.setScalar(0.9);
+    machine.updateMatrixWorld(true);
     camera.updateProjectionMatrix();
   }
   layout();
@@ -663,8 +865,8 @@ export function createPeelView(canvas, { watch = false } = {}) {
     lastMs = ms;
     const time = ms / 1000;
     // カメラ（ほんの少しだけ、ゆっくり動く）
-    const cu = camera.userData;
-    camera.position.set(cu.tx + Math.sin(time * 0.21) * 0.3, 18.5 + Math.sin(time * 0.17) * 0.15, cu.dist);
+    const cu = camOverride ? { ...camera.userData, ...camOverride } : camera.userData;
+    camera.position.set(cu.tx + Math.sin(time * 0.21) * 0.3, (cu.y ?? 18.5) + Math.sin(time * 0.17) * 0.15, cu.dist);
     camera.lookAt(cu.tx, cu.ty, 0);
     camera.updateMatrixWorld();
 
@@ -676,14 +878,18 @@ export function createPeelView(canvas, { watch = false } = {}) {
       fruitG.scale.setScalar(0.75 + 0.25 * e);
     } else if (item) { fruitG.position.y = STAND_Y; fruitG.scale.setScalar(1); }
 
-    // 実の向き
+    // 実の向き（回し・かたむき）
     if (rotTarget != null) {
       const d = rotTarget - rot;
       rot += d * Math.min(1, dt * 9);
       if (Math.abs(d) < 0.002) { rot = rotTarget; rotTarget = null; }
     }
-    fruitG.rotation.y = rot;
-    fruitG.updateMatrixWorld();
+    if (tiltTarget != null) {
+      const d = tiltTarget - tilt;
+      tilt += d * Math.min(1, dt * 7);
+      if (Math.abs(d) < 0.002) { tilt = tiltTarget; tiltTarget = null; }
+    }
+    if (item) placeFruit();
 
     // ピーラー: 当たっている所についていく。離している間は、少し浮かせる
     if (item && fruitG.visible && pen.show && (pen.down || performance.now() - penAt < 1500)) {
@@ -720,6 +926,26 @@ export function createPeelView(canvas, { watch = false } = {}) {
     }
     if (moved) bits.instanceMatrix.needsUpdate = true;
 
+    // 自動皮むき機: 中の実が回り、むけた所が上から実の色になっていく。うで・歯車も動く
+    if (machine.visible) {
+      const sp = 1.2 + mLv * 0.5;
+      mInner.rotation.y += dt * sp * 2.2;
+      for (const g of mGears) g.rotation.x += dt * sp * 1.6 * g.userData.sgn;
+      mArm.rotation.x = Math.sin(time * sp * 6) * 0.12;
+      mArm.position.y = 11.2 - 3.6 * mProg;
+      for (let r = 0; r < 16; r++) for (let c = 0; c < 4; c++) mPeelData[(r * 4 + c) * 4] = r < mProg * 16 ? 255 : 0;
+      for (let r = 0; r < 16; r++) for (let c = 0; c < 4; c++) { mPeelData[(r * 4 + c) * 4 + 1] = 200; mPeelData[(r * 4 + c) * 4 + 3] = 255; }
+      mPeelTex.needsUpdate = true;
+    }
+    for (let i = coins.length - 1; i >= 0; i--) {
+      const c = coins[i];
+      c.t += dt;
+      if (c.t < 0) continue;
+      c.v.y -= 60 * dt;
+      c.m.position.addScaledVector(c.v, dt);
+      c.m.rotation.x += dt * 9;
+      if (c.t > 1.1) { scene.remove(c.m); coins.splice(i, 1); }
+    }
     // 鉢へ飛ぶ実
     for (let i = flyers.length - 1; i >= 0; i--) {
       const f = flyers[i];
@@ -757,12 +983,18 @@ export function createPeelView(canvas, { watch = false } = {}) {
   }
 
   return {
-    setItem, begin, setTool, sync, pick, rotateBy, turnToSkin, finish, deliver, setShelf, setBowl, render,
+    setItem, begin, setTool, sync, pick, rotateBy, tiltBy, turnToSkin, finish, deliver, setShelf, setBowl, setMachine, machinePop, setMaster, render,
     resize: layout,
+    /** 撮影用: カメラを変える（null でもどす）。 */
+    setCamera(o) { camOverride = o; },
+    /** 撮影用: 描く細かさ（1 = 画面の点と同じ）。 */
+    setPixelRatio(r) { renderer.setPixelRatio(r); layout(); },
+    get canvas() { return canvas; },
     /** ピーラーを、当てずに見せる（人が、実の上に指やマウスを置いたとき）。 */
     hover(p) { if (p) { pen.u = p.u; pen.v = p.v; pen.show = true; penAt = performance.now(); } },
     get item() { return item; },
     get rot() { return rot; },
+    get tilt() { return tilt; },
     watch,
   };
 }

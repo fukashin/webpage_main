@@ -6,12 +6,14 @@
 
 import { createPeelView } from "./tasks/peel-view.js";
 import { createSound } from "./sound.js";
-import { makeItem, createState, step, enc, hashState, peelerOf, autoPeel, TPS } from "../sagyou-rules/peel.js";
+import { makeItem, createState, step, enc, hashState, peelerOf, autoPeel, TPS, KIND_IDS, KINDS } from "../sagyou-rules/peel.js";
+import { countFruit, trialDone, mine } from "./score.js";
 import { peelTask } from "../sagyou-rules/peel-task.js";
-import { blankSave, taskSave, ensureOrder, addFruit, buy, publicSave } from "../sagyou-rules/shop.js";
+import { blankSave, taskSave, ensureOrder, addFruit, buy, publicSave, machineStep, checkGoals, dayOf } from "../sagyou-rules/shop.js";
 
 const qs = new URLSearchParams(location.search);
-const WATCH = qs.get("watch") === "1";
+const WATCH = qs.get("watch") === "1" || qs.get("capture") != null;
+const CAPTURE = qs.get("capture"); // 撮影用（tools/capture.mjs）: 部屋にはつながず、決まった場面を1コマずつ描いて書き出す
 if (WATCH) document.documentElement.classList.add("watch");
 const $ = (id) => document.getElementById(id);
 const TICK_MS = 1000 / TPS;
@@ -29,16 +31,28 @@ let item = null, tool = null, st = null;
 let drive = "idle"; // idle = 待っている / human = 自分がむいている / sent = むき終わって結果を待っている / replay = 届いた入力の並びを再生している
 const me = { inputs: [], lastV: -1, sent: 0, idle: 0, acc: 0 };
 // 指（マウス）: mode = 'peel'（実をこすっている）/ 'rot'（外側をなぞって回している）/ null
-const ptr = { mode: null, x: 0, y: 0, lastX: 0, hit: null };
+const ptr = { mode: null, x: 0, y: 0, lastX: 0, lastY: 0, hit: null };
 let rotDir = 0; // ◀ ▶ や ← → を押している間、回す向き
+let tiltDir = 0; // ▲ ▼ や ↑ ↓ を押している間、かたむける向き
 let rep = null; // 再生: { inputs, k, v, avail, wall0, live }
 let link = null; // 送る口（サーバー or 1人用の部屋）
 let thinkEnd = 0, thinkTotal = 1;
 let lastFrame = now(), lastMoved = 0, lastTurnCheck = 0;
+// ためしむき（だれでも同じ条件の記録）: きょうの実（日付で決まる。みんな同じ）を、はじめのピーラー（ぜんぶレベル 1）で1個むく時間
+let trial = null; // { saved: {item, tool, st, n}, day, started, done }
+const LV1 = { width: 1, sharp: 1, finish: 1 };
+/** きょうの実（日付で決まる。だれでも同じ実）。 */
+function trialDesc(day) {
+  let h = 2166136261;
+  for (const c of day) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return { kind: KIND_IDS[h % KIND_IDS.length], seed: (h | 1) >>> 0 };
+}
 
 // ---- 部屋とつなぐ ----
+/** 手元のサーバー（このパソコン・同じ Wi-Fi）で開いたときだけ、部屋につなぐ。サイトに置いたときは、つながずに1人用で遊ぶ。 */
+const LOCAL = /^(localhost|127.d+.d+.d+|[::1]|10.d+.d+.d+|192.168.d+.d+|172.(1[6-9]|2d|3[01]).d+.d+)$/.test(location.hostname) || qs.get("server") === "1";
 function connect() {
-  if (!location.host || location.protocol === "file:") return startSolo();
+  if (!location.host || location.protocol === "file:" || (!LOCAL && qs.get("solo") !== "0") || qs.get("solo") === "1") return startSolo();
   let opened = false;
   const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws${WATCH ? "?watch=1" : ""}`);
   ws.onopen = () => {
@@ -81,6 +95,21 @@ function startSolo() {
   let seedN = 0;
   const seed = () => (Math.imul(base + ++seedN * 7919, 2654435761) >>> 1) | 1;
   const t = () => taskSave(save, peelTask);
+  checkGoals(t(), peelTask); // 前にかなえていた目標は、黙って入れておく
+  const goals = () => {
+    for (const g of checkGoals(t(), peelTask)) onMsg({ t: "goal", ...g, text: peelTask.goalText(g) });
+  };
+  let machineAt = Date.now();
+  setInterval(() => {
+    const now = Date.now(), sec = (now - machineAt) / 1000;
+    machineAt = now;
+    const made = machineStep(t(), peelTask, sec);
+    if (!made.length) return;
+    keep();
+    onMsg({ t: "machine", made, shop: publicSave(t(), peelTask) });
+    goals();
+    pub();
+  }, 1000);
   const pub = () => onMsg({ t: "room", task: "peel", n: S.n, desc: S.desc, lv: S.lv, mode: "human", phase: S.phase, turn: S.phase === "show" ? null : "human", ai: null, human: "あなた", plan: null, shop: publicSave(t(), peelTask), last: S.last, solo: true });
   const next = () => {
     if (ensureOrder(t(), peelTask, seed())) keep();
@@ -98,18 +127,20 @@ function startSolo() {
         if (S.phase === "wait") S.lv = { ...t().level };
         keep();
         onMsg({ t: "bought", stat: m.stat, lv: t().level[m.stat], by: "human" });
+        goals();
         return pub();
       }
       if (m.t !== "run" || m.n !== S.n) return;
       const it = makeItem(S.desc);
       const end = peelTask.verify(it, peelerOf(S.lv, it), m);
       if (!end) return onMsg({ t: "reject", why: "記録が合わなかった" });
-      const res = peelTask.result(end, it, { by: "human", name: "あなた" });
+      const res = peelTask.result(end, it, { by: "human", name: "あなた", level: t().level });
       const { delivered } = addFruit(t(), res);
       keep();
       S.last = res;
       S.phase = "show";
       onMsg({ t: "fin", n: S.n, res, delivered, shop: publicSave(t(), peelTask) });
+      goals();
       pub();
       setTimeout(next, delivered ? 3600 : 1500);
     },
@@ -124,6 +155,13 @@ function restart() {
 }
 
 function onMsg(m) {
+  // ためしむきの間は、台の実を入れかえない（終わってから、いまの部屋に合わせ直す）
+  if (trial && (m.t === "airun" || m.t === "hstart" || m.t === "hin" || m.t === "fin" || m.t === "redo" || m.t === "reject")) return;
+  if (trial && m.t === "room") {
+    room = m;
+    view.setShelf(m.shop);
+    return;
+  }
   if (m.t === "room") {
     const fresh = !room || m.n !== room.n || !item;
     const first = !room;
@@ -186,6 +224,8 @@ function onMsg(m) {
   if (m.t === "fin") {
     // 再生が終わりまで行っていなければ、先に追いつく
     if (drive === "replay" && rep && st && !st.done) pump(rep.avail, true);
+    // このブラウザの人が台でむいた1個: きょうの個数を数えて、記録の板に送る
+    if (drive === "sent" && m.res.by === "human") countFruit(dayOf());
     drive = "idle";
     rep = null;
     view.finish();
@@ -205,10 +245,30 @@ function onMsg(m) {
     return;
   }
   if (m.t === "aishop") return;
+  if (m.t === "machine") {
+    for (const f of m.made) view.machinePop(f.kind, f.toOrder);
+    if (room) room.shop = m.shop;
+    sound.coin(1);
+    return;
+  }
+  if (m.t === "goal") {
+    if (m.final) {
+      const el = $("master");
+      el.classList.add("on");
+      setTimeout(() => el.classList.remove("on"), 6500);
+      sound.chime(true);
+      setTimeout(() => sound.levelup(), 700);
+    } else {
+      toast(`★ ${m.text}`, "good");
+      sound.chime(true);
+    }
+    return;
+  }
   if (m.t === "bought") {
     setThink(0);
     if (m.stat) {
-      toast(`${STATS[m.stat].name}が レベル${m.lv} に！（${STATS[m.stat].word(m.lv)}）`, "up");
+      const s = STATS[m.stat];
+      toast(m.stat === "gold" ? "金のピーラーを手に入れた！" : m.stat === "auto" && m.lv === 1 ? `自動皮むき機がきた！（${s.word(1)}）` : `${s.name}が レベル${m.lv} に！（${s.word(m.lv)}）`, "up");
       sound.levelup();
     } else if (m.by === "ai") toast("コインをためる", "");
     return;
@@ -277,7 +337,7 @@ function hud() {
   setText($("orderItem"), o ? `${o.name}を ${o.need} 個` : "");
   // 注文の進み具合（●）
   const dots = $("dots"), key = o ? `${o.no}/${o.need}/${o.have}/${room.phase === "show"}` : "";
-  if (dots._k !== key) {
+  if (!trial && dots._k !== key) {
     dots._k = key;
     dots.innerHTML = "";
     for (let i = 0; o && i < o.need; i++) {
@@ -289,13 +349,49 @@ function hud() {
   const left = Math.max(0, Math.round((100 * st.left) / item.total));
   setText($("left"), String(left));
   $("leftFill").style.width = `${left}%`;
+  // ここまでむけば終わり、の印
+  const goal = Math.round(tool.finish * 100);
+  $("goalMark").style.left = `${goal}%`;
+  setText($("goalText"), st.done ? "むき終わり！" : `残り ${goal}% まででOK`);
   setText($("coins"), String(sh.coins));
   setText($("lvTitle"), room.practice ? "ピーラー（練習）" : "ピーラー");
   setText($("lvW"), `刃の幅 Lv${sh.level.width}`);
   setText($("lvS"), `切れ味 Lv${sh.level.sharp}`);
   setText($("lvF"), `しあげ Lv${sh.level.finish}`);
+  setText($("lvA"), sh.machine ? `自動皮むき機 Lv${sh.machine.lv}` : "自動皮むき機 なし");
+  setText($("lvG"), `看板 ×${1 + 0.25 * (sh.level.sign - 1)}${sh.level.gold ? "・金 ×2" : ""}`);
+  const mc = $("machine");
+  mc.classList.toggle("on", !!sh.machine);
+  if (sh.machine) {
+    // 次の1個までの帯（サーバーから届いた時から、こちらの時計で進める）
+    if (mc._acc !== sh.machine.acc || mc._every !== sh.machine.every) {
+      mc._acc = sh.machine.acc;
+      mc._every = sh.machine.every;
+      mc._at = now();
+    }
+    const p = Math.min(1, (mc._acc + (now() - mc._at) / 1000) / sh.machine.every);
+    $("mFill").style.width = `${Math.round(p * 100)}%`;
+    setText($("mText"), `自動皮むき機（${sh.machine.every}秒に1個）`);
+    setText($("mMade"), `${sh.machine.made} 個`);
+  }
+  // 目標
+  const g = sh.goal;
+  if (g) {
+    $("goal").classList.toggle("master", g.master);
+    setText($("gTitle"), g.next ? (g.next.final ? "最終目標" : "目標") : "皮むき名人");
+    setText($("gCount"), `${g.done} / ${g.of}`);
+    setText($("gName"), g.next ? g.next.name : `★ 皮むき名人（これまでに ${sh.total} 個）`);
+    const has = g.next && g.next.need != null;
+    $("gBar").style.display = has ? "" : "none";
+    if (has) $("gFill").style.width = `${Math.min(100, Math.round((100 * g.next.now) / g.next.need))}%`;
+    setText($("gNum"), has ? (g.next.final ? `◎${g.next.now} / ${g.next.need}` : `${g.next.now} / ${g.next.need}`) : "");
+    view.setMaster(g.master);
+  }
+  if (trial) trialHud(); // ためしむきの間は、左の札を、ためしむきの物に書きかえる
+  view.setMachine(sh.machine ? sh.machine.lv : 0, sh.machine ? Math.min(1, ($("machine")._acc + (now() - $("machine")._at) / 1000) / sh.machine.every) : 0, sh.order ? sh.order.kind : sh.shelf.length ? sh.shelf[sh.shelf.length - 1].kind : "apple");
   setText($("today"), String(sh.today || 0));
   setText($("delivered"), String(sh.delivered || 0));
+  if (!WATCH) $("trialBtn").disabled = !canTrial();
   // 下の1行
   const msg = $("msg");
   let text = "";
@@ -305,7 +401,7 @@ function hud() {
     text = `${aiName}のむき方: ${room.plan.words}${room.plan.fallback ? "（ゲームの代わりの作戦）" : ""}`;
     msg.className = "card ai";
   } else if (room.turn === "ai") text = "";
-  else if (mine) text = drive === "idle" ? "皮を、押したままこすると、むけます。実の外側を横になぞると、回せます" : "";
+  else if (mine) text = drive === "idle" ? "皮を、押したままこすると、むけます。実の外側をなぞると、回したり、かたむけたりできます" : "";
   else if (room.turn === "human") text = `${room.human}がむいています`;
   else text = room.mode === "ai" ? "AI を待っています…" : WATCH ? "待っています…" : "";
   setText(msg, text);
@@ -317,8 +413,9 @@ function hud() {
   // 強化のボタン
   if (!WATCH)
     for (const b of document.querySelectorAll("#bar .up")) {
-      const k = b.dataset.stat, lv = sh.level[k], p = sh.prices[k];
-      const html = p == null ? `<b>${STATS[k].name} Lv${lv}</b><span>さいこう</span>` : `<b>${STATS[k].name} Lv${lv} → ${lv + 1}</b><span>◎${p}</span>`;
+      const k = b.dataset.stat, lv = sh.level[k], p = sh.prices[k], s = STATS[k];
+      b.classList.toggle("got", p == null && s.max === 1); // 金のピーラーは、手に入れたら消す
+      const html = p == null ? `<b>${s.name} Lv${lv}</b><span>さいこう</span>` : s.max === 1 ? `<b>${s.name}</b><span>◎${p}</span>` : lv === 0 ? `<b>${s.name}を買う</b><span>◎${p}</span>` : `<b>${s.name} Lv${lv} → ${lv + 1}</b><span>◎${p}</span>`;
       if (b._h !== html) {
         b._h = html;
         b.innerHTML = html;
@@ -326,11 +423,69 @@ function hud() {
       }
       const can = p != null && sh.coins >= p;
       b.disabled = !can;
+
       b.classList.toggle("can", can);
     }
 }
 
 // ---- 決まりを進める ----
+function trialHud() {
+  setText($("orderNo"), "ためしむき");
+  setText($("who"), "");
+  setText($("orderItem"), `きょうの実: ${item.name}`);
+  const dots = $("dots");
+  if (dots._k !== "trial") {
+    dots._k = "trial";
+    dots.innerHTML = "";
+  }
+  const left = Math.max(0, Math.round((100 * st.left) / item.total));
+  setText($("left"), String(left));
+  $("leftFill").style.width = `${left}%`;
+  $("goalMark").style.left = `${Math.round(tool.finish * 100)}%`;
+  const best = mine(trial.day).trial;
+  setText($("goalText"), trial.started ? `${(st.tick / TPS).toFixed(1)} 秒${best ? `（きょうのベスト ${(best / 1000).toFixed(1)} 秒）` : ""}` : "さわった時から計ります");
+  setText($("msg"), "ためしむき: はじめのピーラーで、きょうの実を1個。速さを計ります（コインは入りません）");
+  $("trialBtn").textContent = "ためしむきをやめる";
+  $("trialBtn").disabled = !!trial.done;
+}
+const canTrial = () => !trial && canPlay() && drive === "idle";
+/** ためしむきを始める。台の実は、終わるまで横に置いておく。 */
+function startTrial() {
+  if (!canTrial()) return;
+  sound.unlock();
+  const day = dayOf();
+  trial = { saved: { item, tool, st, n: room.n }, day, started: false, done: false };
+  link?.send({ t: "began", n: room.n }); // 部屋の番を、自分のままにしておく（AI に回らないように）
+  item = makeItem(trialDesc(day));
+  tool = peelerOf(LV1, item);
+  st = createState(item, tool);
+  view.setItem(item);
+  view.setTool(tool.R);
+  drive = "trial";
+  Object.assign(me, { idle: 0, acc: 0 });
+  toast(`ためしむき: きょうの実は ${item.name}`, "up");
+}
+/** ためしむきを終える（done = むき終わった）。台の実を、元にもどす。 */
+function endTrial() {
+  if (!trial) return;
+  const s = trial.saved;
+  trial = null;
+  ptr.mode = null;
+  $("trialBtn").textContent = "ためしむき";
+  if (room && room.n === s.n && room.desc) {
+    item = s.item;
+    tool = s.tool;
+    st = createState(item, tool);
+    view.setItem(item, { instant: true });
+    view.setTool(tool.R);
+    drive = "idle";
+  } else {
+    // ためしむきの間に、台の実が変わった: いまの部屋に合わせる
+    item = null;
+    drive = "idle";
+    if (room) onMsg(room);
+  }
+}
 const canPlay = () => !WATCH && room && item && room.turn === "human" && (room.phase === "wait" || room.phase === "human");
 
 /** 再生を、tick が upto になるまで進める。quick = 飛ぶ皮を出さずに、一気に。 */
@@ -354,11 +509,14 @@ function frame() {
   if (item && st) {
     // 回す（◀ ▶・← →）
     if (rotDir && !WATCH) view.rotateBy(rotDir * dt * 0.0032);
+    if (tiltDir && !WATCH) view.tiltBy(tiltDir * dt * 0.0022);
     // 指が実の上にあるとき: いまの向きで、表面のどこに当たっているかを取り直す（実が回ると、当たる所も変わる）
     if (ptr.mode === "peel") {
       ptr.hit = view.pick(ptr.x, ptr.y);
       // 実のはしをこすっている間は、その側が手前に来るように、ゆっくり回す（回しながらむく）
       if (ptr.hit && Math.abs(ptr.hit.edge) > 0.62) view.rotateBy(-Math.sign(ptr.hit.edge) * (Math.abs(ptr.hit.edge) - 0.62) * dt * 0.006);
+      // 上のはし・下のはしをこすっている間は、そこが手前に来るように、ゆっくりかたむける
+      if (ptr.hit && Math.abs(ptr.hit.edgeY) > 0.6) view.tiltBy(Math.sign(ptr.hit.edgeY) * (Math.abs(ptr.hit.edgeY) - 0.6) * dt * 0.005);
     }
     if (drive === "human" && !st.done) {
       // 自分でむく: 1/30 秒ごとに、いまの入力で 1 tick。手を離して 1 秒たったら、時計を止める（こすり始めるまで進めない）
@@ -384,7 +542,7 @@ function frame() {
       }
       if (n >= 8) me.acc = 0;
       // 手前の皮が無くなったら、皮の残っている面を手前に回す
-      if (!st.done && ptr.mode !== "rot" && !rotDir && t - lastTurnCheck > 350) {
+      if (!st.done && ptr.mode !== "rot" && !rotDir && !tiltDir && t - lastTurnCheck > 350) {
         lastTurnCheck = t;
         view.turnToSkin(st);
       }
@@ -392,6 +550,33 @@ function frame() {
         drive = "sent";
         ptr.mode = null;
         link?.send({ t: "run", n: room.n, inputs: me.inputs, ticks: st.tick, hash: hashState(st) });
+      }
+    } else if (drive === "trial" && trial && !st.done) {
+      // ためしむき: さわった時から時計が進む（手を離していても止まらない）。部屋には何も送らない
+      me.acc += dt;
+      let n = 0;
+      while (me.acc >= TICK_MS && n++ < 8 && !st.done) {
+        me.acc -= TICK_MS;
+        const down = ptr.mode === "peel" && !!ptr.hit;
+        if (!trial.started && !down) continue;
+        trial.started = true;
+        step(st, item, down ? enc({ down: 1, u: ptr.hit.u, v: ptr.hit.v }) : 0);
+        view.sync(st);
+      }
+      if (n >= 8) me.acc = 0;
+      if (!st.done && ptr.mode !== "rot" && !rotDir && !tiltDir && t - lastTurnCheck > 350) {
+        lastTurnCheck = t;
+        view.turnToSkin(st);
+      }
+      if (st.done) {
+        trial.done = true;
+        ptr.mode = null;
+        const ms = Math.round(st.tick * TICK_MS);
+        const r = trialDone(trial.day, ms);
+        view.finish();
+        sound.chime(r.newBest);
+        toast(`ためしむき ${(ms / 1000).toFixed(1)} 秒${r.newBest ? "　きょうのベスト！" : `（ベスト ${(r.best / 1000).toFixed(1)} 秒）`}`, r.newBest ? "good" : "");
+        setTimeout(endTrial, 2200);
       }
     } else if (drive === "replay" && rep && !st.done) {
       const want = Math.min(rep.avail, Math.floor((t - rep.wall0) / TICK_MS));
@@ -425,7 +610,7 @@ if (!WATCH) {
     } catch {}
     sound.unlock();
     ptr.x = ptr.lastX = e.clientX;
-    ptr.y = e.clientY;
+    ptr.y = ptr.lastY = e.clientY;
     ptr.hit = view.pick(e.clientX, e.clientY);
     if (ptr.hit) {
       ptr.mode = "peel";
@@ -434,10 +619,15 @@ if (!WATCH) {
     e.preventDefault();
   });
   cv.addEventListener("pointermove", (e) => {
-    if (ptr.mode === "rot") view.rotateBy((e.clientX - ptr.lastX) * 0.011);
+    if (ptr.mode === "rot") {
+      // 実の外側をなぞる: 横で回す・たてでかたむける
+      view.rotateBy((e.clientX - ptr.lastX) * 0.011);
+      view.tiltBy((e.clientY - ptr.lastY) * 0.009);
+    }
     ptr.x = e.clientX;
     ptr.y = e.clientY;
     ptr.lastX = e.clientX;
+    ptr.lastY = e.clientY;
   });
   const up = () => {
     ptr.mode = null;
@@ -451,23 +641,32 @@ if (!WATCH) {
     if (e.target.tagName === "INPUT") return;
     if (e.code === "ArrowLeft") rotDir = -1;
     else if (e.code === "ArrowRight") rotDir = 1;
+    else if (e.code === "ArrowUp") tiltDir = 1;
+    else if (e.code === "ArrowDown") tiltDir = -1;
+    else return;
+    e.preventDefault();
   });
   addEventListener("keyup", (e) => {
     if (e.code === "ArrowLeft" || e.code === "ArrowRight") rotDir = 0;
+    if (e.code === "ArrowUp" || e.code === "ArrowDown") tiltDir = 0;
   });
   addEventListener("blur", () => {
     up();
-    rotDir = 0;
+    rotDir = tiltDir = 0;
   });
   for (const b of document.querySelectorAll("#bar .rotb")) {
-    b.addEventListener("pointerdown", () => (rotDir = Number(b.dataset.rot)));
-    for (const ev of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(ev, () => (rotDir = 0));
+    b.addEventListener("pointerdown", () => {
+      rotDir = Number(b.dataset.rot || 0);
+      tiltDir = Number(b.dataset.tilt || 0);
+    });
+    for (const ev of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(ev, () => (rotDir = tiltDir = 0));
   }
   for (const b of document.querySelectorAll("#bar .up"))
     b.addEventListener("click", () => {
       sound.unlock();
       link?.send({ t: "buy", stat: b.dataset.stat });
     });
+  $("trialBtn").addEventListener("click", () => (trial ? endTrial() : startTrial()));
   $("snd").addEventListener("click", () => {
     sound.unlock();
     sound.setOn(!sound.on);
@@ -504,5 +703,8 @@ window.__sagyou = {
   },
 };
 
-connect();
-requestAnimationFrame(frame);
+if (CAPTURE) import("./capture.js").then((m) => m.run(CAPTURE, view));
+else {
+  connect();
+  requestAnimationFrame(frame);
+}

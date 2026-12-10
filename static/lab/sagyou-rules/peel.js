@@ -134,8 +134,8 @@ export const LV_MAX = 10;
 export const bladeWidth = (lv) => Math.round((1.4 + 0.3 * (lv - 1)) * 10) / 10;
 /** 切れ味: ひとこすりで皮がどれだけ減るか（1 = ひとこすりで全部）。レベル 1 = 0.5（2 回こする）〜 レベル 6 = 1 */
 export const sharpness = (lv) => Math.min(1, 0.5 + 0.1 * (lv - 1));
-/** しあげ: 皮の残りがこの割合を切ったら、むき終わりにする。レベル 1 = 3% 〜 レベル 10 = 14% */
-export const finishAt = (lv) => 0.03 + 0.012 * (lv - 1);
+/** しあげ: 皮の残りがこの割合を切ったら、むき終わりにする（残りは、まとめて落とす）。レベル 1 = 10% 〜 レベル 10 = 23.5% */
+export const finishAt = (lv) => 0.1 + 0.015 * (lv - 1);
 /** レベル {width, sharp, finish} と実から、その実をむくときのピーラーの強さを出す。 */
 export function peelerOf(lv, item) {
   return { R: bladeWidth(lv.width) / 2, power: sharpness(lv.sharp) / (item ? item.hard : 1), finish: finishAt(lv.finish) };

@@ -21,7 +21,7 @@ for d in (DST_WEB, DST_RULES):
     if os.path.isdir(d):
         shutil.rmtree(d)
 
-shutil.copytree(os.path.join(SRC, "web"), DST_WEB)
+shutil.copytree(os.path.join(SRC, "web"), DST_WEB, ignore=shutil.ignore_patterns("capture.js"))  # capture.js は撮影用（置かない）
 os.makedirs(DST_RULES)
 for name in os.listdir(os.path.join(SRC, "rules")):
     if name.endswith(".mjs"):

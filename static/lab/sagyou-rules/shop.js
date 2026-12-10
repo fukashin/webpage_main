@@ -3,6 +3,8 @@
 // 作業の種類（task）ごとに分けてある。道具の強化の中身（何を・いくらで）は、task の stats が決める。
 //
 // 流れ: 注文（「りんごを 4 個」）が出る → 1個むくごとにコイン → 数がそろうと納品（おまけのコイン）→ コインで道具を強くする → 次の注文
+// 途中から: 自動の機械（放っておいても、時間ごとに1個むく）・お店の看板（コインがふえる）。最後に、最終目標の品（金のピーラー）。
+// 目標（task.goals）は、上から順に1つずつ画面に出す。
 
 export const blankSave = () => ({ v: 2, tasks: {} });
 
@@ -21,7 +23,10 @@ export function taskSave(save, task) {
   const t = save.tasks[task.id] || (save.tasks[task.id] = {});
   t.coins ??= 0;
   t.level ??= {};
-  for (const k of Object.keys(task.stats)) t.level[k] ??= 1;
+  for (const [k, s] of Object.entries(task.stats)) t.level[k] ??= s.start ?? 1;
+  t.machineAcc ??= 0; // 自動の機械: 次の1個までに、たまった秒
+  t.machineMade ??= 0; // 自動の機械がむいた数
+  t.goalsDone ??= []; // かなえた目標の id
   t.orderNo ??= 0;
   t.order ??= null; // いまの注文 {no, kind, name, need, have, coins, stars}
   t.total ??= 0; // これまでにむいた数
@@ -77,7 +82,7 @@ export function priceOf(t, task, stat) {
   if (!s) return null;
   const lv = t.level[stat];
   if (lv >= s.max) return null;
-  return Math.round(s.base * Math.pow(1.55, lv - 1));
+  return Math.round(s.base * Math.pow(s.grow ?? 1.55, lv - (s.start ?? 1)));
 }
 /** 強化を買う。買えたら true。 */
 export function buy(t, task, stat) {
@@ -100,9 +105,70 @@ export function cheapest(t, task) {
   return best;
 }
 
+/**
+ * 自動の機械を sec 秒ぶん動かす。むけた実の並び [{kind, coin, toOrder}] を返す。
+ * 機械がむいた実は、注文の数に入る。ただし、注文の最後の1個は、台の上でむく（機械は、そこで止めずに「ばら売り」にする。コインは少なめ）。
+ */
+export function machineStep(t, task, sec, day = dayOf()) {
+  const lv = t.level[task.machineStat] || 0;
+  if (!lv || !(sec > 0)) return [];
+  const iv = task.machineInterval(lv);
+  t.machineAcc += Math.min(sec, 120); // 長く止まっていた分は、たくさんは出さない
+  const out = [];
+  while (t.machineAcc >= iv && out.length < 40) {
+    t.machineAcc -= iv;
+    const o = t.order;
+    const kind = o ? o.kind : t.lastKind;
+    if (!kind) break;
+    const full = task.machineCoin(kind, t.level);
+    const toOrder = !!o && o.have < o.need - 1;
+    const coin = toOrder ? full : Math.max(1, Math.round(full * LOOSE));
+    t.coins += coin;
+    t.total++;
+    t.machineMade++;
+    const d = t.days[day] || (t.days[day] = { count: 0 });
+    d.count++;
+    if (toOrder) {
+      o.have++;
+      o.coins += coin;
+      o.stars += 2; // 機械のきれいさは、いつも 星2つ
+    }
+    out.push({ kind, coin, toOrder });
+  }
+  if (t.machineAcc > iv) t.machineAcc = iv;
+  return out;
+}
+/** ばら売りのコイン（注文に入らなかった分）は、何倍か */
+export const LOOSE = 0.6;
+
+/**
+ * 目標の様子。かなえた目標を t.goalsDone に足して、新しくかなえた物の並びを返す（画面と AI に知らせる）。
+ * 目標は上から順に見るが、先の物を先にかなえてもよい。
+ */
+export function checkGoals(t, task) {
+  const fresh = [];
+  for (const g of task.goals) if (!t.goalsDone.includes(g.id) && g.test(t)) {
+    t.goalsDone.push(g.id);
+    fresh.push({ id: g.id, name: g.name, final: !!g.final });
+  }
+  return fresh;
+}
+function goalView(t, task) {
+  const done = task.goals.filter((g) => t.goalsDone.includes(g.id)).length;
+  const next = task.goals.find((g) => !t.goalsDone.includes(g.id));
+  const final = task.goals.find((g) => g.final);
+  const prog = next && next.prog ? next.prog(t, task) : null;
+  return { done, of: task.goals.length, next: next ? { id: next.id, name: next.name, final: !!next.final, ...(prog ? { now: prog[0], need: prog[1] } : {}) } : null, master: !!final && t.goalsDone.includes(final.id) };
+}
+
 /** 画面と AI に見せる形。 */
 export function publicSave(t, task, day = dayOf()) {
   const prices = {};
   for (const k of Object.keys(task.stats)) prices[k] = priceOf(t, task, k);
-  return { coins: t.coins, level: { ...t.level }, prices, order: t.order ? { ...t.order } : null, total: t.total, delivered: t.delivered, today: t.days[day]?.count || 0, shelf: t.shelf };
+  const mlv = t.level[task.machineStat] || 0;
+  return {
+    coins: t.coins, level: { ...t.level }, prices, order: t.order ? { ...t.order } : null, total: t.total, delivered: t.delivered, today: t.days[day]?.count || 0, shelf: t.shelf,
+    machine: mlv ? { lv: mlv, every: task.machineInterval(mlv), acc: Math.round(t.machineAcc * 10) / 10, made: t.machineMade } : null,
+    goal: goalView(t, task),
+  };
 }
