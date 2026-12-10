@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>こつこつ作業場（仮）</title>
+<!-- Three.js は、このフォルダに置いた物を読みこむ（外のサイトからは読みこまない） -->
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<style>
+  :root { --ink:#44301c; --paper:rgba(255,248,232,.92); --line:#d9c7a3; --accent:#c8432b; --ai:#2f6f9a; --ok:#4f9a52; --coin:#b77a00; --u:clamp(11px, 1.9vmin, 20px); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:#e9dcc6; color:var(--ink); font-family:"BIZ UDPGothic","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif; overflow:hidden; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  body { display:flex; flex-direction:column; }
+  #stage { position:relative; flex:1 1 auto; min-height:0; }
+  #cv { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab; }
+  .card { position:absolute; background:var(--paper); border:2px solid var(--line); border-radius:calc(var(--u)*.9); padding:calc(var(--u)*.6) calc(var(--u)*.9); box-shadow:0 3px 10px rgba(80,50,10,.18); pointer-events:none; }
+  #side { position:absolute; left:calc(var(--u)*.8); top:calc(var(--u)*.8); display:flex; flex-direction:column; gap:calc(var(--u)*.5); width:calc(var(--u)*12.6); pointer-events:none; }
+  #side .card { position:static; }
+  #orderLine { font-size:calc(var(--u)*1.0); font-weight:bold; line-height:1.35; }
+  #who { display:inline-block; margin:.15em 0; padding:.05em .6em; border-radius:99px; font-size:.82em; color:#fff; background:var(--ai); white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; }
+  #who.human { background:var(--accent); }
+  #who:empty { display:none; }
+  #orderItem { font-size:calc(var(--u)*1.15); font-weight:bold; margin-top:.1em; }
+  #dots { display:flex; flex-wrap:wrap; gap:.22em; margin:.3em 0 .1em; }
+  #dots i { width:calc(var(--u)*.95); height:calc(var(--u)*.95); border-radius:50%; border:2px solid #b9a988; background:#fff8e8; }
+  #dots i.on { background:var(--ok); border-color:#3d7a40; }
+  #dots i.now { border-color:var(--accent); box-shadow:0 0 0 2px rgba(200,67,43,.25); }
+  #leftRow { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 .35em; margin-top:.35em; white-space:nowrap; }
+  #leftRow small { font-size:calc(var(--u)*.9); }
+  #leftRow small:first-child { flex-basis:100%; }
+  #left { font-size:calc(var(--u)*3.1); font-weight:bold; line-height:1; font-variant-numeric:tabular-nums; min-width:1.7em; text-align:right; }
+  #leftBar { height:calc(var(--u)*.7); border-radius:99px; background:#e6d8ba; overflow:hidden; margin-top:.35em; }
+  #leftFill { height:100%; width:100%; background:var(--accent); border-radius:99px; transition:width .12s linear; }
+  #rec { font-size:calc(var(--u)*.92); white-space:nowrap; font-variant-numeric:tabular-nums; }
+  #rec b { font-size:1.35em; }
+  #coinRow { color:var(--coin); font-weight:bold; }
+  #coinRow b { font-size:1.9em; }
+  #rec .sub { font-size:.86em; opacity:.9; }
+  #lv { margin:.25em 0; line-height:1.5; }
+  #lv span { display:inline-block; background:#f3e6c8; border-radius:.4em; padding:0 .4em; margin-right:.15em; }
+  #msg { left:50%; bottom:calc(var(--u)*.8); transform:translateX(-50%); font-size:calc(var(--u)*1.0); text-align:center; max-width:94%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #msg:empty { display:none; }
+  #msg.ai { border-color:#9dbdd3; color:#1f4c6b; }
+  #toast { left:58%; top:26%; transform:translate(-50%,-50%) scale(.9); font-size:calc(var(--u)*1.6); font-weight:bold; opacity:0; transition:opacity .2s, transform .2s; white-space:nowrap; }
+  #toast.on { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #toast.good { color:#9a6a00; border-color:#e6c768; background:rgba(255,246,208,.95); }
+  #toast.up { color:#1f6b63; border-color:#8cc9c1; background:rgba(232,250,246,.95); }
+  #toast.bad { color:#b03a26; border-color:#e0a79b; }
+  #think { left:58%; top:calc(var(--u)*.8); transform:translateX(-50%); font-size:calc(var(--u)*1.05); text-align:center; display:none; border-color:#9dbdd3; white-space:nowrap; }
+  #think.on { display:block; }
+  #think .opts { font-size:.82em; margin-top:.25em; opacity:.9; }
+  #thinkBar { height:calc(var(--u)*.35); margin-top:.35em; background:#d7e4ec; border-radius:99px; overflow:hidden; }
+  #thinkFill { height:100%; width:100%; background:var(--ai); }
+  #deliver { left:58%; top:48%; transform:translate(-50%,-50%) scale(.92); text-align:center; opacity:0; transition:opacity .3s, transform .3s; padding:calc(var(--u)*1) calc(var(--u)*1.8); white-space:nowrap; border-color:#e6c768; background:rgba(255,246,208,.96); }
+  #deliver.on { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #deliver h2 { margin:0; font-size:calc(var(--u)*1.9); color:#9a6a00; }
+  #deliver .big { font-size:calc(var(--u)*3.4); font-weight:bold; line-height:1.1; color:var(--coin); font-variant-numeric:tabular-nums; }
+  #deliver .big small { font-size:.36em; }
+  #deliver .rows { font-size:calc(var(--u)*1.05); margin-top:.15em; }
+  #bubble { left:58%; top:calc(var(--u)*5.2); transform:translateX(-50%); font-size:calc(var(--u)*1.05); max-width:70%; display:none; border-color:#9dbdd3; }
+  #bubble.on { display:block; }
+  #conn { left:50%; top:50%; transform:translate(-50%,-50%); font-size:calc(var(--u)*1.2); display:none; }
+  #conn.on { display:block; }
+
+  #bar { flex:0 0 auto; display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:8px 12px calc(8px + env(safe-area-inset-bottom)); background:#f6ecd8; border-top:2px solid var(--line); font-size:14px; }
+  #bar .grp { display:flex; align-items:center; gap:4px; white-space:nowrap; }
+  #bar label { opacity:.8; margin-right:2px; }
+  #bar button, #bar select, #bar input { font:inherit; color:var(--ink); background:#fffaf0; border:2px solid var(--line); border-radius:10px; padding:7px 11px; min-height:38px; }
+  #bar button:disabled { opacity:.45; }
+  #bar .up { text-align:left; line-height:1.2; padding:5px 10px; border-color:#8cc9c1; }
+  #bar .up b { display:block; font-size:13px; }
+  #bar .up span { font-size:12px; color:var(--coin); font-weight:bold; }
+  #bar .up.can { background:#e8faf6; }
+  #bar .rotb { min-width:44px; font-size:16px; }
+  #bar #chat { flex:1 1 180px; display:none; gap:6px; }
+  #bar #chat.on { display:flex; }
+  #bar #chat input { flex:1; min-width:0; -webkit-user-select:text; user-select:text; }
+  #help { font-size:12px; opacity:.75; flex-basis:100%; }
+
+  /* 見る用（?watch=1）: 配信の枠に入れる表示。操作の列・吹き出しは出さない。枠いっぱいに出す。 */
+  html.watch #bar, html.watch #bubble { display:none !important; }
+  html.watch #cv { cursor:default; }
+  /* 縦長（スマホ）: 札を上に横並びにする */
+  @media (max-aspect-ratio: 1/1) {
+    :root { --u:clamp(11px, 3.3vw, 18px); }
+    #side { right:calc(var(--u)*.8); width:auto; flex-direction:row; align-items:flex-start; justify-content:space-between; gap:calc(var(--u)*.4); }
+    #info { flex:1 1 0; min-width:0; }
+    #leftRow small:first-child { flex-basis:auto; }
+    #left { font-size:calc(var(--u)*2.4); }
+    #rec { flex:0 0 auto; text-align:right; font-size:calc(var(--u)*.82); }
+    #lv span { display:block; margin:0 0 .1em; }
+    #toast, #think, #deliver, #bubble { left:50%; }
+    #toast { top:34%; font-size:calc(var(--u)*1.25); }
+    #msg { white-space:normal; width:92%; font-size:calc(var(--u)*.9); }
+    #bar { gap:6px 8px; padding:6px 8px calc(6px + env(safe-area-inset-bottom)); font-size:13px; }
+    #bar label { display:none; }
+    #bar button, #bar select, #bar input { padding:6px 9px; min-height:36px; }
+    #help { display:none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="side">
+    <div class="card" id="info">
+      <div id="orderLine"><span id="orderNo">注文</span> <span id="who"></span></div>
+      <div id="orderItem">…</div>
+      <div id="dots"></div>
+      <div id="leftRow"><small>皮の残り</small><span id="left">100</span><small>%</small></div>
+      <div id="leftBar"><div id="leftFill"></div></div>
+    </div>
+    <div class="card" id="rec">
+      <div id="coinRow">◎ <b id="coins">0</b> コイン</div>
+      <div class="sub" id="lvTitle">ピーラー</div>
+      <div class="sub" id="lv"><span id="lvW">刃の幅 Lv1</span><span id="lvS">切れ味 Lv1</span><span id="lvF">しあげ Lv1</span></div>
+      <div class="sub">今日 <b id="today">0</b> 個　納品 <b id="delivered">0</b> 回</div>
+    </div>
+  </div>
+  <div class="card" id="think"><div id="thinkText">考え中…</div><div class="opts" id="thinkOpts"></div><div id="thinkBar"><div id="thinkFill"></div></div></div>
+  <div class="card" id="bubble"></div>
+  <div class="card" id="toast"></div>
+  <div class="card" id="deliver"></div>
+  <div class="card" id="msg"></div>
+  <div class="card" id="conn">つないでいます…</div>
+</div>
+<div id="bar">
+  <div class="grp"><label>回す</label><button class="rotb" data-rot="-1">◀</button><button class="rotb" data-rot="1">▶</button></div>
+  <div class="grp"><label>ピーラーを強くする</label><button class="up" data-stat="width"></button><button class="up" data-stat="sharp"></button><button class="up" data-stat="finish"></button></div>
+  <div class="grp"><button id="snd">音 ♪</button></div>
+  <div class="grp" id="modeGrp"><label>遊び方</label><select id="mode"><option value="alt">AI と交代で</option><option value="human">人だけ</option><option value="ai">AI だけ（見る）</option></select></div>
+  <div id="chat"><input id="chatIn" maxlength="100" placeholder="ドットちゃんに話しかける"><button id="chatGo">送る</button></div>
+  <div id="help">実の皮を、押したままこすると、むけます。実の外側を横になぞるか、◀ ▶ で、実を回せます（キーボード: ← → = 回す）。数がそろうと納品で、もらったコインでピーラーを強くできます</div>
+</div>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
