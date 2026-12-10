@@ -26,6 +26,7 @@ const GAMES = [
   { slug: "zukan", dir: "dotchan-atelier", exportGallery: true },
 ];
 const MEDIA = ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "clip1.mp4", "clip2.mp4", "clip3.mp4"];
+const MEDIA_OPT = ["title.jpg"]; // あれば写す（トップ画面の絵）
 
 /** 読みこみの道を直す: "../rules/x.mjs" → "./rules/x.js"、"../../rules/x.mjs" → "../rules/x.js"、"./x.mjs" → "./x.js" */
 function relink(text) {
@@ -95,5 +96,6 @@ for (const g of GAMES) {
   fs.rmSync(img, { recursive: true, force: true });
   fs.mkdirSync(img, { recursive: true });
   for (const f of MEDIA) fs.copyFileSync(path.join(src, "media", f), path.join(img, f));
+  for (const f of MEDIA_OPT) if (fs.existsSync(path.join(src, "media", f))) fs.copyFileSync(path.join(src, "media", f), path.join(img, f));
   console.log(`${g.slug}: 写した`);
 }

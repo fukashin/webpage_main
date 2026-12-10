@@ -1,19 +1,21 @@
 // 音（BGM と効果音）。音のファイルは使わず、ブラウザの中で音を作って鳴らす（WebAudio）。
 // 曲は、このゲームのために書いた短いくり返し（オルゴールのような音）。
-// 設定（BGM あり・なし／効果音 あり・なし／音の大きさ）は、このブラウザの中だけに残す。
+// 設定（BGM あり・なし／効果音 あり・なし／BGM と効果音の、それぞれの大きさ）は、このブラウザの中だけに残す。
 // ブラウザは、人が画面を押すまで音を出させないので、押したときに unlock() を呼ぶ。
 
 const KEY = "zukan.sound";
-const DEF = { bgm: true, se: true, vol: 0.6 };
+const DEF = { bgm: true, se: true, bgmVol: 0.6, seVol: 0.7 };
+const vol01 = (v, d) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
 
-/** 残しておいた設定を読む（無ければ、はじめの設定）。 */
+/** 残しておいた設定を読む（無ければ、はじめの設定）。BGM と効果音の大きさは別々。 */
 export function loadSound(store = globalThis.localStorage) {
   try {
     const s = JSON.parse(store?.getItem(KEY) || "{}");
     return {
       bgm: typeof s.bgm === "boolean" ? s.bgm : DEF.bgm,
       se: typeof s.se === "boolean" ? s.se : DEF.se,
-      vol: Number.isFinite(s.vol) ? Math.min(1, Math.max(0, s.vol)) : DEF.vol,
+      bgmVol: vol01(s.bgmVol, vol01(s.vol, DEF.bgmVol)), // 前の形（大きさが1つ: vol）も読む
+      seVol: vol01(s.seVol, vol01(s.vol, DEF.seVol)),
     };
   } catch {
     return { ...DEF };
@@ -44,10 +46,10 @@ export function setSound(patch) {
 function apply() {
   if (!ctx) return;
   const t = ctx.currentTime;
-  master.gain.setTargetAtTime(set.vol * set.vol, t, 0.05); // 耳に合わせて、小さいほうを細かく
-  bgmGain.gain.setTargetAtTime(set.bgm ? 0.2 : 0, t, 0.15);
-  seGain.gain.setTargetAtTime(set.se ? 0.45 : 0, t, 0.02);
-  if (set.bgm && set.vol > 0) startBgm();
+  const curve = (v) => v * v; // 耳に合わせて、小さいほうを細かく
+  bgmGain.gain.setTargetAtTime(set.bgm ? 0.33 * curve(set.bgmVol) : 0, t, 0.15);
+  seGain.gain.setTargetAtTime(set.se ? 0.65 * curve(set.seVol) : 0, t, 0.02);
+  if (set.bgm && set.bgmVol > 0) startBgm();
   else stopBgm();
 }
 

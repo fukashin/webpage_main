@@ -5,6 +5,8 @@ import { makeSvg, makePlayer, thumb } from "./paper.js";
 import { filterWorks, newestFirst, sameTheme, groupByTheme, fmtDate, weightLabel } from "./collect.js";
 
 const $ = (id) => document.getElementById(id);
+// 「◀ ドットピアにもどる」: サイトの上で開いたときは、同じサイトの中のアドレスにする
+if (/(^|\.)civildot\.dev$/.test(location.hostname)) $("siteBtn").href = "/works/zukan/";
 const h = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;

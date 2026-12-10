@@ -127,7 +127,8 @@
     "shots": [
       "/img/games/kawamuki/shot1.jpg",
       "/img/games/kawamuki/shot2.jpg",
-      "/img/games/kawamuki/shot3.jpg"
+      "/img/games/kawamuki/shot3.jpg",
+      "/img/games/kawamuki/title.jpg"
     ],
     "clips": [
       "/img/games/kawamuki/clip1.mp4",
@@ -153,7 +154,7 @@
         "internal": true
       }
     ],
-    "linkNote": "登録なし・無料で、ブラウザだけで遊べる試作です。進み具合は、そのブラウザの中にだけ残ります。スマホは指1本で遊べます（WebGL2 が使えるブラウザが必要です）。",
+    "linkNote": "登録なし・無料で、ブラウザだけで遊べる試作です。進み具合は、そのブラウザの中にだけ残ります。スマホは指1本で遊べます（WebGL2 が使えるブラウザが必要です）。音が鳴ります（トップ画面で切れます）。",
     "videos": []
   },
   {

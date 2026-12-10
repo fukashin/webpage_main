@@ -551,7 +551,7 @@ function demoCam() {
   const roomW = side ? r.left / W : 1, roomH = side ? 1 : r.top / H;
   const tanH = Math.tan((28 * Math.PI) / 360);
   const SIZE = 11; // 実と、ピーラーのまわりの大きさ（センチ）
-  const dist = Math.max(38, SIZE / (2 * tanH * Math.min(0.42, roomH * 0.8)), SIZE / (2 * tanH * aspect * Math.min(0.5, roomW * 0.8)));
+  const dist = Math.max(38, SIZE / (2 * tanH * Math.min(0.36, roomH * 0.8)), SIZE / (2 * tanH * aspect * Math.min(0.5, roomW * 0.8)));
   const halfH = dist * tanH, halfW = halfH * aspect;
   const FX = -3, FY = 16.5;
   const ty = FY - (0.5 - fy) * 2 * halfH;
@@ -794,8 +794,9 @@ if (!WATCH) {
     sndShow();
     sound.click();
   });
-  // ドットピア（本体のサイト）の、この作品のページへ。サイトに置いたときは、同じサイトの中のページにする
-  if (/(^|\.)civildot\.dev$/.test(location.hostname)) $("siteBtn").href = "/works/kawamuki/";
+  // ドットピア（本体のサイト）の、この作品のページへ。本体のサイト（civildot.dev）の中に置いたときだけ、同じサイトの中のアドレスにする
+  // （サブドメインに置いたときや手元では、https://civildot.dev/works/kawamuki/ のまま）
+  if (location.hostname === "civildot.dev" || location.hostname === "www.civildot.dev") $("siteBtn").href = "/works/kawamuki/";
   $("startBtn").addEventListener("click", () => {
     sound.unlock();
     sound.click();

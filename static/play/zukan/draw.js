@@ -2,7 +2,7 @@
 // 同じ機械（rules/judge.mjs）に判定してもらう。計算は全部このページの中でやる（Claude もサーバーの計算も使わない）。
 // 描いた絵は、どこにも送らないし、残さない。記録の板に送るのは、機械の点と当てた数だけ（record.js。受け口ができるまでは何も起きない）。
 
-import { makeSvg, drawStill, thumb } from "./paper.js";
+import { makeSvg, drawStill, thumb, makePlayer } from "./paper.js";
 import { pathD, MAX_STROKES } from "./strokes.js";
 import { simplify } from "./simplify.js";
 import { makeJudge } from "./judge.js";
@@ -235,13 +235,90 @@ function showSound() {
     $(id).setAttribute("aria-pressed", String(on));
     $(id).querySelector("b").textContent = on ? "あり" : "なし";
   }
-  $("rVol").value = String(Math.round(s.vol * 100));
+  $("rBgm").value = String(Math.round(s.bgmVol * 100));
+  $("rSe").value = String(Math.round(s.seVol * 100));
 }
 function openTop(on) {
   top.classList.toggle("on", on);
   document.body.style.overflow = on ? "hidden" : "";
-  if (on) $("bStart").focus();
+  if (on) {
+    top.scrollTop = 0;
+    $("bStart").focus({ preventScroll: true }); // スマホで、上の見本の動きが隠れないように
+    demo.start();
+  } else demo.stop();
 }
+
+// 題字は、1字ずつ弾んで出て、ゆれ続ける
+{
+  const l2 = top.querySelector(".logo .l2");
+  const text = l2.textContent;
+  l2.replaceChildren(...[...text].map((ch, i) => {
+    const sp = h("span", null, ch);
+    sp.setAttribute("aria-hidden", "true");
+    sp.style.animationDelay = `${0.15 + i * 0.08}s, ${1 + i * 0.18}s`;
+    return sp;
+  }));
+}
+
+// 「◀ ドットピアにもどる」: サイトの上で開いたときは、同じサイトの中のアドレスにする
+if (/(^|\.)civildot\.dev$/.test(location.hostname)) for (const a of document.querySelectorAll("#siteBtn")) a.href = "/works/zukan/";
+
+/** トップ画面の見本の動き: ドットちゃんの絵を、筆が1本ずつ描き、機械の判定の札を出して、次の絵へ。 */
+const demo = (() => {
+  const sheet = makeSvg();
+  $("dPaper").append(sheet);
+  let list = [];
+  let i = 0;
+  let raf = 0;
+  let wait = 0;
+  let on = false;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function next() {
+    if (!on || !list.length) return;
+    const w = list[i++ % list.length];
+    $("dStamp").className = "dstamp";
+    $("dCap").replaceChildren(h("span", null, "お題 "), h("b", null, `「${w.theme}」`));
+    const p = makePlayer(sheet, w, null, "fast");
+    const t0 = performance.now();
+    const step = (now) => {
+      if (!on) return;
+      const ms = still ? p.total : now - t0;
+      p.seek(ms);
+      if (ms < p.total) raf = requestAnimationFrame(step);
+      else done(w);
+    };
+    raf = requestAnimationFrame(step);
+  }
+  function done(w) {
+    const j = w.judge;
+    if (j) {
+      const st = $("dStamp");
+      st.replaceChildren(h("big", null, j.hit ? "◎" : "？"), document.createTextNode(j.hit ? `${j.score} 点` : `「${j.seen}」？`));
+      st.className = `dstamp${j.hit ? "" : " miss"}`;
+      requestAnimationFrame(() => st.classList.add("on"));
+    }
+    $("dCap").append(h("span", null, ` → ${w.title}`));
+    wait = setTimeout(next, 2600);
+  }
+  return {
+    set(works) {
+      const brush = works.filter((w) => w.tool === "brush" && w.data?.strokes?.length);
+      const hits = brush.filter((w) => w.judge?.hit);
+      list = (hits.length >= 4 ? hits : brush).slice().sort(() => Math.random() - 0.5).slice(0, 20);
+      if (on) this.stop(), this.start();
+    },
+    start() {
+      if (on) return;
+      on = true;
+      next();
+    },
+    stop() {
+      on = false;
+      cancelAnimationFrame(raf);
+      clearTimeout(wait);
+    },
+  };
+})();
 showSound();
 // 図鑑から「描いてあそぶ」で来たときは、トップ画面を出さずに、すぐ描ける
 openTop(location.hash !== "#play");
@@ -267,11 +344,15 @@ $("bSe").onclick = () => {
   showSound();
   se("tap");
 };
-$("rVol").oninput = () => {
+$("rBgm").oninput = () => {
   unlock();
-  setSound({ vol: Number($("rVol").value) / 100 });
+  setSound({ bgmVol: Number($("rBgm").value) / 100 });
 };
-$("rVol").onchange = () => se("tap");
+$("rSe").oninput = () => {
+  unlock();
+  setSound({ seVol: Number($("rSe").value) / 100 });
+};
+$("rSe").onchange = () => se("tap");
 
 try {
   const get = async (url) => (await fetch(url, { cache: "no-store" })).json();
@@ -282,6 +363,7 @@ try {
   // 見本のあるお題だけ出す（見本が無いと、判定できない）
   themes = flattenThemes(tj).filter((t) => judge.themes.includes(t.name));
   works = wj.works ?? [];
+  demo.set(works);
   if (wj.static) $("toAtelier").style.display = "none"; // サイトに置いた形には、アトリエの画面がない
   newTheme();
 } catch (e) {
