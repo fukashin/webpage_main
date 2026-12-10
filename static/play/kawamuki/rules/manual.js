@@ -5,7 +5,7 @@ import { peelTask } from "./peel-task.js";
 
 /** いまある作業。足すときは、ここに並べる（README の「作業を足すには」）。 */
 export const TASKS = { peel: peelTask };
-export const TITLE = "こつこつ作業場（仮）";
+export const TITLE = "皮むきラッシュ";
 export const MANUAL_V = 2;
 
 export function buildManual(opt = {}) {
@@ -14,7 +14,7 @@ export function buildManual(opt = {}) {
     t: "manual",
     v: opt.v || MANUAL_V,
     title: TITLE,
-    about: "同じ作業をこつこつ続けて、道具を強くしていくゲーム。いまある作業は「皮むき」。注文の数だけ実をむいて納品し、もらったコインでピーラーを強くする。強くなるほど、早くむけて、たくさん納品できる。急ぐ遊びではない。むいている間は、見ている人とおしゃべりしていてよい。",
+    about: "皮むきの作業を続けて、道具を強くしていくゲーム。注文の数だけ実をむいて納品し、もらったコインでピーラーを強くする。強くなるほど、早くむけて、たくさん納品できる。急ぐ遊びではない。むいている間は、見ている人とおしゃべりしていてよい。",
     rules: [
       ...parts.flatMap((p) => p.rules),
       "かけ声を言い終わってから始めたいときは、act の when を before にして、voice_ms に声の長さ（ミリ秒）を入れる。ゲームはその分だけ待ってから始める（5 秒まで。番の締め切りは越えない）。",

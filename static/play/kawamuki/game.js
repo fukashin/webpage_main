@@ -1,4 +1,4 @@
-// こつこつ作業場（仮）の画面と操作（うすい層）。むき方の計算は rules/peel.mjs、見た目は tasks/peel-view.js。
+// 皮むきラッシュの画面と操作（うすい層）。はじめにトップ画面（説明・音の あり／なし・サイトへもどる）を出す。むき方の計算は rules/peel.mjs、見た目は tasks/peel-view.js。
 //
 // ふつうの表示 … 人が遊ぶ。実の皮をこすってむく。下に操作の列（回す・ピーラーを強くする）が出る。
 // 見る用（?watch=1）… 配信の枠に入れる表示。操作は無く、枠いっぱいに画面だけを出す。何も送らない。
@@ -388,6 +388,11 @@ function hud() {
   setText($("today"), String(sh.today || 0));
   setText($("delivered"), String(sh.delivered || 0));
   if (!WATCH) $("trialBtn").disabled = !canTrial();
+  // トップ画面: 前に遊んだことがあれば「つづきから」
+  if (!WATCH && topOn()) {
+    setText($("startBtn"), (sh.total || 0) > 0 || (sh.delivered || 0) > 0 ? "つづきから" : "はじめる");
+    setText($("saveNote"), room.solo ? "進み具合は、このブラウザの中に残ります" : "進み具合は、このパソコンの中に残ります");
+  }
   // 下の1行
   const msg = $("msg");
   let text = "";
@@ -482,6 +487,7 @@ function endTrial() {
     if (room) onMsg(room);
   }
 }
+const topOn = () => !WATCH && $("top").classList.contains("on");
 const canPlay = () => !WATCH && room && item && room.turn === "human" && (room.phase === "wait" || room.phase === "human");
 
 /** 再生を、tick が upto になるまで進める。quick = 飛ぶ皮を出さずに、一気に。 */
@@ -503,6 +509,8 @@ function frame() {
   const dt = Math.min(250, t - lastFrame);
   lastFrame = t;
   if (item && st) {
+    // トップ画面の後ろでは、実をゆっくり回して見せる
+    if (topOn() && drive === "idle") view.rotateBy(dt * 0.0005);
     // 回す（◀ ▶・← →）
     if (rotDir && !WATCH) view.rotateBy(rotDir * dt * 0.0032);
     if (tiltDir && !WATCH) view.tiltBy(tiltDir * dt * 0.0022);
@@ -663,10 +671,51 @@ if (!WATCH) {
       link?.send({ t: "buy", stat: b.dataset.stat });
     });
   $("trialBtn").addEventListener("click", () => (trial ? endTrial() : startTrial()));
-  $("snd").addEventListener("click", () => {
+  // ---- トップ画面 ----
+  // 音の あり／なし は、このブラウザに覚えておく
+  const SND_KEY = "kawamuki-sound";
+  try {
+    const o = JSON.parse(localStorage.getItem(SND_KEY));
+    if (o) {
+      sound.setBgm(o.bgm !== false);
+      sound.setSe(o.se !== false);
+    }
+  } catch {}
+  const sndShow = () => {
+    for (const [id, on] of [["bgmBtn", sound.bgm], ["seBtn", sound.se]]) {
+      $(id).setAttribute("aria-pressed", String(on));
+      $(id).querySelector("span").textContent = on ? "あり" : "なし";
+    }
+    try {
+      localStorage.setItem(SND_KEY, JSON.stringify({ bgm: sound.bgm, se: sound.se }));
+    } catch {}
+  };
+  sndShow();
+  $("bgmBtn").addEventListener("click", () => {
+    sound.setBgm(!sound.bgm);
     sound.unlock();
-    sound.setOn(!sound.on);
-    $("snd").textContent = sound.on ? "音 ♪" : "音 なし";
+    sndShow();
+  });
+  $("seBtn").addEventListener("click", () => {
+    sound.setSe(!sound.se);
+    sound.unlock();
+    sndShow();
+    sound.click();
+  });
+  // ドットピア（本体のサイト）の、この作品のページへ。サイトに置いたときは、同じサイトの中のページにする
+  if (/(^|\.)civildot\.dev$/.test(location.hostname)) $("siteBtn").href = "/works/kawamuki/";
+  $("startBtn").addEventListener("click", () => {
+    sound.unlock();
+    sound.click();
+    $("top").classList.remove("on");
+  });
+  $("topBtn").addEventListener("click", () => {
+    if (trial) endTrial();
+    ptr.mode = null;
+    ptr.hit = null;
+    rotDir = tiltDir = 0;
+    sound.click();
+    $("top").classList.add("on");
   });
   $("mode").addEventListener("change", () => link?.send({ t: "mode", mode: $("mode").value }));
   const say = () => {
@@ -678,6 +727,8 @@ if (!WATCH) {
   $("chatIn").addEventListener("keydown", (e) => e.key === "Enter" && say());
 } else if (qs.get("sound") === "1") {
   // 見る用で音も出したいとき（?watch=1&sound=1）。ブラウザが許すときだけ鳴る（OBS のブラウザソースなど）
+  // BGM は配信の側の音と重なるので、?bgm=1 のときだけ流す
+  sound.setBgm(qs.get("bgm") === "1");
   sound.unlock();
   addEventListener("pointerdown", () => sound.unlock());
 }
