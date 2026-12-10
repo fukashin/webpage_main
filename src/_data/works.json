@@ -47,7 +47,7 @@
     "year": "2026",
     "group": "play",
     "ranked": true,
-    "play": "https://hourglass.aitrpglorenest.uk/",
+    "play": "https://hourglass.civildot.dev/",
     "tagline": "閉じても売れ続ける、放置型のお店経営（テスト版）",
     "author": "Caocao_Lo",
     "statusLabel": "テスト版",
@@ -65,11 +65,49 @@
     "links": [
       {
         "label": "遊ぶ（テスト版）",
-        "url": "https://hourglass.aitrpglorenest.uk/",
+        "url": "https://hourglass.civildot.dev/",
         "icon": "link"
       }
     ],
     "linkNote": "テスト版です。メンテナンス中は入れないことがあります。",
+    "videos": []
+  },
+  {
+    "slug": "byosoku-chotei",
+    "title": "秒速朝廷工作",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web"
+    ],
+    "year": "2026",
+    "group": "play",
+    "play": "https://games.civildot.dev/byosoku-chotei/",
+    "tagline": "公家と使者を四方向で捌く、戦国の反射神経ゲーム",
+    "author": "Caocao_Lo",
+    "image": "/img/games/byosoku-chotei/thumb.jpg",
+    "summary": "御所の門前に並ぶ公家・使者を、献金・進物・平伏・門前払いの四方向で瞬時に捌く。得点に応じて官位を授かる、戦国の反射神経ゲーム。",
+    "description": [
+      "戦国時代の御所の門前が舞台です。列をなす公家や使者の求めを見極めて、献金・進物・平伏・門前払いの4つから一瞬で応対を選びます。一手でも誤れば、即刻お役御免です。",
+      "功が上がると、勅使に化けた「偽勅使」も紛れ込みます。吹き出しが黒なら偽物なので、迷わず門前払いにします。",
+      "遊び終えると、得点に応じた官位・官職が宣旨の巻物で授けられ、官職図鑑に記録されます。パソコンは矢印キーか WASD、スマホはボタンかスワイプで遊べます。"
+    ],
+    "tech": [
+      "JavaScript",
+      "Canvas"
+    ],
+    "links": [
+      {
+        "label": "遊ぶ",
+        "url": "https://games.civildot.dev/byosoku-chotei/",
+        "icon": "link"
+      },
+      {
+        "label": "小品遊戯集（ほかのゲーム）",
+        "url": "https://games.civildot.dev/",
+        "icon": "link"
+      }
+    ],
     "videos": []
   },
   {
