@@ -25,7 +25,7 @@ bodyClass: top
   <div class="gate-wipe" aria-hidden="true"><i></i><i></i></div>
 </div>
 
-<section class="hub" aria-labelledby="hub-title">
+<section class="hub" aria-labelledby="hub-title" data-count-api="{{ site.countApi }}">
   {#- 後ろで流す映像（こたべり特設サイトのプレイ映像を順に。音なし。動きを減らす設定の人とせまい画面では流さない） #}
   <div class="hub-video" aria-hidden="true" data-clips='["/kotaberi/video/g_kotatsu.mp4","/kotaberi/video/g_sora.mp4","/kotaberi/video/g_hune.mp4","/kotaberi/video/dekakeru.mp4","/kotaberi/video/jenga.mp4"]'><video muted playsinline preload="none"></video><video muted playsinline preload="none"></video></div>
   <div class="hub-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -177,56 +177,6 @@ bodyClass: top
   </div></div>
 </div>
 
-<section class="rank" id="ranking" aria-labelledby="rank-title" data-count-api="{{ site.countApi }}">
-  <div class="wrap rank-in">
-    <div class="rank-head">
-      <div>
-        <div class="rank-cmd mono" aria-hidden="true"><span>civildot@portfolio:~$</span> ls works --sort=plays<i class="cursor"></i></div>
-        <h2 id="rank-title" class="rank-h">いま遊ばれている作品</h2>
-        <p class="rank-date"><i aria-hidden="true"></i><span data-rank-date>{% if hasRanking %}{{ periods[0].updated }}の集計{% else %}集計の準備中（順位は毎日入れ替わります）{% endif %}</span></p>
-      </div>
-      {%- if periods.length > 1 %}
-      <div class="seg rank-tabs" role="tablist" aria-label="集計の期間">
-        {%- for p in periods %}
-        <button type="button" role="tab" class="rank-tab{% if loop.first %} on{% endif %}" aria-selected="{{ 'true' if loop.first else 'false' }}" data-period="{{ p.key }}" data-date="{{ p.updated }}の集計">{{ p.sub }}</button>
-        {%- endfor %}
-      </div>
-      {%- endif %}
-    </div>
-
-    {%- for p in periods %}
-    {%- set top3 = works | topRanked(p.items, site.rankPick) %}
-    <ol class="rank-board"{% if not loop.first %} hidden{% endif %} data-period-panel="{{ p.key }}">
-      {%- for t in top3 %}
-      {%- set w = t.work %}
-      {%- set href = (w.href or ('/works/' + w.slug + '/')) | url %}
-      <li class="rank-item rank-{{ loop.index }}">
-        <a class="rank-card" href="{{ href }}">
-          <span class="rank-img"><img src="{{ w.image | url }}" alt="{{ w.title }}" loading="lazy"{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}><span class="rank-shade" aria-hidden="true"></span></span>
-          <span class="rank-body">
-            <span class="rank-pos"><span class="rank-no mono"><small>{{ 'RANK' if t.rank else 'PICK' }}</small>{{ (t.rank if t.rank else loop.index) | pad2 }}</span></span>
-            <b class="rank-title">{{ w.title }}</b>
-            <span class="rank-sum">{{ w.summary }}</span>
-            <span class="rank-foot">
-              <span class="rank-meta mono">{{ w.kindLabel }} · {{ w.year }}</span>
-              {%- if t.rank %}
-              {%- if not t.prev %}<em class="mv new">NEW</em>
-              {%- elif t.prev > t.rank %}<em class="mv up">▲{{ t.prev - t.rank }}</em>
-              {%- elif t.prev < t.rank %}<em class="mv down">▼{{ t.rank - t.prev }}</em>
-              {%- else %}<em class="mv stay">STAY</em>{% endif %}
-              {%- endif %}
-              <em class="mv live" data-live="{{ w.slug }}" hidden></em>
-            </span>
-          </span>
-        </a>
-      </li>
-      {%- endfor %}
-    </ol>
-    {%- endfor %}
-
-    <p class="rank-note">それぞれのゲームが遊ばれた回数（同じ人は1日1回まで）から、毎日 0 時すぎに集計しています。回数そのものは出していません。「いま◯人」は、いまゲームを開いている人の数です。</p>
-  </div>
-</section>
 
 <main class="wrap" id="works">
   {#- こたべりの大きな入口。いまは出さない（site.json の showPickup で戻せる） #}
