@@ -6,10 +6,10 @@
 
 import { createPeelView } from "./tasks/peel-view.js";
 import { createSound } from "./sound.js";
-import { makeItem, createState, step, enc, hashState, peelerOf, autoPeel, TPS, KIND_IDS, KINDS } from "../sagyou-rules/peel.js";
+import { makeItem, createState, step, enc, hashState, peelerOf, autoPeel, TPS, KIND_IDS, KINDS } from "../kawamuki-rules/peel.js";
 import { countFruit, trialDone, mine } from "./score.js";
-import { peelTask } from "../sagyou-rules/peel-task.js";
-import { blankSave, taskSave, ensureOrder, addFruit, buy, publicSave, machineStep, checkGoals, dayOf } from "../sagyou-rules/shop.js";
+import { peelTask } from "../kawamuki-rules/peel-task.js";
+import { blankSave, taskSave, ensureOrder, addFruit, buy, publicSave, machineStep, checkGoals, dayOf } from "../kawamuki-rules/shop.js";
 
 const qs = new URLSearchParams(location.search);
 const WATCH = qs.get("watch") === "1" || qs.get("capture") != null;

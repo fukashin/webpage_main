@@ -1,12 +1,12 @@
-# 皮むきのゲーム（こつこつ作業場・仮）を、スマホでの動作確認用に写す。
+# 皮むきのゲーム（こつこつ作業場・仮。作品名 kawamuki）を、スマホでの動作確認用に写す。
 #   元:   G:\開発\create2\dotchan-sagyou の web/ と rules/
-#   先:   static/lab/sagyou/        → civildot.dev/lab/sagyou/
-#         static/lab/sagyou-rules/  → civildot.dev/lab/sagyou-rules/
-# 使い方: python tools/copy_sagyou.py → npx @11ty/eleventy
+#   先:   static/lab/kawamuki/        → civildot.dev/lab/kawamuki/
+#         static/lab/kawamuki-rules/  → civildot.dev/lab/kawamuki-rules/
+# 使い方: python tools/copy_kawamuki.py → npx @11ty/eleventy
 # 確認用なので、作品の一覧（works.json）にもサイトマップにも載せず、どこからもリンクしない。検索にも出さない（noindex）。
 # 公開版で変えるのは:
 #   - rules/*.mjs を .js に名前を変える（配る側が .mjs を JavaScript として渡すか分からないため）。import の名前も合わせる
-#   - web/ から rules/ を読む道（../rules/）を ../sagyou-rules/ に変える
+#   - web/ から rules/ を読む道（../rules/）を ../kawamuki-rules/ に変える
 #   - ページの頭に noindex を足す
 # ゲームの中身は手で直さない。直すときは元で直して、これを流し直す。
 import os, re, shutil
@@ -14,8 +14,8 @@ import os, re, shutil
 SRC = r"G:\開発\create2\dotchan-sagyou"
 SITE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAB = os.path.join(SITE, "static", "lab")
-DST_WEB = os.path.join(LAB, "sagyou")
-DST_RULES = os.path.join(LAB, "sagyou-rules")
+DST_WEB = os.path.join(LAB, "kawamuki")
+DST_RULES = os.path.join(LAB, "kawamuki-rules")
 
 for d in (DST_WEB, DST_RULES):
     if os.path.isdir(d):
@@ -30,7 +30,7 @@ for name in os.listdir(os.path.join(SRC, "rules")):
 
 def fix_imports(text):
     # from "../rules/x.mjs" / "../../rules/x.mjs" / "./x.mjs" の形だけを書きかえる（コメントの中の名前はそのまま）
-    text = re.sub(r'(from\s+["\'])((?:\.\./)+)rules/', r'\1\2sagyou-rules/', text)
+    text = re.sub(r'(from\s+["\'])((?:\.\./)+)rules/', r'\1\2kawamuki-rules/', text)
     text = re.sub(r'(from\s+["\'][^"\']+)\.mjs(["\'])', r'\1.js\2', text)
     return text
 
