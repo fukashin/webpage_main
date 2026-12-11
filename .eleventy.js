@@ -34,6 +34,14 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addFilter("inGenre", function (works, key) {
     return works.filter(function (w) { return w.genre === key; });
   });
+  // 町のおしらせ（news.json）に、ゲームの名前と https から始まる url を足す。/news.json とトップで使う
+  eleventyConfig.addFilter("newsFeed", function (news, works, siteUrl) {
+    return (news || []).map(function (n) {
+      var w = n.game ? works.find(function (x) { return x.slug === n.game; }) : null;
+      var u = /^https?:/.test(n.url || "") ? n.url : siteUrl.replace(/\/$/, "") + (n.url || "/");
+      return { date: n.date, kind: n.kind, game: n.game || null, gameTitle: w ? w.title : null, title: n.title, text: n.text, url: u };
+    });
+  });
 
   eleventyConfig.addFilter("featuredFirst", function (works, slug) {
     var first = works.filter(function (w) { return w.slug === slug; });

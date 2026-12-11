@@ -1,0 +1,58 @@
+[
+  {
+    "date": "2026-12-11",
+    "kind": "update",
+    "game": "zukan",
+    "title": "お絵かき図鑑: 見本を見ながら描けるように",
+    "text": "「はじめる」で、見本を横に見ながら描く形になりました。見本なしの「お題だけ」も選べます。図鑑には、審査係のひとことも出ます。",
+    "url": "/works/zukan/"
+  },
+  {
+    "date": "2026-12-11",
+    "kind": "info",
+    "game": null,
+    "title": "町の訪問者の数を出しはじめました",
+    "text": "トップの見出しの下に、いま町にいる人・きょうの訪問者・これまでの訪問者の数が出ます。",
+    "url": "/"
+  },
+  {
+    "date": "2026-12-10",
+    "kind": "new",
+    "game": "byosoku-chotei",
+    "title": "新作「秒速朝廷工作」",
+    "text": "公家と使者を四方向で捌く、戦国の反射神経ゲーム。作者は Caocao_Lo さん。",
+    "url": "/works/byosoku-chotei/"
+  },
+  {
+    "date": "2026-12-10",
+    "kind": "new",
+    "game": "zukan",
+    "title": "新作「ドットちゃんのお絵かき図鑑」",
+    "text": "ドットちゃんが線だけで描いた絵を集めた図鑑。人も同じ筆で描いて、点をくらべられます。",
+    "url": "/works/zukan/"
+  },
+  {
+    "date": "2026-12-10",
+    "kind": "new",
+    "game": "kawamuki",
+    "title": "新作「皮むきラッシュ」",
+    "text": "こすってむいて、納品して、ピーラーを強くする手作業のゲーム。",
+    "url": "/works/kawamuki/"
+  },
+  {
+    "date": "2026-12-10",
+    "kind": "new",
+    "game": "wanawana-run",
+    "title": "新作「わなわなラン」",
+    "text": "立て札を信じるな。やられて覚える、わなだらけの道を走るアクション。",
+    "url": "/works/wanawana-run/"
+  },
+  {
+    "date": "2026-12-10",
+    "kind": "info",
+    "game": "lore-hourglass",
+    "title": "ロア・アワーグラスの住所が変わりました",
+    "text": "新しい住所は hourglass.civildot.dev です。",
+    "url": "/works/lore-hourglass/"
+  }
+]

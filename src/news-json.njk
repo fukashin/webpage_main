@@ -1,0 +1,7 @@
+---
+permalink: /news.json
+eleventyExcludeFromCollections: true
+---
+{#- 町のおしらせ（src/_data/news.json）を、配信のドットちゃんなどが読めるように出す。新しい順 -#}
+{%- set items = news | newsFeed(works, site.url) -%}
+{{ { site: site.url, updated: (items[0].date if items.length else null), kinds: { new: "新作", update: "更新", info: "おしらせ" }, items: items } | dump(2) | safe }}
