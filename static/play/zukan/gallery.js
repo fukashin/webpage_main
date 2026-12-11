@@ -109,7 +109,8 @@ function open(w) {
       h("h3", null, "ゲーム内評価"),
       h("div", `big mscore${j.hit ? "" : " miss"}`, `${j.score} 点`),
       h("div", `mscore${j.hit ? "" : " miss"}`, j.hit ? `◎「${j.seen}」に見えた（当たり）` : `✕「${j.seen}」に見えた（はずれ）`),
-      h("div", "note", `ゲームが、見本の絵とくらべた結果。点は「${w.theme}」の見本との近さ`),
+      ...(j.note ? [h("div", "jnote", `審査係「${j.note}」`)] : []),
+      h("div", "note", j.by === "ai" ? `ゲームの審査係（AI）が、絵を見た結果。点は「${w.theme}」の絵としてのそれらしさ` : `ゲームが、見本の絵とくらべた結果。点は「${w.theme}」の見本との近さ`),
     );
     if (Array.isArray(j.top) && j.top.length) game.append(h("div", "note", `候補: ${j.top.map((t) => t.theme).join(" → ")}`));
     evals.append(game);

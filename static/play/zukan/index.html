@@ -18,12 +18,17 @@
   button.btn[aria-pressed="true"] { background: var(--text); color: #fff; border-color: var(--text); }
 
   #cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: start; }
-  @media (max-width: 760px) { #cols { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) {
+    #cols { grid-template-columns: 1fr; gap: 0; }
+    /* せまい画面では、お題と見本を紙の上に出す（描きながら見られるように） */
+    #cols > div:last-child { display: contents; }
+    #theme { order: -1; }
+    #cols > div:first-child { margin-bottom: 14px; }
+  }
   #board { background: linear-gradient(135deg, #c19463, #a87745); border-radius: 10px; padding: 12px; box-shadow: 0 8px 22px rgba(70,45,20,.3); }
   #paper { position: relative; background: var(--paper); aspect-ratio: 1; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
   #paper .sheet { position: absolute; inset: 0; padding: 0; }
   #paper .sheet .live { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
-  #paper .sheet.peek .ink { stroke: #b9ad9a; }
   #paper.locked { cursor: default; }
   #hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--sub); font-size: 16px; line-height: 1.8; padding: 30px; pointer-events: none; }
   #under { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
@@ -34,6 +39,18 @@
   #theme .name { font-size: 40px; font-weight: 700; line-height: 1.25; }
   #theme .meta { color: var(--sub); font-size: 14px; }
   #theme .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  #theme.look { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; }
+  #theme .tabs { display: inline-flex; margin-top: 10px; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  #theme .tab { border: 0; background: var(--card); padding: 7px 12px; font-size: 14px; color: var(--text); cursor: pointer; white-space: nowrap; }
+  #theme .tab + .tab { border-left: 1px solid var(--line); }
+  #theme .tab.on { background: var(--red); color: #fff; font-weight: 700; }
+  #theme .tab:disabled:not(.on) { opacity: .5; cursor: default; }
+  #theme .model { width: 150px; text-align: center; }
+  #theme .mlbl { font-size: 12px; color: var(--sub); letter-spacing: .1em; margin-bottom: 4px; }
+  #theme .mframe { background: linear-gradient(135deg, #c19463, #a87745); border-radius: 6px; padding: 5px; }
+  #theme .mframe svg { display: block; width: 100%; height: auto; aspect-ratio: 1; background: var(--paper); }
+  #theme .model .btn.small { margin-top: 6px; padding: 4px 10px; font-size: 13px; }
+  @media (max-width: 760px) { #theme .name { font-size: 32px; } #theme .model { width: 112px; } #theme .tab { padding: 6px 8px; font-size: 13px; } #theme.look { gap: 10px; } }
   .how { margin: 0; padding-left: 1.2em; font-size: 14px; line-height: 1.8; color: var(--text); }
 
   #result .evl { font-size: 13px; font-weight: 700; letter-spacing: .1em; color: var(--machine); }
@@ -124,7 +141,8 @@
           <li>お題の絵を、紙にマウスか指で描きます。線は 12 本までです。</li>
           <li>描いた線は、ドットちゃんと同じ「なめらかな線」に直ります（少し形が変わります）。</li>
           <li>「できた！」を押すと、ゲームが見本と比べて、何に見えたかと点数（ゲーム内評価）を出します。</li>
-          <li>「見本を 3 秒見る」を使うと、見本をパッと見てから描く遊びになります。</li>
+          <li>はじめは「見本を見ながら」描きます。見本どおりに描くと、ゲームに当たりやすくなります。「別の見本」で、ほかの描き方も見られます。</li>
+          <li>「お題だけ」にすると、見本なしで描きます。記録（1枚の最高点・きょう当てた数）に数えるのは、こちらの絵だけです。</li>
           <li>描いた絵は、どこにも残りません。</li>
         </ul>
       </div>
@@ -147,7 +165,7 @@
         <li><span class="ic"><span class="n">3</span><svg viewBox="0 0 40 40"><circle cx="17" cy="17" r="10"/><path d="M24.5 24.5L33 33"/><path d="M12.5 17.5l3.5 3.5 6-7"/></svg></span><div><b>ゲームが当てる</b>「できた！」を押すと、ゲームが見本の絵とくらべて、何に見えたかと点数（ゲーム内評価）を出します。お題どおりに見えたら当たり。</div></li>
         <li><span class="ic"><span class="n">4</span><svg viewBox="0 0 40 40"><path d="M5 9h30v22H5z"/><path d="M20 9v22"/><path d="M9 25c2-6 5-6 7-1"/><path d="M27 15a3 3 0 1 0 .1 0"/><path d="M24 26h7"/></svg></span><div><b>ドットちゃんとくらべる</b>同じお題の、ドットちゃんの絵と、ゲーム内評価の点でくらべられます。ドットちゃんが当てた絵は、図鑑の見本に加わっていきます。</div></li>
       </ol>
-      <div class="hint">「見本を 3 秒見る」を使うと、見本をパッと見てから描く遊びになります（そのときは、記録に数えません）。描いた絵は、どこにも送らず、残しません。</div>
+      <div class="hint">はじめは、お題の見本を見ながら描きます。慣れたら「お題だけ」で、見本なしに挑戦できます（記録に数えるのは、こちらだけ）。描いた絵は、どこにも送らず、残しません。</div>
       <div class="go">
         <button class="btn main" type="button" id="bStart">はじめる</button>
         <a class="btn" href="gallery.html" id="bZukan">図鑑を見る</a>

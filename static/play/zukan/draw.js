@@ -18,7 +18,7 @@ const h = (tag, cls, text) => {
   if (text != null) e.textContent = text;
   return e;
 };
-const PEEK_MS = 3000;
+const MODE_KEY = "atelier.drawMode";
 
 const paper = $("paper");
 const sheet = makeSvg();
@@ -32,38 +32,88 @@ let works = []; // ドットちゃんの作品（くらべる相手）
 let theme = null;
 let strokes = [];
 let recent = [];
-let peeked = false; // このお題で、見本を見たか
-let peeking = false;
+// 描き方: look = 見本を見ながら描く（はじめはこちら。記録には数えない）/ blind = お題だけで描く（記録に数える）
+let mode = "look";
+try {
+  if (localStorage.getItem(MODE_KEY) === "blind") mode = "blind";
+} catch {}
+let models = []; // いまのお題の見本（最初からある見本を先に）
+let modelAt = 0; // いま見せている見本
+let peeked = false; // このお題で、見本を見たか（見たら、お題だけにもどしても、記録に数えない）
 let judged = false;
 let live = null; // いま引いている最中の線 { el, pts }
 
 function redraw() {
-  sheet.classList.remove("peek");
   drawStill(sheet, { tool: "brush", data: { strokes } });
   $("count").textContent = `線 ${strokes.length} / ${MAX_STROKES} 本`;
   $("bUndo").disabled = !strokes.length || judged;
   $("bClear").disabled = !strokes.length || judged;
-  $("bDone").disabled = !strokes.length || judged || peeking;
-  $("hint").textContent = strokes.length || peeking ? "" : judged ? "" : `ここに「${theme?.name ?? ""}」を描いてね`;
-  paper.classList.toggle("locked", judged || peeking || strokes.length >= MAX_STROKES);
+  $("bDone").disabled = !strokes.length || judged;
+  $("hint").textContent = strokes.length || judged ? "" : mode === "look" && models.length ? `見本を見ながら「${theme?.name ?? ""}」を描いてね` : `ここに「${theme?.name ?? ""}」を描いてね`;
+  paper.classList.toggle("locked", judged || strokes.length >= MAX_STROKES);
+}
+
+function setMode(m) {
+  if (m === mode) return;
+  mode = m;
+  try {
+    localStorage.setItem(MODE_KEY, m);
+  } catch {}
+  se("page");
+  renderTheme();
+  redraw();
 }
 
 function renderTheme() {
   const box = $("theme");
+  const look = mode === "look" && models.length > 0;
+  if (look && !judged) peeked = true;
+  box.classList.toggle("look", look);
+
+  const text = h("div", "txt");
+  const meta = h("div", "meta", `${levels[theme.level] ?? ""}・${look ? "見本を見ながら描く" : peeked ? "お題だけで描く（このお題は見本を見たので、記録には数えません）" : "お題だけで描く（記録に数えます）"}`);
+  const tabs = h("div", "tabs");
+  tabs.setAttribute("role", "group");
+  tabs.setAttribute("aria-label", "描き方");
+  for (const [m, label] of [["look", "見本を見ながら"], ["blind", "お題だけ"]]) {
+    const b = h("button", `tab${mode === m ? " on" : ""}`, label);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(mode === m));
+    b.disabled = judged || (m === "look" && !models.length);
+    b.onclick = () => setMode(m);
+    tabs.append(b);
+  }
   const row = h("div", "row");
-  const bPeek = h("button", "btn", peeked ? "見本は、もう見た" : "見本を 3 秒見る");
-  bPeek.type = "button";
-  bPeek.disabled = peeked || judged || strokes.length > 0 || !refs.some((r) => r.theme === theme.name);
-  bPeek.title = "描きはじめる前に、1回だけ見られます";
-  bPeek.onclick = peek;
   const bNext = h("button", "btn", "お題を変える");
   bNext.type = "button";
   bNext.onclick = () => {
     se("page");
     newTheme();
   };
-  row.append(bPeek, bNext);
-  box.replaceChildren(h("div", "lbl", "お題"), h("div", "name", theme.name), h("div", "meta", `${levels[theme.level] ?? ""}${peeked ? "・見本を見て描く" : "・お題だけで描く"}`), row);
+  row.append(bNext);
+  text.append(h("div", "lbl", "お題"), h("div", "name", theme.name), meta, tabs, row);
+  const parts = [text];
+
+  if (look) {
+    const ref = models[modelAt % models.length];
+    const m = h("div", "model");
+    const frame = h("div", "mframe");
+    frame.append(thumb({ tool: "brush", data: { strokes: ref.strokes } }));
+    m.append(h("div", "mlbl", models.length > 1 ? `見本 ${(modelAt % models.length) + 1} / ${models.length}` : "見本"), frame);
+    if (models.length > 1) {
+      const bAlt = h("button", "btn small", "別の見本");
+      bAlt.type = "button";
+      bAlt.disabled = judged;
+      bAlt.onclick = () => {
+        modelAt++;
+        se("peek");
+        renderTheme();
+      };
+      m.append(bAlt);
+    }
+    parts.push(m);
+  }
+  box.replaceChildren(...parts);
 }
 
 function newTheme(same = false) {
@@ -71,33 +121,17 @@ function newTheme(same = false) {
     theme = pickTheme(themes, { recent, avoid: 10, againRate: 0 });
     recent.push(theme.name);
     peeked = false;
+    // 見本は、最初からある物を先に、ドットちゃんの当たりの絵をあとに
+    models = refs.filter((r) => r.theme === theme.name).sort((a, b) => (a.src === "dot") - (b.src === "dot"));
+    const base = models.filter((r) => r.src !== "dot").length || models.length;
+    modelAt = base ? Math.floor(Math.random() * base) : 0;
   }
   strokes = [];
   judged = false;
-  peeking = false;
   $("result").hidden = true;
   $("howto").hidden = false;
   renderTheme();
   redraw();
-}
-
-/** 見本を 3 秒だけ見せる（描きはじめる前に、1回だけ）。 */
-function peek() {
-  const list = refs.filter((r) => r.theme === theme.name);
-  if (!list.length || peeked) return;
-  const ref = list[Math.floor(Math.random() * list.length)];
-  peeked = true;
-  peeking = true;
-  se("peek");
-  renderTheme();
-  redraw();
-  drawStill(sheet, { tool: "brush", data: { strokes: ref.strokes } });
-  sheet.classList.add("peek");
-  $("hint").textContent = "";
-  setTimeout(() => {
-    peeking = false;
-    redraw();
-  }, PEEK_MS);
 }
 
 // ---- 描く ----
@@ -106,7 +140,7 @@ const pos = (e) => {
   return [((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100];
 };
 paper.addEventListener("pointerdown", (e) => {
-  if (judged || peeking || strokes.length >= MAX_STROKES || live) return;
+  if (judged || strokes.length >= MAX_STROKES || live) return;
   e.preventDefault();
   try {
     paper.setPointerCapture(e.pointerId); // 紙の外に出ても、線を引き続けられるように
@@ -183,7 +217,7 @@ $("bDone").onclick = () => {
   const b = h("b", `mscore${j.hit ? "" : " miss"}`, String(j.score ?? "—"));
   pts.append(h("span", null, "ゲーム内評価"), b, h("span", "note", `点（「${theme.name}」の見本との近さ）`));
   const note = h("div", "note", `候補: ${j.top.map((t) => t.theme).join(" → ")}`);
-  const rec2 = h("div", "note", peeked ? "見本を見て描いた絵は、記録に数えません。" : `きょう当てた数: ${rec.hits.n} 枚`);
+  const rec2 = h("div", "note", peeked ? "見本を見て描いた絵は、記録に数えません（「お題だけ」で描くと数えます）。" : `きょう当てた数: ${rec.hits.n} 枚`);
   box.replaceChildren(lbl, head, pts, note, rec2);
 
   // いちばん近かった見本
