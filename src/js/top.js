@@ -415,12 +415,14 @@
   if (!box || !sec || !window.fetch) return;
   var api = sec.getAttribute('data-count-api');
   var nowEl = box.querySelector('[data-town-now]'), todayEl = box.querySelector('[data-town-today]');
+  var totalBox = box.querySelector('[data-town-total-box]'), totalEl = box.querySelector('[data-town-total]');
   function load() {
     if (document.visibilityState !== 'visible') return;
     fetch(api + '/v1/visitors', { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (!d || typeof d.today !== 'number' || d.today < 1) return;
       nowEl.textContent = Math.max(1, d.now || 0); // 見ているあなたがいるので、いまは1人以上
       todayEl.textContent = d.today;
+      if (totalEl && typeof d.total === 'number' && d.total >= d.today) { totalEl.textContent = d.total.toLocaleString('ja-JP'); totalBox.hidden = false; }
       box.hidden = false;
     }).catch(function () {});
   }

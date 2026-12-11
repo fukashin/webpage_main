@@ -61,6 +61,7 @@ async function signal(req, env, kind) {
   if (kind === "play") {
     await env.DB.batch([
       env.DB.prepare("INSERT INTO plays (day, g, n) VALUES (?1, ?2, 1) ON CONFLICT (day, g) DO UPDATE SET n = n + 1").bind(jstDay(), b.g),
+      env.DB.prepare("INSERT INTO totals (g, n) VALUES (?1, 1) ON CONFLICT (g) DO UPDATE SET n = n + 1").bind(b.g),
       upsertLive(env, b.g, b.id, now),
     ]);
   } else if (kind === "beat") {
@@ -82,14 +83,15 @@ async function live(url, env) {
   return json({ now }, 200, head);
 }
 
-// 町のにぎわい: いまサイトを開いているタブの数と、きょう（日本時間）来たブラウザの数（同じブラウザは1日1回）
+// 町のにぎわい: いまサイトを開いているタブの数と、きょう（日本時間）来たブラウザの数（同じブラウザは1日1回）と、その累計
 async function visitors(env) {
   const since = Math.floor(Date.now() / 1000) - LIVE_SEC;
-  const [now, today] = await Promise.all([
+  const [now, today, total] = await Promise.all([
     env.DB.prepare("SELECT COUNT(*) AS n FROM live WHERE g = ?1 AND t > ?2").bind(SITE, since).first(),
     env.DB.prepare("SELECT n FROM plays WHERE day = ?1 AND g = ?2").bind(jstDay(), SITE).first(),
+    env.DB.prepare("SELECT n FROM totals WHERE g = ?1").bind(SITE).first(),
   ]);
-  return json({ now: now ? now.n : 0, today: today ? today.n : 0 }, 200, { "cache-control": "public, max-age=30" });
+  return json({ now: now ? now.n : 0, today: today ? today.n : 0, total: total ? total.n : 0 }, 200, { "cache-control": "public, max-age=30" });
 }
 
 // 公開してよいのは順位と前回の順位だけ（回数は出さない）

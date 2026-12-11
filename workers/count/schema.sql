@@ -5,6 +5,10 @@ CREATE TABLE IF NOT EXISTS plays (   -- 日ごと・作品ごとの「遊ばれ�
   n   INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day, g)
 );
+CREATE TABLE IF NOT EXISTS totals (  -- 作品ごとの「これまでの合計」（plays と違って消さない。数だけ）
+  g TEXT PRIMARY KEY,
+  n INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS live (    -- 「いま◯人」: タブの使い捨て番号と最後の合図の時刻
   g  TEXT NOT NULL,
   id TEXT NOT NULL,
