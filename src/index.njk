@@ -46,10 +46,7 @@ bodyClass: top
           <a class="live-yt mono" href="{{ site.live.url }}" target="_blank" rel="noopener" data-onair-link>YouTube <span aria-hidden="true">↗</span></a>
         </header>
         <div class="live-screen">
-          {#- 配信中だけ、count.civildot.dev の /v1/onair を見て top.js が出す。押すまで YouTube は読み込まない #}
-          <button class="live-play" type="button" data-onair-play hidden>
-            <span class="live-play-ico" aria-hidden="true">▶</span><span>配信を見る</span>
-          </button>
+          {#- 配信中だけ、count.civildot.dev の /v1/onair を見て top.js が YouTube の配信を音なしで流す。配信していないときは YouTube を読み込まない #}
           <div class="live-off" data-onair-off>
             <div class="live-matrix" aria-hidden="true"></div>
             <div class="live-scan" aria-hidden="true"></div>

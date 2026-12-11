@@ -137,8 +137,14 @@ async function onair(env, ctx) {
   if (!env.YT_CHANNEL || !env.YT_API_KEY) return json({ live: null, next: null }, 200, { "cache-control": "public, max-age=300" });
   const cache = caches.default;
   const key = new Request("https://count.civildot.dev/cache/onair");
+  // 取っておいた答えは、中の時刻（until）で古さを見る。返すときの cache-control はここで付け直す
+  // （キャッシュから出した物には、ゾーンの設定で max-age=14400 が付いてしまうため。ブラウザに4時間残ると切り替わらない）
+  const head = { "cache-control": "public, max-age=30" };
   const hit = await cache.match(key);
-  if (hit) return new Response(hit.body, hit);
+  if (hit) {
+    const text = await hit.text();
+    try { if (JSON.parse(text).until > Date.now()) return new Response(text, { headers: { "content-type": "application/json; charset=utf-8", ...cors, ...head } }); } catch {}
+  }
   let data, sec = ONAIR_SEC;
   try {
     data = await checkOnair(env);
@@ -147,9 +153,9 @@ async function onair(env, ctx) {
     data = { live: null, next: null, error: true };
     sec = 300; // 失敗が続くときは問い合わせを控える
   }
-  const res = json(data, 200, { "cache-control": `public, max-age=${sec}` });
-  ctx.waitUntil(cache.put(key, res.clone()));
-  return res;
+  data.until = Date.now() + sec * 1000;
+  ctx.waitUntil(cache.put(key, json(data, 200, { "cache-control": `public, max-age=${sec}` })));
+  return json(data, 200, head);
 }
 
 // 公開してよいのは順位と前回の順位だけ（回数は出さない）

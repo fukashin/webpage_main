@@ -261,20 +261,20 @@
   try { go.focus({ preventScroll: true }); } catch (e) {}
 })();
 
-// ---------- 生配信: 配信中かどうかは count.civildot.dev の /v1/onair に聞く（YouTube へは押したときだけ） ----------
+// ---------- 生配信: 配信中かどうかは count.civildot.dev の /v1/onair に聞く。配信中だけ YouTube を音なしで流す ----------
 (function () {
   var sec = document.querySelector('[data-count-api]');
-  var btn = document.querySelector('[data-onair-play]');
-  if (!sec || !btn || !window.fetch) return;
+  var off = document.querySelector('[data-onair-off]');
+  if (!sec || !off || !window.fetch) return;
   var api = sec.getAttribute('data-count-api');
+  var screen = off.parentNode;
   var badge = document.querySelector('[data-onair]');
   var label = document.querySelector('[data-onair-text]');
-  var off = document.querySelector('[data-onair-off]');
   var link = document.querySelector('[data-onair-link]');
   var next = document.querySelector('[data-onair-next]');
   var homeUrl = link ? link.href : '';
   var nextText = next ? next.textContent : '';
-  var playing = false;
+  var frame = null;
   var WD = ['日', '月', '火', '水', '木', '金', '土'];
   function when(iso) {
     // 日本時間で「12/14（日）21:00」
@@ -285,11 +285,21 @@
   }
   function show(d) {
     var live = d && d.live;
-    if (!playing) {
-      btn.hidden = !live;
-      if (off) off.hidden = !!live;
-      if (live) btn.setAttribute('data-embed', 'https://www.youtube.com/embed/' + encodeURIComponent(live.video) + '?autoplay=1&mute=1');
+    if (live && (!frame || frame.getAttribute('data-video') !== live.video)) {
+      if (!frame) {
+        frame = document.createElement('iframe');
+        frame.title = 'ドットちゃんの生配信';
+        frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+        frame.allowFullscreen = true;
+        screen.insertBefore(frame, off);
+      }
+      frame.setAttribute('data-video', live.video);
+      frame.src = 'https://www.youtube.com/embed/' + encodeURIComponent(live.video) + '?autoplay=1&mute=1&playsinline=1';
+    } else if (!live && frame) {
+      frame.remove();
+      frame = null;
     }
+    off.hidden = !!live;
     if (badge) badge.classList.toggle('is-on', !!live);
     if (label) label.textContent = live ? 'ON AIR' : 'OFF AIR';
     if (link) link.href = live ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(live.video) : homeUrl;
@@ -297,20 +307,11 @@
   }
   function load() {
     if (document.visibilityState !== 'visible') return;
-    fetch(api + '/v1/onair', { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    // ?m= は1分ごとに変わる。前に4時間取っておかれた答えをブラウザが使い回さないように
+    fetch(api + '/v1/onair?m=' + Math.floor(Date.now() / 60000), { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (d) show(d);
     }).catch(function () {});
   }
-  btn.addEventListener('click', function () {
-    var src = btn.getAttribute('data-embed');
-    if (!src) return;
-    playing = true;
-    var f = document.createElement('iframe');
-    f.src = src;
-    f.title = 'ドットちゃんの生配信';
-    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-    btn.replaceWith(f);
-  });
   load();
   setInterval(load, 60000);
   document.addEventListener('visibilitychange', load);
