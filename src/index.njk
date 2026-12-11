@@ -39,7 +39,6 @@ bodyClass: top
     </div>
 
     <div class="hub-grid">
-      <div class="hub-left">
       <article class="live" id="live" aria-labelledby="live-title">
         <header class="live-bar">
           <span class="onair mono" data-onair><i aria-hidden="true"></i>{{ 'CHANNEL' if site.live.channel else 'OFF AIR' }}</span>
@@ -70,26 +69,6 @@ bodyClass: top
           <p class="live-next mono"><span>NEXT</span>{{ site.live.next or 'おしらせの準備中' }}</p>
         </div>
       </article>
-
-      {#- 町のおしらせ（src/_data/news.json。同じ中身を /news.json でも出す） #}
-      {%- if news.length %}
-      <section class="news" id="news" aria-labelledby="news-title">
-        <div class="news-head">
-          <h2 id="news-title">町のおしらせ</h2>
-          <span class="mono">NEWS</span>
-        </div>
-        <ul class="news-list">
-          {%- for n in news.slice(0, 3) %}
-          <li><a class="news-item" href="{{ n.url if (n.url | string).startsWith('http') else (n.url | url) }}">
-            <time class="mono" datetime="{{ n.date }}">{{ n.date | replace('-', '.') }}</time>
-            <span class="news-kind news-{{ n.kind }} mono">{{ {"new": "新作", "update": "更新", "info": "おしらせ"}[n.kind] }}</span>
-            <span class="news-body"><b>{{ n.title }}</b><small>{{ n.text }}</small></span>
-          </a></li>
-          {%- endfor %}
-        </ul>
-      </section>
-      {%- endif %}
-      </div>
 
       {#- 右: 代表の3作（集計があれば順位の順、なければ site.json の rankPick の順）。ほかは下のジャンルの列で #}
       {%- set top3 = (works | topRanked(periods[0].items, site.rankPick)) %}
@@ -150,6 +129,18 @@ bodyClass: top
       {%- endif %}
       {%- endfor %}
     </div>
+
+    {#- 町のおしらせ（src/_data/news.json。おもに配信のドットちゃんの話のたね。全部は /news.json）。ここでは下の方に小さく3件 #}
+    {%- if news.length %}
+    <section class="news" aria-label="町のおしらせ">
+      <span class="news-label mono">NEWS</span>
+      <ul class="news-list">
+        {%- for n in news.slice(0, 3) %}
+        <li><a href="{{ n.url if (n.url | string).startsWith('http') else (n.url | url) }}"><time class="mono" datetime="{{ n.date }}">{{ n.date | replace('-', '.') }}</time><span class="news-kind news-{{ n.kind }} mono">{{ {"new": "新作", "update": "更新", "info": "おしらせ"}[n.kind] }}</span><span class="news-title">{{ n.title }}</span></a></li>
+        {%- endfor %}
+      </ul>
+    </section>
+    {%- endif %}
   </div>
 </section>
 
