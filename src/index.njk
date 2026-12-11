@@ -41,17 +41,16 @@ bodyClass: top
     <div class="hub-grid">
       <article class="live" id="live" aria-labelledby="live-title">
         <header class="live-bar">
-          <span class="onair mono" data-onair><i aria-hidden="true"></i>{{ 'CHANNEL' if site.live.channel else 'OFF AIR' }}</span>
+          <span class="onair mono" data-onair><i aria-hidden="true"></i><span data-onair-text>OFF AIR</span></span>
           <h2 id="live-title">{{ site.live.name }}の生配信</h2>
-          <a class="live-yt mono" href="{{ site.live.url }}" target="_blank" rel="noopener">YouTube <span aria-hidden="true">↗</span></a>
+          <a class="live-yt mono" href="{{ site.live.url }}" target="_blank" rel="noopener" data-onair-link>YouTube <span aria-hidden="true">↗</span></a>
         </header>
         <div class="live-screen">
-          {%- if site.live.channel %}
-          <button class="live-play" type="button" data-embed="https://www.youtube.com/embed/live_stream?channel={{ site.live.channel }}&amp;autoplay=1&amp;mute=1">
+          {#- 配信中だけ、count.civildot.dev の /v1/onair を見て top.js が出す。押すまで YouTube は読み込まない #}
+          <button class="live-play" type="button" data-onair-play hidden>
             <span class="live-play-ico" aria-hidden="true">▶</span><span>配信を見る</span>
           </button>
-          {%- else %}
-          <div class="live-off">
+          <div class="live-off" data-onair-off>
             <div class="live-matrix" aria-hidden="true"></div>
             <div class="live-scan" aria-hidden="true"></div>
             <div class="live-off-text mono" aria-hidden="true"><b>OFF AIR</b></div>
@@ -61,12 +60,11 @@ bodyClass: top
             </div>
             <span class="live-off-sub mono" aria-hidden="true">おやすみ中 — NEXT STREAM COMING SOON</span>
           </div>
-          {%- endif %}
           <span class="live-corner tl" aria-hidden="true"></span><span class="live-corner br" aria-hidden="true"></span>
         </div>
         <div class="live-foot">
           <p>{{ site.live.name }}が、ここのゲームを遊びながら、コメントに声で返します。</p>
-          <p class="live-next mono"><span>NEXT</span>{{ site.live.next or 'おしらせの準備中' }}</p>
+          <p class="live-next mono"><span>NEXT</span><b data-onair-next>{{ site.live.next or 'おしらせの準備中' }}</b></p>
         </div>
       </article>
 

@@ -261,17 +261,59 @@
   try { go.focus({ preventScroll: true }); } catch (e) {}
 })();
 
-// ---------- 生配信: 押したときだけ YouTube を読み込む（開いただけでは外へ通信しない） ----------
+// ---------- 生配信: 配信中かどうかは count.civildot.dev の /v1/onair に聞く（YouTube へは押したときだけ） ----------
 (function () {
-  var btn = document.querySelector('.live-play');
-  if (!btn) return;
+  var sec = document.querySelector('[data-count-api]');
+  var btn = document.querySelector('[data-onair-play]');
+  if (!sec || !btn || !window.fetch) return;
+  var api = sec.getAttribute('data-count-api');
+  var badge = document.querySelector('[data-onair]');
+  var label = document.querySelector('[data-onair-text]');
+  var off = document.querySelector('[data-onair-off]');
+  var link = document.querySelector('[data-onair-link]');
+  var next = document.querySelector('[data-onair-next]');
+  var homeUrl = link ? link.href : '';
+  var nextText = next ? next.textContent : '';
+  var playing = false;
+  var WD = ['日', '月', '火', '水', '木', '金', '土'];
+  function when(iso) {
+    // 日本時間で「12/14（日）21:00」
+    var d = new Date(Date.parse(iso) + 9 * 3600e3);
+    if (isNaN(d)) return '';
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '（' + WD[d.getUTCDay()] + '）' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+  }
+  function show(d) {
+    var live = d && d.live;
+    if (!playing) {
+      btn.hidden = !live;
+      if (off) off.hidden = !!live;
+      if (live) btn.setAttribute('data-embed', 'https://www.youtube.com/embed/' + encodeURIComponent(live.video) + '?autoplay=1&mute=1');
+    }
+    if (badge) badge.classList.toggle('is-on', !!live);
+    if (label) label.textContent = live ? 'ON AIR' : 'OFF AIR';
+    if (link) link.href = live ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(live.video) : homeUrl;
+    if (next) next.textContent = live ? '配信中 — ' + live.title : (d && d.next ? when(d.next.start) + ' 〜 ' + d.next.title : nextText);
+  }
+  function load() {
+    if (document.visibilityState !== 'visible') return;
+    fetch(api + '/v1/onair', { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (d) show(d);
+    }).catch(function () {});
+  }
   btn.addEventListener('click', function () {
+    var src = btn.getAttribute('data-embed');
+    if (!src) return;
+    playing = true;
     var f = document.createElement('iframe');
-    f.src = btn.getAttribute('data-embed');
+    f.src = src;
     f.title = 'ドットちゃんの生配信';
     f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
     btn.replaceWith(f);
   });
+  load();
+  setInterval(load, 60000);
+  document.addEventListener('visibilitychange', load);
 })();
 
 // ---------- きょうのおすすめ: 開くたびに1つ選ぶ。「選び直す」で候補をくるくる回して止める ----------

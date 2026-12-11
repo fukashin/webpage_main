@@ -94,6 +94,64 @@ async function visitors(env) {
   return json({ now: now ? now.n : 0, today: today ? today.n : 0, total: total ? total.n : 0 }, 200, { "cache-control": "public, max-age=30" });
 }
 
+// 生配信: YouTube のチャンネルがいま配信中か、次の予約はいつか。
+// 最近の動画の番号を RSS（キー不要）とアップロード一覧（1点）で集め、videos.list（1点）で状態を見る。
+// 結果は ONAIR_SEC 秒だけ取っておくので、YouTube へ問い合わせるのはその間に1回まで（1日 3,000 点弱。無料枠は 10,000 点）。
+const ONAIR_SEC = 60;
+const YT = "https://www.googleapis.com/youtube/v3";
+
+async function recentVideoIds(env) {
+  const ch = env.YT_CHANNEL;
+  const ids = new Set();
+  const [rss, list] = await Promise.allSettled([
+    fetch("https://www.youtube.com/feeds/videos.xml?channel_id=" + ch).then((r) => (r.ok ? r.text() : "")),
+    fetch(`${YT}/playlistItems?part=contentDetails&maxResults=15&playlistId=UU${ch.slice(2)}&key=${env.YT_API_KEY}`).then((r) => (r.ok ? r.json() : null)),
+  ]);
+  if (rss.status === "fulfilled") for (const m of rss.value.matchAll(/<yt:videoId>([\w-]{11})<\/yt:videoId>/g)) ids.add(m[1]);
+  if (list.status === "fulfilled" && list.value) for (const it of list.value.items || []) ids.add(it.contentDetails.videoId);
+  return [...ids].slice(0, 50);
+}
+
+async function checkOnair(env) {
+  const ids = await recentVideoIds(env);
+  const out = { live: null, next: null, checked: new Date().toISOString() };
+  if (!ids.length) return out;
+  const r = await fetch(`${YT}/videos?part=snippet,liveStreamingDetails&id=${ids.join(",")}&key=${env.YT_API_KEY}`);
+  if (!r.ok) throw new Error("youtube " + r.status);
+  const { items = [] } = await r.json();
+  const now = Date.now();
+  for (const v of items) {
+    const s = v.snippet || {}, d = v.liveStreamingDetails || {};
+    if (s.liveBroadcastContent === "live" && !out.live) {
+      out.live = { video: v.id, title: s.title, since: d.actualStartTime || null };
+    } else if (s.liveBroadcastContent === "upcoming" && d.scheduledStartTime) {
+      const t = Date.parse(d.scheduledStartTime);
+      // 予定の時刻を半日過ぎても始まらない予約は数えない
+      if (t > now - 12 * 3600e3 && (!out.next || t < Date.parse(out.next.start))) out.next = { video: v.id, title: s.title, start: d.scheduledStartTime };
+    }
+  }
+  return out;
+}
+
+async function onair(env, ctx) {
+  if (!env.YT_CHANNEL || !env.YT_API_KEY) return json({ live: null, next: null }, 200, { "cache-control": "public, max-age=300" });
+  const cache = caches.default;
+  const key = new Request("https://count.civildot.dev/cache/onair");
+  const hit = await cache.match(key);
+  if (hit) return new Response(hit.body, hit);
+  let data, sec = ONAIR_SEC;
+  try {
+    data = await checkOnair(env);
+  } catch (e) {
+    console.error(e);
+    data = { live: null, next: null, error: true };
+    sec = 300; // 失敗が続くときは問い合わせを控える
+  }
+  const res = json(data, 200, { "cache-control": `public, max-age=${sec}` });
+  ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
 // 公開してよいのは順位と前回の順位だけ（回数は出さない）
 async function ranking(env) {
   const top = await env.DB.prepare("SELECT MAX(day) AS day FROM ranks").first();
@@ -149,7 +207,7 @@ async function cleanup(env) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const path = url.pathname;
     try {
@@ -170,6 +228,7 @@ export default {
         if (path === "/v1/ranking") return await ranking(env);
         if (path === "/v1/visitors") return await visitors(env);
         if (path === "/v1/daily") return await daily(req, url, env);
+        if (path === "/v1/onair") return await onair(env, ctx);
         if (path === "/") {
           return new Response("civildot count v1 — https://civildot.dev/\n遊ばれた回数（1日1回）と、いま遊んでいる人数、サイトの訪問者の数を数える受け口です。名前・IPアドレス・Cookie は記録しません。\n", { headers: { "content-type": "text/plain; charset=utf-8", ...cors } });
         }

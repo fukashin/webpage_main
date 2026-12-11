@@ -13,6 +13,7 @@ rules = [{ type = "Text", globs = ["**/client/*.js"], fallthrough = false }]
 [vars]
 GAMES = "kotaberi,lorenest,lore-hourglass"       # 数える作品（works.json の ranked と同じ slug）。同点のときはこの順
 ALLOW_HOSTS = "civildot.dev,aitrpglorenest.uk"   # 合図を受けるサイト（サブドメインも含む）
+YT_CHANNEL = "UCg7QKK46s1yDoUg4fFXD3Aw"           # 生配信を見るチャンネル（シヴィルドット）。キーは secret の YT_API_KEY
 
 [[d1_databases]]
 binding = "DB"

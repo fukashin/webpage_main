@@ -713,6 +713,7 @@ html.gate-on .gate-ring circle { animation: gateRing var(--gate-wait, 5s) linear
 .live-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px 18px; flex-wrap: wrap; margin-top: 12px; font-size: 13px; color: var(--muted); }
 .live-foot p { margin: 0; }
 .live-next { font-size: 12px; color: var(--text); }
+.live-next b { font-weight: inherit; }
 .live-next span { display: inline-block; margin-right: 8px; padding: 2px 7px; background: var(--accent-2); color: #111; font-size: 10.5px; letter-spacing: .16em; }
 
 .now-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 12px; }
