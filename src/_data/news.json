@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-12-12",
+    "kind": "new",
+    "game": "banzuke",
+    "title": "新作「ドットちゃんのかってに番付」",
+    "text": "50 のお題の物を S〜D に並べて、ドットちゃんの番付と一致度をくらべる試作。1 人で遊べます。",
+    "url": "/works/banzuke/"
+  },
+  {
     "date": "2026-12-11",
     "kind": "update",
     "game": "zukan",

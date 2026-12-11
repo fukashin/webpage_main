@@ -1,0 +1,51 @@
+{
+ "id": "asagohan",
+ "rev": 1,
+ "title": "あさごはん",
+ "genre": "gohan",
+ "icon": "🍞",
+ "lead": "朝に 食べたいのは、どれ？",
+ "items": [
+  {
+   "id": "toast",
+   "name": "トースト",
+   "emoji": "🍞"
+  },
+  {
+   "id": "gohan",
+   "name": "ごはん",
+   "emoji": "🍚"
+  },
+  {
+   "id": "medama",
+   "name": "目玉やき",
+   "emoji": "🍳"
+  },
+  {
+   "id": "pancake",
+   "name": "パンケーキ",
+   "emoji": "🥞"
+  },
+  {
+   "id": "cereal",
+   "name": "シリアル",
+   "emoji": "🥣"
+  },
+  {
+   "id": "banana",
+   "name": "バナナ",
+   "emoji": "🍌"
+  },
+  {
+   "id": "onigiri",
+   "name": "おにぎり",
+   "emoji": "🍙"
+  },
+  {
+   "id": "sand",
+   "name": "サンドイッチ",
+   "emoji": "🥪"
+  }
+ ],
+ "dotchan": null
+}

@@ -1,0 +1,89 @@
+{
+ "id": "doubutsu",
+ "rev": 1,
+ "title": "どうぶつ",
+ "genre": "iroiro",
+ "icon": "🐧",
+ "lead": "ドットちゃんの 推しは、だれ？",
+ "items": [
+  {
+   "id": "inu",
+   "name": "いぬ",
+   "emoji": "🐶"
+  },
+  {
+   "id": "neko",
+   "name": "ねこ",
+   "emoji": "🐱"
+  },
+  {
+   "id": "usagi",
+   "name": "うさぎ",
+   "emoji": "🐰"
+  },
+  {
+   "id": "panda",
+   "name": "パンダ",
+   "emoji": "🐼"
+  },
+  {
+   "id": "penguin",
+   "name": "ペンギン",
+   "emoji": "🐧"
+  },
+  {
+   "id": "zou",
+   "name": "ぞう",
+   "emoji": "🐘"
+  },
+  {
+   "id": "kirin",
+   "name": "きりん",
+   "emoji": "🦒"
+  },
+  {
+   "id": "lion",
+   "name": "ライオン",
+   "emoji": "🦁"
+  },
+  {
+   "id": "hamster",
+   "name": "ハムスター",
+   "emoji": "🐹"
+  },
+  {
+   "id": "fukurou",
+   "name": "ふくろう",
+   "emoji": "🦉"
+  }
+ ],
+ "dotchan": {
+  "by": "draft",
+  "made": "2026-12-11",
+  "place": {
+   "inu": "A",
+   "neko": "S",
+   "usagi": "B",
+   "panda": "A",
+   "penguin": "S",
+   "zou": "B",
+   "kirin": "C",
+   "lion": "D",
+   "hamster": "A",
+   "fukurou": "B"
+  },
+  "why": {
+   "inu": "しっぽで 気持ちが ぜんぶ わかる。すなお！",
+   "neko": "気まぐれなのに、なぜか ゆるしちゃう",
+   "usagi": "耳が かわいい。でも 何を 考えてるか なぞ",
+   "panda": "白と黒だけで あの かわいさ。色数が 少ない なかま",
+   "penguin": "よちよち歩きが たまらない！ 泳ぐと 速いのも ずるい",
+   "zou": "大きくて やさしそう。でも ふまれたら たいへん",
+   "kirin": "首が 長すぎて、画面に 入りきらない！",
+   "lion": "かっこいいけど、こわい！ 遠くから 見るだけで いい",
+   "hamster": "ほっぺに ためこむの、わたしの メモと いっしょ",
+   "fukurou": "首が くるっと 回るの、ちょっと びっくりする"
+  },
+  "last": "小さくて まるい子が 強い。大きい子は 遠くから 見たい"
+ }
+}

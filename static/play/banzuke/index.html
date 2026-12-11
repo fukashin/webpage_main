@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf3df">
+<title>ドットちゃんのかってに番付（試作）</title>
+<meta name="description" content="お題の物を S〜D の段に並べる番付ゲーム。自分の番付を作って、ドットちゃんや友だちと、どのくらい一致するかをくらべられます。">
+<style>
+  :root {
+    --bg:#fbf3df; --paper:#fffaf0; --ink:#3a2a1c; --sub:#8a745c; --line:#e2d2ae; --accent:#d9482b; --accent2:#2f7d6b;
+    --S:#f2b632; --A:#ef7a5a; --B:#6cbf8a; --C:#5aa7d8; --D:#9a8fc4;
+    --card-h:clamp(62px, 10vh, 84px); --card-w:calc(var(--card-h) * .92); --lab-w:56px; --pic:calc(var(--card-h) * .4);
+    --font:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+    --emoji:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:var(--font); font-weight:600; line-height:1.5; -webkit-text-size-adjust:100%;
+    background-image:repeating-linear-gradient(135deg, rgba(210,180,120,.10) 0 14px, transparent 14px 28px); min-height:100vh; min-height:100dvh; }
+  button, input { font:inherit; color:inherit; }
+  button { cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  .screen { max-width:980px; margin:0 auto; padding:14px 14px calc(22px + env(safe-area-inset-bottom)); }
+
+  .btn { border:2px solid var(--ink); background:var(--paper); border-radius:14px; padding:10px 16px; font-weight:800; box-shadow:0 3px 0 var(--ink); transition:transform .08s, box-shadow .08s; text-decoration:none; color:var(--ink); display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:46px; }
+  .btn:active { transform:translateY(3px); box-shadow:0 0 0 var(--ink); }
+  .btn.main { background:var(--accent); color:#fff; }
+  .btn.sub { background:#fff3c9; }
+  .btn.room { background:var(--accent2); color:#fff; }
+  .btn.small { padding:6px 12px; min-height:38px; border-radius:11px; font-size:14px; box-shadow:0 2px 0 var(--ink); }
+  .btn[disabled] { opacity:.45; cursor:default; box-shadow:0 3px 0 var(--ink); transform:none; }
+
+  /* ドットちゃん（仮の顔）と吹き出し */
+  .face { width:64px; height:64px; flex:none; }
+  .face svg { width:100%; height:100%; display:block; }
+  .talk { display:flex; align-items:center; gap:10px; }
+  .bubble { position:relative; background:#fff; border:2px solid var(--ink); border-radius:16px; padding:9px 14px; font-size:15px; min-height:46px; display:flex; align-items:center; flex:1; }
+  .bubble::before { content:""; position:absolute; left:-9px; top:50%; width:14px; height:14px; background:#fff; border-left:2px solid var(--ink); border-bottom:2px solid var(--ink); transform:translateY(-50%) rotate(45deg); }
+  .bubble b { color:var(--accent); }
+  .tierword { display:inline-block; min-width:1.5em; text-align:center; border-radius:7px; padding:0 5px; margin-right:6px; color:#fff; }
+  .who { display:inline-flex; align-items:center; gap:4px; margin-right:10px; white-space:nowrap; }
+  .dot { display:inline-block; width:12px; height:12px; border-radius:50%; border:1.5px solid var(--ink); flex:none; }
+
+  /* ---- はじめの画面 ---- */
+  .hero { text-align:center; padding:6px 0 4px; }
+  .hero h1 { font-size:clamp(26px, 7vw, 42px); line-height:1.2; margin:8px 0 8px; letter-spacing:.04em; }
+  .hero h1 small { display:block; font-size:.5em; color:var(--accent); letter-spacing:.2em; }
+  .hero .talk { max-width:480px; margin:0 auto; text-align:left; }
+  .quick { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:14px 0 6px; }
+  .quick .btn { flex:1 1 200px; max-width:300px; }
+  .stats { text-align:center; color:var(--sub); font-size:14px; margin:8px 0 2px; }
+  .stats b { font-size:20px; color:var(--ink); }
+  .tabs { display:flex; gap:6px; overflow-x:auto; padding:8px 2px 10px; scrollbar-width:none; position:sticky; top:0; background:linear-gradient(var(--bg) 80%, transparent); z-index:4; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tab { flex:none; border:2px solid var(--ink); background:var(--paper); border-radius:999px; padding:5px 14px; font-weight:800; font-size:14px; white-space:nowrap; }
+  .tab .ico { font-family:var(--emoji); margin-right:4px; }
+  .tab.on { background:var(--ink); color:#fff; }
+  .topics { display:grid; grid-template-columns:repeat(auto-fill, minmax(158px, 1fr)); gap:9px; }
+  .topic { position:relative; border:2px solid var(--ink); background:var(--paper); border-radius:14px; padding:9px 10px 8px; text-align:left; box-shadow:0 3px 0 var(--ink); display:flex; flex-direction:column; gap:2px; min-height:72px; }
+  .topic:active { transform:translateY(3px); box-shadow:0 0 0 var(--ink); }
+  .topic .nm { font-size:16px; font-weight:800; line-height:1.25; }
+  .topic .nm .ico { font-family:var(--emoji); margin-right:4px; }
+  .topic .st { font-size:11.5px; color:var(--sub); margin-top:auto; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .topic .tag { white-space:nowrap; flex:none; font-size:10.5px; border-radius:8px; padding:0 6px; border:1.5px solid var(--ink); background:#fff; color:var(--ink); }
+  .topic .tag.done { background:var(--accent2); color:#fff; }
+  .topic .tag.dc { background:#ffe3cf; }
+  .foot { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:22px; }
+  .note { color:var(--sub); font-size:12px; text-align:center; margin-top:12px; }
+
+  /* ---- かぶせる窓 ---- */
+  .overlay { position:fixed; inset:0; background:rgba(58,42,28,.55); display:flex; align-items:center; justify-content:center; padding:14px; z-index:30; }
+  .sheet { background:var(--bg); border:3px solid var(--ink); border-radius:20px; padding:16px; width:min(460px, 100%); max-height:92dvh; overflow:auto; text-align:center; }
+  .sheet h3 { margin:0 0 6px; font-size:21px; }
+  .sheet p { margin:6px 0; font-size:14px; color:var(--sub); }
+  .codein { font-size:30px; letter-spacing:.3em; text-align:center; width:6.2em; padding:6px 0 6px .3em; border:2.5px solid var(--ink); border-radius:14px; background:#fff; font-weight:900; }
+  .or { display:flex; align-items:center; gap:10px; color:var(--sub); font-size:13px; margin:14px 0 10px; }
+  .or::before, .or::after { content:""; flex:1; height:2px; background:var(--line); }
+  .err { color:var(--accent); font-size:14px; min-height:1.5em; }
+  #shot .sheet { width:min(640px, 100%); }
+  #shot img { max-width:100%; border:2px solid var(--ink); border-radius:10px; display:block; margin:0 auto 10px; }
+
+  /* ---- ルームの待合 ---- */
+  .codebox { text-align:center; background:var(--paper); border:2.5px solid var(--ink); border-radius:16px; padding:10px; margin:8px 0; }
+  .codebox b { font-size:44px; letter-spacing:.22em; line-height:1.1; display:block; padding-left:.22em; }
+  .codebox small { color:var(--sub); font-size:12.5px; display:block; }
+  .members { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:8px 0; }
+  .member { display:inline-flex; align-items:center; gap:6px; background:#fff; border:2px solid var(--ink); border-radius:999px; padding:3px 12px 3px 8px; font-size:14px; }
+  .member.me { box-shadow:0 0 0 3px #ffd23e; }
+  .member.gone { opacity:.45; }
+  .member .ok { color:var(--accent2); font-weight:900; }
+  .member small { color:var(--sub); font-size:11px; }
+  .rstrip { display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:var(--ink); color:#fff; border-radius:12px; padding:5px 10px; margin-bottom:8px; font-size:13px; }
+  .rstrip .member { padding:1px 9px 1px 6px; font-size:12px; color:var(--ink); border-width:1.5px; }
+  .waitbox { text-align:center; padding:26px 10px; color:var(--sub); }
+  h2.cap { font-size:16px; margin:14px 0 4px; display:flex; align-items:center; gap:8px; }
+  h2.cap::after { content:""; flex:1; height:2px; background:var(--line); }
+
+  /* ---- 並べる画面 ---- */
+  .bar { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .bar .ttl { flex:1; min-width:0; font-size:18px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bar .ttl .ico { font-family:var(--emoji); margin-right:4px; }
+  .bar .ttl small { display:block; font-size:12px; color:var(--sub); font-weight:600; }
+  #play .talk { margin-bottom:8px; }
+  #play .face { width:50px; height:50px; }
+
+  .boards { display:grid; gap:12px; }
+  .board { background:var(--paper); border:2.5px solid var(--ink); border-radius:16px; overflow:hidden; }
+  .board .cap { background:var(--ink); color:#fff; font-size:13px; padding:3px 12px; display:flex; justify-content:space-between; }
+  .row { display:flex; min-height:calc(var(--card-h) + 10px); border-top:2px solid var(--line); }
+  .board .row:first-of-type { border-top:0; }
+  .row .lab { width:var(--lab-w); flex:none; display:flex; align-items:center; justify-content:center; font-size:30px; font-weight:900; color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.25); border-right:2.5px solid var(--ink); }
+  .row[data-tier=S] .lab { background:var(--S); } .row[data-tier=A] .lab { background:var(--A); } .row[data-tier=B] .lab { background:var(--B); } .row[data-tier=C] .lab { background:var(--C); } .row[data-tier=D] .lab { background:var(--D); }
+  .row .slot { flex:1; display:flex; flex-wrap:wrap; align-content:flex-start; gap:5px; padding:5px; min-width:0; }
+  .board.pick .row { cursor:pointer; }
+  .board.pick .row .slot { background:repeating-linear-gradient(90deg, rgba(217,72,43,.07) 0 10px, transparent 10px 20px); }
+  .row.over .slot, .tray.over .cards { background:rgba(217,72,43,.18) !important; }
+
+  .tray { margin-top:10px; background:#f1e6c8; border:2.5px dashed var(--sub); border-radius:16px; padding:6px 8px 8px; }
+  .tray .tcap { font-size:12px; color:var(--sub); display:flex; justify-content:space-between; }
+  .tray .cards { display:flex; flex-wrap:wrap; gap:5px; min-height:calc(var(--card-h) + 4px); border-radius:10px; margin-top:5px; }
+  .tray.empty .cards { min-height:34px; }
+  .tray.empty .cards::after { content:"ぜんぶ置いた！"; color:var(--sub); font-size:13px; margin:auto; }
+
+  .card { position:relative; width:var(--card-w); height:var(--card-h); flex:none; background:#fff; border:2px solid var(--ink); border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2px; touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab; box-shadow:0 2px 0 var(--ink); }
+  .card .pic { font-family:var(--emoji); font-size:var(--pic); line-height:1.15; height:calc(var(--pic) * 1.24); display:flex; align-items:center; justify-content:center; }
+  .card .pic .mk { width:calc(var(--pic) * 1.18); height:calc(var(--pic) * 1.18); border-radius:50%; color:#fff; font-family:var(--font); font-size:calc(var(--pic) * .6); font-weight:900; display:flex; align-items:center; justify-content:center; border:2px solid rgba(0,0,0,.18); text-shadow:0 1px 0 rgba(0,0,0,.3); }
+  .card .nm { font-size:max(10px, calc(var(--card-h) * .137)); line-height:1.15; text-align:center; max-width:100%; overflow:hidden; word-break:keep-all; overflow-wrap:anywhere; text-wrap:balance; }
+  .card .nm.long { font-size:max(9px, calc(var(--card-h) * .118)); letter-spacing:-.03em; }
+  /* 文字だけの札（絵の無い物）。名前が主役。字の大きさは、字数で変える（--k は札の幅に対する割合） */
+  .card.txt { background:var(--tile, #fff); }
+  .card.txt .nm { font-size:max(9.5px, calc(var(--card-w) * var(--k, .2))); font-weight:900; line-height:1.22; letter-spacing:0; line-break:anywhere; word-break:normal; padding:0 1px; }
+  .card.sel { outline:4px solid var(--accent); outline-offset:1px; transform:translateY(-4px); z-index:2; }
+  .card.lift { opacity:.35; }
+  .card.ghost { position:fixed; z-index:50; pointer-events:none; transform:rotate(-4deg) scale(1.08); box-shadow:0 10px 18px rgba(0,0,0,.3); margin:0; }
+  .card.same { outline:4px solid var(--accent2); outline-offset:1px; }
+  .card.near { outline:3px dashed var(--accent2); outline-offset:1px; }
+  .card.split { outline:4px solid var(--accent); outline-offset:1px; }
+  .card .no { position:absolute; left:-6px; top:-8px; min-width:24px; height:24px; border-radius:12px; background:var(--ink); color:#fff; font-size:14px; display:flex; align-items:center; justify-content:center; padding:0 5px; }
+  .locked .card { cursor:pointer; touch-action:auto; }
+
+  .actions { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; padding:10px 0 4px; }
+  .actions:empty { display:none; }
+  .actions .btn.main, .actions .btn.room { flex:1 1 220px; max-width:340px; }
+
+  .result { margin-top:12px; background:var(--paper); border:2.5px solid var(--ink); border-radius:16px; padding:14px; text-align:center; }
+  .result .cap2 { font-size:13px; color:var(--sub); }
+  .result .big { font-size:44px; font-weight:900; line-height:1.1; }
+  .result .big small { font-size:18px; color:var(--sub); }
+  .result .grade { display:inline-block; background:var(--S); border:2px solid var(--ink); border-radius:12px; padding:2px 14px; margin:6px 0; }
+  .result .break { color:var(--sub); font-size:13px; }
+  .result .facts { text-align:left; max-width:520px; margin:10px auto 0; font-size:14px; display:grid; gap:4px; }
+  .result .facts div { background:#fff; border:1.5px solid var(--line); border-radius:10px; padding:5px 10px; }
+  .result .facts b { color:var(--accent); }
+  .result .btns { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:12px; }
+  .views { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:10px 0 4px; }
+  .view { border:2px solid var(--ink); background:#fff; border-radius:12px; padding:4px 10px; font-size:13px; font-weight:800; display:inline-flex; flex-direction:column; align-items:center; line-height:1.25; min-width:76px; }
+  .view .nmrow { display:inline-flex; align-items:center; gap:5px; }
+  .view small { font-weight:600; color:var(--sub); font-size:11px; }
+  .view.on { background:var(--ink); color:#fff; } .view.on small { color:#e9dcc3; }
+
+  @media (min-width:860px) {
+    .boards.two { grid-template-columns:1fr 1fr; align-items:start; }
+    .boards.two { --card-h:72px; --card-w:62px; --lab-w:44px; }
+  }
+  @media (max-width:520px) {
+    :root { --card-h:66px; --card-w:56px; --lab-w:40px; }
+    .screen { padding:10px 8px 18px; }
+    .row .lab { font-size:24px; }
+    .bubble { font-size:14px; padding:7px 11px; }
+    .topics { grid-template-columns:repeat(2, 1fr); }
+    .codebox b { font-size:38px; }
+  }
+  @media (max-width:350px) { :root { --card-w:50px; --lab-w:34px; } }
+
+  /* ---- 見る用（?watch=1）: 配信の枠に入れる表示。操作は無い。1420×1000 の台を、枠に合わせて縮める ----
+     配信では、右にドットちゃん、下に字幕が重なる。大事な物は、右 --sr（10%）・下 --sb（14%）の空きの内側（左上）に置く。
+     数字は、配信調整が配信の画面から測った物（2026-12-11）: 字幕は 2 行（かけ声 60 字まで）で下から 14%。ドットちゃんは、上から 30% より下で、右 8% まで。
+     配信の画面に重ねて見てもらった結果、髪の先がかからない 右 10%・下 14% にした。
+     空きは、アドレスの &safeR=10&safeB=14（枠の幅・高さに対する %）で変えられる（web/watch.js） */
+  html.watch, html.watch body { height:100%; overflow:hidden; }
+  html.watch #app { display:none; }
+  #watch { position:fixed; inset:0; overflow:hidden; }
+  #stage { position:absolute; left:50%; top:50%; width:1420px; height:1000px; margin:-500px 0 0 -710px; transform-origin:50% 50%; --card-w:104px; --card-h:104px; --lab-w:96px; --pic:50px; --sr:142px; --sb:140px; }
+  #stage .whead { position:absolute; left:28px; top:10px; right:calc(var(--sr) + 4px); height:60px; display:flex; align-items:center; gap:18px; }
+  #stage .whead .game { font-size:22px; color:var(--accent); letter-spacing:.12em; }
+  #stage .whead .topic-name { font-size:40px; font-weight:900; flex:1; white-space:nowrap; }
+  #stage .whead .topic-name .ico { font-family:var(--emoji); margin-right:10px; }
+  #stage .whead .prog { font-size:26px; background:var(--ink); color:#fff; border-radius:16px; padding:4px 20px; }
+  #stage .whead .prac { font-size:20px; background:var(--accent2); color:#fff; border-radius:12px; padding:3px 14px; border:2px solid var(--ink); }
+  #stage .board { position:absolute; left:28px; top:76px; width:860px; border-width:4px; border-radius:22px; }
+  #stage .row { height:calc((1000px - var(--sb) - 76px - 8px - 14px - 150px) / 5); min-height:0; border-top-width:3px; }
+  #stage .row .lab { font-size:64px; border-right-width:4px; }
+  #stage .row .slot { gap:10px; padding:0 12px; flex-wrap:nowrap; align-content:center; align-items:center; }
+  #stage .row.flash .slot { animation:flash .9s ease-out; }
+  @keyframes flash { from { background:rgba(242,182,50,.55); } to { background:transparent; } }
+  #stage .card { border-width:3px; border-radius:16px; cursor:default; box-shadow:0 3px 0 var(--ink); }
+  #stage .card .nm { font-size:16px; } #stage .card .nm.long { font-size:13.5px; }
+  #stage .card.txt .nm, #stage .row.squeeze2 .card.txt .nm { font-size:calc(var(--card-w) * var(--k, .2)); }
+  #stage .card .no { min-width:34px; height:34px; border-radius:17px; font-size:20px; left:-9px; top:-11px; }
+  #stage .card.sub { border-style:dashed; }
+  #stage .row.squeeze { --card-w:86px; } #stage .row.squeeze .slot { gap:6px; padding:0 6px; }
+  #stage .row.squeeze2 { --card-w:70px; } #stage .row.squeeze2 .slot { gap:4px; padding:0 4px; } #stage .row.squeeze2 .card .nm { font-size:11px; }
+  #stage .side { position:absolute; left:904px; top:76px; width:calc(1420px - 904px - var(--sr)); height:calc(1000px - var(--sb) - 76px - 14px - 150px); display:flex; flex-direction:column; gap:12px; }
+  #stage .who { display:flex; align-items:center; gap:14px; }
+  #stage .who .face { width:84px; height:84px; }
+  #stage .who .nm { font-size:28px; font-weight:900; }
+  #stage .who .state { font-size:19px; color:var(--sub); }
+  #stage .wbubble { position:relative; background:#fff; border:4px solid var(--ink); border-radius:26px; padding:14px 18px; font-size:28px; line-height:1.4; min-height:176px; display:flex; flex-direction:column; justify-content:center; }
+  #stage .wbubble::before { content:""; position:absolute; left:44px; top:-15px; width:22px; height:22px; background:#fff; border-left:4px solid var(--ink); border-top:4px solid var(--ink); transform:rotate(45deg); }
+  #stage .wbubble .head { font-size:22px; color:var(--sub); margin-bottom:6px; display:flex; align-items:center; gap:10px; }
+  #stage .wbubble .head .tw { color:#fff; border-radius:10px; padding:0 12px; font-size:30px; font-weight:900; }
+  #stage .wbubble.quiet { color:var(--sub); font-size:24px; }
+  #stage .timer { height:16px; background:#eadfc4; border:3px solid var(--ink); border-radius:10px; overflow:hidden; }
+  #stage .timer i { display:block; height:100%; background:var(--accent); width:0; }
+  #stage .wlast { background:var(--paper); border:3px dashed var(--sub); border-radius:20px; padding:10px 14px; font-size:20px; flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; justify-content:center; gap:6px; }
+  #stage .wlast b { font-size:23px; }
+  #stage .wtray { position:absolute; left:28px; width:min(1190px, calc(1420px - 28px - var(--sr))); top:calc(1000px - var(--sb) - 150px); height:150px; background:#f1e6c8; border:4px dashed var(--sub); border-radius:22px; padding:8px 14px 0; }
+  #stage .wtray .tcap { font-size:17px; color:var(--sub); line-height:1.2; }
+  #stage .wtray .cards { display:flex; gap:12px; margin-top:4px; height:106px; }
+  #stage .wtray.done { display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:900; border-style:solid; background:var(--S); color:var(--ink); }
+  #stage .wwait { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px; font-size:34px; background:rgba(251,243,223,.86); }
+  html.nonames #stage .card .nm, html.nonames #stage .whead, html.nonames #stage .side, html.nonames #stage .wtray .tcap, html.nonames #stage .card .no { visibility:hidden; }
+  html.nonames #stage { --sr:28px; --sb:60px; }
+  html.nonames #stage .board { left:280px; top:60px; }
+  html.nonames #stage .wtray { left:115px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- はじめの画面 -->
+  <section id="home" class="screen">
+    <div class="hero">
+      <h1><small>ドットちゃんの</small>かってに番付</h1>
+      <div class="talk">
+        <div class="face" data-face></div>
+        <div class="bubble" id="homeTalk">お題をえらんで、S から D の番付を つけてみて！</div>
+      </div>
+    </div>
+    <div class="quick">
+      <button class="btn main" id="rndBtn" type="button">おまかせで 1 題</button>
+      <button class="btn room" id="roomBtn" type="button" hidden>みんなで あそぶ（ルーム）</button>
+    </div>
+    <div class="stats">つけた番付 <b id="stN">0</b> / <span id="stAll">0</span> 題</div>
+    <div class="tabs" id="tabs"></div>
+    <div id="topics" class="topics" aria-live="polite"><p class="note">お題を読みこんでいます…</p></div>
+    <div class="foot">
+      <button class="btn small" id="sndBtn" type="button">音 あり</button>
+      <a class="btn small" id="siteBtn" href="https://civildot.dev/">◀ ドットピアにもどる</a>
+    </div>
+    <p class="note">番付に 正解は ありません。ドットちゃんの番付も、ドットちゃんが かってに決めた好みです。<br>つけた番付は、このブラウザの中にだけ残ります。</p>
+  </section>
+
+  <!-- ルームの待合 -->
+  <section id="lobby" class="screen" hidden>
+    <div class="bar">
+      <button class="btn small" id="leaveBtn" type="button">◀ 部屋を出る</button>
+      <div class="ttl">みんなで あそぶ<small id="lobbySub"></small></div>
+    </div>
+    <div class="codebox"><small>合言葉</small><b id="rCode">----</b><small id="rHow"></small></div>
+    <div class="members" id="rMembers"></div>
+    <div id="rHost" hidden>
+      <h2 class="cap">お題をえらぶ（あなたが ホスト）</h2>
+      <div class="quick"><button class="btn main" id="rRndBtn" type="button">おまかせで 1 題</button></div>
+      <div class="tabs" id="rTabs"></div>
+      <div id="rTopics" class="topics"></div>
+    </div>
+    <div class="waitbox" id="rWait" hidden>ホストが お題を えらんでいます…</div>
+  </section>
+
+  <!-- 並べる画面 -->
+  <section id="play" class="screen" hidden>
+    <div class="rstrip" id="rStrip" hidden></div>
+    <div class="bar">
+      <button class="btn small" id="backBtn" type="button">◀ お題</button>
+      <div class="ttl"><span class="ico" id="pIcon"></span><span id="pTitle"></span><small id="pMode"></small></div>
+    </div>
+    <div class="talk">
+      <div class="face" data-face></div>
+      <div class="bubble" id="talk" aria-live="polite"></div>
+    </div>
+    <div class="boards" id="boards">
+      <div class="board" id="boardA"></div>
+      <div class="board" id="boardB" hidden></div>
+    </div>
+    <div class="tray" id="tray">
+      <div class="tcap"><span>札を押してから 段を押す（引っぱっても置ける）</span><span id="trayN"></span></div>
+      <div class="cards" id="trayCards"></div>
+    </div>
+    <div class="result" id="result" hidden></div>
+    <div class="actions" id="actions"></div>
+  </section>
+
+  <!-- ルームに入る窓 -->
+  <div class="overlay" id="join" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="joinTitle">
+      <h3 id="joinTitle">みんなで あそぶ</h3>
+      <p>同じお題を みんなで並べて、番付が どのくらい 一致するかを 見よう。名前は、自動で あだ名が付きます。</p>
+      <button class="btn room" id="mkRoom" type="button" style="width:100%">部屋を作る</button>
+      <div class="or">合言葉で入る</div>
+      <div style="display:flex;gap:8px;justify-content:center;align-items:center">
+        <input class="codein" id="codeIn" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0000" aria-label="合言葉（4 けたの数字）">
+        <button class="btn main" id="goRoom" type="button">入る</button>
+      </div>
+      <div class="err" id="joinErr"></div>
+      <button class="btn small" id="joinClose" type="button">やめる</button>
+    </div>
+  </div>
+
+  <!-- 表を 1 枚の絵にした物 -->
+  <div class="overlay" id="shot" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <img id="shotImg" alt="番付の絵">
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <a class="btn main" id="shotSave" download="banzuke.png">絵を保存する</a>
+        <button class="btn" id="shotClose" type="button">とじる</button>
+      </div>
+      <p class="note">スマホでは、絵を長押しして保存することもできます。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 見る用（?watch=1） -->
+<div id="watch" hidden><div id="stage"></div></div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>

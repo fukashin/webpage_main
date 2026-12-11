@@ -1,0 +1,89 @@
+{
+ "id": "bunbougu",
+ "rev": 1,
+ "title": "文房具",
+ "genre": "mono",
+ "icon": "✏️",
+ "lead": "つくえの上の 人気者は、だれ？",
+ "items": [
+  {
+   "id": "enpitsu",
+   "name": "えんぴつ",
+   "emoji": "✏️"
+  },
+  {
+   "id": "ballpen",
+   "name": "ボールペン",
+   "emoji": "🖊️"
+  },
+  {
+   "id": "mannen",
+   "name": "万年筆",
+   "emoji": "🖋️"
+  },
+  {
+   "id": "crayon",
+   "name": "クレヨン",
+   "emoji": "🖍️"
+  },
+  {
+   "id": "monosashi",
+   "name": "ものさし",
+   "emoji": "📏"
+  },
+  {
+   "id": "sankaku",
+   "name": "三角じょうぎ",
+   "emoji": "📐"
+  },
+  {
+   "id": "hasami",
+   "name": "はさみ",
+   "emoji": "✂️"
+  },
+  {
+   "id": "clip",
+   "name": "クリップ",
+   "emoji": "📎"
+  },
+  {
+   "id": "gabyou",
+   "name": "画びょう",
+   "emoji": "📌"
+  },
+  {
+   "id": "note",
+   "name": "ノート",
+   "emoji": "📓"
+  }
+ ],
+ "dotchan": {
+  "by": "draft",
+  "made": "2026-12-11",
+  "place": {
+   "enpitsu": "A",
+   "ballpen": "B",
+   "mannen": "C",
+   "crayon": "S",
+   "monosashi": "B",
+   "sankaku": "C",
+   "hasami": "A",
+   "clip": "B",
+   "gabyou": "D",
+   "note": "S"
+  },
+  "why": {
+   "enpitsu": "けせるから、まちがえても こわくない",
+   "ballpen": "すらすら 書けるけど、けせないのが どきどき",
+   "mannen": "かっこいい！ …けど、インクで 手が よごれそう",
+   "crayon": "色が いっぱい！ 見てるだけで 楽しい",
+   "monosashi": "まっすぐな線は きもちいい。でも ちょっと まじめ",
+   "sankaku": "角が とがってて、ちょっと こわい",
+   "hasami": "ちょきちょきの音が、くせになる",
+   "clip": "小さいのに はたらきもの。えらい",
+   "gabyou": "ふんだら いたい！ ゆかに 落ちてないか 心配",
+   "note": "まっ白な ページって、わくわくする！"
+  },
+  "last": "色が たくさん あるものが、わたしは 好きみたい"
+ }
+}

@@ -1,0 +1,432 @@
+{
+ "v": 2,
+ "genres": [
+  {
+   "id": "gohan",
+   "name": "ごはん",
+   "icon": "🍙"
+  },
+  {
+   "id": "renai",
+   "name": "恋愛",
+   "icon": "💗"
+  },
+  {
+   "id": "shumi",
+   "name": "趣味",
+   "icon": "🎮"
+  },
+  {
+   "id": "mono",
+   "name": "物",
+   "icon": "🎒"
+  },
+  {
+   "id": "iroiro",
+   "name": "いろいろ",
+   "icon": "🌈"
+  }
+ ],
+ "topics": [
+  {
+   "id": "onigiri",
+   "title": "おにぎりの具",
+   "genre": "gohan",
+   "icon": "🍙",
+   "n": 10,
+   "table": true
+  },
+  {
+   "id": "oyatsu",
+   "title": "おやつ",
+   "genre": "gohan",
+   "icon": "🍩",
+   "n": 10,
+   "table": true
+  },
+  {
+   "id": "asagohan",
+   "title": "あさごはん",
+   "genre": "gohan",
+   "icon": "🍞",
+   "n": 8,
+   "table": false
+  },
+  {
+   "id": "ramen",
+   "title": "ラーメンの味",
+   "genre": "gohan",
+   "icon": "🍜",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "sushi",
+   "title": "すしのネタ",
+   "genre": "gohan",
+   "icon": "🍣",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "kyushoku",
+   "title": "給食のメニュー",
+   "genre": "gohan",
+   "icon": "🍛",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "nabe",
+   "title": "なべの具",
+   "genre": "gohan",
+   "icon": "🍲",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "pan",
+   "title": "パンの種類",
+   "genre": "gohan",
+   "icon": "🥐",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "bento",
+   "title": "おべんとうのおかず",
+   "genre": "gohan",
+   "icon": "🍱",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "ice",
+   "title": "アイスの味",
+   "genre": "gohan",
+   "icon": "🍨",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "kudamono",
+   "title": "くだもの",
+   "genre": "gohan",
+   "icon": "🍓",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "nomimono",
+   "title": "飲みもの",
+   "genre": "gohan",
+   "icon": "🥤",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "yasai",
+   "title": "野菜",
+   "genre": "gohan",
+   "icon": "🥕",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "medamayaki",
+   "title": "目玉焼きにかける物",
+   "genre": "gohan",
+   "icon": "🍳",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "date",
+   "title": "デートで行きたい場所",
+   "genre": "renai",
+   "icon": "🎡",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "kyun",
+   "title": "キュンとすること",
+   "genre": "renai",
+   "icon": "💓",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "kokuhaku",
+   "title": "告白の場面",
+   "genre": "renai",
+   "icon": "💌",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "type",
+   "title": "好きなタイプ",
+   "genre": "renai",
+   "icon": "✨",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "present",
+   "title": "うれしいプレゼント",
+   "genre": "renai",
+   "icon": "🎁",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "issho",
+   "title": "いっしょにしたいこと",
+   "genre": "renai",
+   "icon": "🤝",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "kisetsu",
+   "title": "恋の季節イベント",
+   "genre": "renai",
+   "icon": "🎆",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "kotoba",
+   "title": "言われたい一言",
+   "genre": "renai",
+   "icon": "💬",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "yasumi",
+   "title": "休みの日",
+   "genre": "shumi",
+   "icon": "🎮",
+   "n": 10,
+   "table": true
+  },
+  {
+   "id": "sports",
+   "title": "スポーツ",
+   "genre": "shumi",
+   "icon": "⚽",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "gamegenre",
+   "title": "ゲームのジャンル",
+   "genre": "shumi",
+   "icon": "🕹️",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "gakki",
+   "title": "楽器",
+   "genre": "shumi",
+   "icon": "🎸",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "naraigoto",
+   "title": "習いごと",
+   "genre": "shumi",
+   "icon": "📝",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "outdoor",
+   "title": "外あそび",
+   "genre": "shumi",
+   "icon": "⛺",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "hon",
+   "title": "本のジャンル",
+   "genre": "shumi",
+   "icon": "📚",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "ryokou",
+   "title": "旅行で行きたい所",
+   "genre": "shumi",
+   "icon": "🧳",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "asobi",
+   "title": "テーブルのあそび",
+   "genre": "shumi",
+   "icon": "🎲",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "bunbougu",
+   "title": "文房具",
+   "genre": "mono",
+   "icon": "✏️",
+   "n": 10,
+   "table": true
+  },
+  {
+   "id": "norimono",
+   "title": "のりもの",
+   "genre": "mono",
+   "icon": "🚀",
+   "n": 8,
+   "table": false
+  },
+  {
+   "id": "kaden",
+   "title": "家電",
+   "genre": "mono",
+   "icon": "🔌",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "kaban",
+   "title": "かばんの中身",
+   "genre": "mono",
+   "icon": "🎒",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "mujintou",
+   "title": "無人島に持っていく物",
+   "genre": "mono",
+   "icon": "🏝️",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "iro",
+   "title": "色",
+   "genre": "mono",
+   "icon": "🎨",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "heya",
+   "title": "部屋にほしい物",
+   "genre": "mono",
+   "icon": "🛋️",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "fuyufuku",
+   "title": "冬の服",
+   "genre": "mono",
+   "icon": "🧤",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "omocha",
+   "title": "おもちゃ",
+   "genre": "mono",
+   "icon": "🧸",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "fuyu",
+   "title": "冬の楽しみ",
+   "genre": "iroiro",
+   "icon": "⛄",
+   "n": 10,
+   "table": true
+  },
+  {
+   "id": "doubutsu",
+   "title": "どうぶつ",
+   "genre": "iroiro",
+   "icon": "🐧",
+   "n": 10,
+   "table": true
+  },
+  {
+   "id": "natsu",
+   "title": "夏の楽しみ",
+   "genre": "iroiro",
+   "icon": "🌻",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "tenki",
+   "title": "天気",
+   "genre": "iroiro",
+   "icon": "⛅",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "kyouka",
+   "title": "教科",
+   "genre": "iroiro",
+   "icon": "🏫",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "gyouji",
+   "title": "学校の行事",
+   "genre": "iroiro",
+   "icon": "🎒",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "nerumae",
+   "title": "ねる前にすること",
+   "genre": "iroiro",
+   "icon": "🌙",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "chounouryoku",
+   "title": "ほしい超能力",
+   "genre": "iroiro",
+   "icon": "🦸",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "kaji",
+   "title": "家のしごと",
+   "genre": "iroiro",
+   "icon": "🧺",
+   "n": 10,
+   "table": false
+  },
+  {
+   "id": "kowai",
+   "title": "こわいもの",
+   "genre": "iroiro",
+   "icon": "👻",
+   "n": 10,
+   "table": false
+  }
+ ]
+}

@@ -1,0 +1,90 @@
+{
+ "id": "fuyu",
+ "rev": 1,
+ "title": "冬の楽しみ",
+ "genre": "iroiro",
+ "icon": "⛄",
+ "lead": "さむい日に うれしいのは、どれ？",
+ "items": [
+  {
+   "id": "kotatsu",
+   "name": "こたつ",
+   "mark": "こ",
+   "color": "#c0563f"
+  },
+  {
+   "id": "mikan",
+   "name": "みかん",
+   "emoji": "🍊"
+  },
+  {
+   "id": "yukidaruma",
+   "name": "雪だるま",
+   "emoji": "⛄"
+  },
+  {
+   "id": "ski",
+   "name": "スキー",
+   "emoji": "⛷️"
+  },
+  {
+   "id": "nabe",
+   "name": "なべ",
+   "emoji": "🍲"
+  },
+  {
+   "id": "yakiimo",
+   "name": "焼きいも",
+   "emoji": "🍠"
+  },
+  {
+   "id": "onsen",
+   "name": "温泉",
+   "emoji": "♨️"
+  },
+  {
+   "id": "cocoa",
+   "name": "ココア",
+   "emoji": "☕"
+  },
+  {
+   "id": "muffler",
+   "name": "マフラー",
+   "emoji": "🧣"
+  },
+  {
+   "id": "sori",
+   "name": "そり",
+   "emoji": "🛷"
+  }
+ ],
+ "dotchan": {
+  "by": "draft",
+  "made": "2026-12-11",
+  "place": {
+   "kotatsu": "S",
+   "mikan": "S",
+   "yukidaruma": "A",
+   "ski": "D",
+   "nabe": "A",
+   "yakiimo": "B",
+   "onsen": "B",
+   "cocoa": "A",
+   "muffler": "B",
+   "sori": "C"
+  },
+  "why": {
+   "kotatsu": "入ったら 出られない。冬の ラスボス！",
+   "mikan": "こたつと セットで 最強。むくのも 楽しい",
+   "yukidaruma": "顔を つけると、ともだちが ふえる",
+   "ski": "ころぶ 未来しか 見えない！",
+   "nabe": "みんなで かこむのが いい。しめの ぞうすいまで",
+   "yakiimo": "ほくほく。でも 熱くて なかなか 食べられない",
+   "onsen": "きもちよさそう！ でも わたし、水は ちょっと こまる",
+   "cocoa": "あまくて あったかい。マシュマロ のせたい",
+   "muffler": "ぐるぐる まくのが 楽しい。でも ちくちくする",
+   "sori": "すべるのは 一瞬、のぼるのは ずっと…"
+  },
+  "last": "あったかいものが 上に 集まった。さむいのは にがて！"
+ }
+}

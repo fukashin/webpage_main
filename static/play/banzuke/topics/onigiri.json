@@ -1,0 +1,99 @@
+{
+ "id": "onigiri",
+ "rev": 1,
+ "title": "おにぎりの具",
+ "genre": "gohan",
+ "icon": "🍙",
+ "lead": "ドットちゃんの好きな具は、どれ？",
+ "items": [
+  {
+   "id": "sake",
+   "name": "さけ",
+   "mark": "さ",
+   "color": "#ef8a6a"
+  },
+  {
+   "id": "ume",
+   "name": "うめ",
+   "mark": "梅",
+   "color": "#d6455c"
+  },
+  {
+   "id": "konbu",
+   "name": "こんぶ",
+   "mark": "昆",
+   "color": "#55633f"
+  },
+  {
+   "id": "tuna",
+   "name": "ツナマヨ",
+   "mark": "ツ",
+   "color": "#d9b872"
+  },
+  {
+   "id": "okaka",
+   "name": "おかか",
+   "mark": "お",
+   "color": "#a8743d"
+  },
+  {
+   "id": "mentai",
+   "name": "めんたいこ",
+   "mark": "明",
+   "color": "#e5574f"
+  },
+  {
+   "id": "takana",
+   "name": "たかな",
+   "mark": "高",
+   "color": "#6f8f3a"
+  },
+  {
+   "id": "ikura",
+   "name": "いくら",
+   "mark": "い",
+   "color": "#f2702f"
+  },
+  {
+   "id": "shio",
+   "name": "塩むすび",
+   "mark": "塩",
+   "color": "#9aa7b0"
+  },
+  {
+   "id": "yaki",
+   "name": "焼きおにぎり",
+   "mark": "焼",
+   "color": "#c98a2b"
+  }
+ ],
+ "dotchan": {
+  "by": "draft",
+  "made": "2026-12-11",
+  "place": {
+   "sake": "S",
+   "ume": "D",
+   "konbu": "A",
+   "tuna": "S",
+   "okaka": "B",
+   "mentai": "A",
+   "takana": "C",
+   "ikura": "A",
+   "shio": "C",
+   "yaki": "B"
+  },
+  "why": {
+   "sake": "まよったら さけ。ピンクの色が かわいい！",
+   "ume": "すっぱ！ 顔が ぎゅってなるよ〜",
+   "konbu": "あまじょっぱくて、じわじわ 好きになる",
+   "tuna": "まろやかで、何個でも いけそう！",
+   "okaka": "しぶい。おとなになったら S かも",
+   "mentai": "つぶつぶが ドットみたいで、なかまの 気がする",
+   "takana": "からいのは、ちょっとだけ にがて…",
+   "ikura": "ぜいたく！ でも こぼれそうで はらはらする",
+   "shio": "シンプルすぎて、具を さがしちゃう",
+   "yaki": "こげ目の色は 100 点。具がないのが おしい"
+  },
+  "last": "食べたことは ないけど、色と つぶつぶで えらんだよ！"
+ }
+}

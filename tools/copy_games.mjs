@@ -1,14 +1,15 @@
-// ドットちゃんの3つのゲーム（皮むき・アクション・らくがき）の1人用を、サイトに写す。
+// ドットちゃんのゲーム（皮むき・アクション・らくがき・番付）の1人用を、サイトに写す。
 //   node tools/copy_games.mjs → npx @11ty/eleventy
 //   node tools/copy_games.mjs zukan   ← 名前を書くと、そのゲームだけ写し直す（ほかはそのまま）
 //
 //   static/play/kawamuki/      ← G:\開発\create2\dotchan-sagyou  の web/ と rules/   → civildot.dev/play/kawamuki/
 //   static/play/wanawana-run/  ← G:\開発\create2\dotchan-action  の web/ と rules/   → civildot.dev/play/wanawana-run/
 //   static/play/zukan/         ← G:\開発\create2\dotchan-atelier の書き出し（トップ・描いてあそぶ・図鑑） → civildot.dev/play/zukan/
+//   static/play/banzuke/       ← G:\開発\create2\dotchan-tier    の web/ と rules/ と topics/（お題）   → civildot.dev/play/banzuke/
 //   src/img/games/<作品名>/     ← 各ゲームの media/（サムネ・画面の絵・プレイ動画）
 //
 // 公開版で変えるのは:
-//   - rules/ を、ページのフォルダの中（./rules/）に入れる。読みこみの道（../rules/）を1段浅くする
+//   - rules/（と、あれば topics/ などのフォルダ）を、ページのフォルダの中（./rules/）に入れる。読みこみの道（../rules/）を1段浅くする
 //   - .mjs を .js に名前を変える（配る側が .mjs を JavaScript として渡すか分からないため）。import の名前も合わせる
 //   - ページの頭に noindex を足す（検索に出すのは作品ページ /works/<作品名>/ のほう）
 // ゲームの中身は手で直さない。直すときは元で直して、これを流し直す。
@@ -25,13 +26,16 @@ const GAMES = [
   { slug: "kawamuki", dir: "dotchan-sagyou", rules: ["manual.mjs", "peel-task.mjs", "peel.mjs", "shop.mjs"] },
   { slug: "wanawana-run", dir: "dotchan-action", web: { only: ["index.html", "game.js"] }, rules: ["action-rules.mjs", "report.mjs", "skills.mjs", "score.mjs", "stages.json"] },
   { slug: "zukan", dir: "dotchan-atelier", exportGallery: true },
+  // 番付: ルーム（みんなで）の絵 shot3・clip2 は、1人用だけを置くので使わない。スマホの絵 phone.jpg を足す
+  { slug: "banzuke", dir: "dotchan-tier", rules: ["tiers.mjs", "record.mjs", "host.mjs"], dirs: ["topics"],
+    media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "phone.jpg", "clip1.mp4", "clip3.mp4"] },
 ];
 const MEDIA = ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "clip1.mp4", "clip2.mp4", "clip3.mp4"];
 const MEDIA_OPT = ["title.jpg"]; // あれば写す（トップ画面の絵）
 
 /** 読みこみの道を直す: "../rules/x.mjs" → "./rules/x.js"、"../../rules/x.mjs" → "../rules/x.js"、"./x.mjs" → "./x.js" */
 function relink(text) {
-  text = text.replace(/(["'`])((?:\.\.\/)+)rules\//g, (_, q, ups) => q + (ups.length > 3 ? ups.slice(3) : "./") + "rules/");
+  text = text.replace(/(["'`])((?:\.\.\/)+)(rules|topics)\//g, (_, q, ups, d) => q + (ups.length > 3 ? ups.slice(3) : "./") + d + "/");
   text = text.replace(/(["'`])((?:\.\.?\/)[^"'`\s]*?)\.mjs\1/g, (_, q, p) => q + p + ".js" + q);
   return text;
 }
@@ -72,6 +76,7 @@ for (const g of GAMES) {
     copyDir(path.join(src, "web"), dst, g.web);
     fs.mkdirSync(path.join(dst, "rules"));
     for (const f of g.rules) fs.copyFileSync(path.join(src, "rules", f), path.join(dst, "rules", f.replace(/\.mjs$/, ".js")));
+    for (const d of g.dirs || []) copyDir(path.join(src, d), path.join(dst, d));
     walk(dst, (p) => {
       if (!/\.(js|html)$/.test(p) || p.includes(`${path.sep}vendor${path.sep}`)) return;
       const t = fs.readFileSync(p, "utf8"), n = relink(t);
@@ -100,7 +105,7 @@ for (const g of GAMES) {
   const img = path.join(IMG, g.slug);
   fs.rmSync(img, { recursive: true, force: true });
   fs.mkdirSync(img, { recursive: true });
-  for (const f of MEDIA) fs.copyFileSync(path.join(src, "media", f), path.join(img, f));
+  for (const f of g.media || MEDIA) fs.copyFileSync(path.join(src, "media", f), path.join(img, f));
   for (const f of MEDIA_OPT) if (fs.existsSync(path.join(src, "media", f))) fs.copyFileSync(path.join(src, "media", f), path.join(img, f));
   console.log(`${g.slug}: 写した`);
 }

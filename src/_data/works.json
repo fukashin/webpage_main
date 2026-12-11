@@ -262,6 +262,54 @@
     "videos": []
   },
   {
+    "slug": "banzuke",
+    "title": "ドットちゃんのかってに番付",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web"
+    ],
+    "year": "2026",
+    "group": "play",
+    "genre": "together",
+    "play": "/play/banzuke/",
+    "tagline": "お題の物を S〜D に並べて、好みをくらべよう",
+    "statusLabel": "試作",
+    "image": "/img/games/banzuke/thumb.jpg",
+    "shots": [
+      "/img/games/banzuke/shot1.jpg",
+      "/img/games/banzuke/shot2.jpg",
+      "/img/games/banzuke/phone.jpg"
+    ],
+    "clips": [
+      "/img/games/banzuke/clip3.mp4",
+      "/img/games/banzuke/clip1.mp4"
+    ],
+    "summary": "「ラーメンの味」「デートで行きたい場所」など 50 のお題の物を、S・A・B・C・D の段に並べる番付ゲーム。できた番付は絵にして保存でき、ドットちゃんの番付と、どのくらい一致したかをくらべられる。",
+    "description": [
+      "お題をえらぶと、8〜10 個の物の札が出てきます。自分の好みで、S（いちばん上）から D までの段に並べるだけ。札は、押してから段を押すか、引っぱって置きます。お題は、ごはん・恋愛・趣味・物・いろいろの 5 つのジャンルに 50 題。正解はありません。",
+      "ドットちゃんの番付があるお題では、並べ終えたあとに 2 枚を見くらべて、一致度（%）が出ます。札を押すと、ドットちゃんの一言の理由が読めます。自分の番付は、1 枚の絵にして保存できます。いまあるドットちゃんの番付（6 題）と理由は、作る係が書いた下書きで、あとで本物のドットちゃん（AI）の答えに差し替えます。",
+      "画面は HTML と CSS だけで作り、札は文字が主役です。配信では、マスコットの AI「ドットちゃん」が新しいお題の物を 1 つずつ段に置き、置くたびに理由を話します（サイトで遊べるのは 1 人用です）。"
+    ],
+    "tech": [
+      "JavaScript",
+      "Web Animations API",
+      "Pointer Events",
+      "Canvas 2D",
+      "Web Audio API"
+    ],
+    "links": [
+      {
+        "label": "遊ぶ",
+        "url": "/play/banzuke/",
+        "icon": "link",
+        "internal": true
+      }
+    ],
+    "linkNote": "登録なし・無料の試作です。PC はマウスで札を押して段を押すか、引っぱって置きます。つけた番付は、このブラウザの中にだけ残ります。絵文字の絵は端末によって変わります。いまは PC の Chrome で確かめた版です。",
+    "videos": []
+  },
+  {
     "slug": "shivtool",
     "title": "シヴツール",
     "kind": "mobile",

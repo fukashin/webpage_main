@@ -1,0 +1,51 @@
+{
+ "id": "norimono",
+ "rev": 1,
+ "title": "のりもの",
+ "genre": "mono",
+ "icon": "🚀",
+ "lead": "のってみたいのは、どれ？",
+ "items": [
+  {
+   "id": "densha",
+   "name": "電車",
+   "emoji": "🚃"
+  },
+  {
+   "id": "bus",
+   "name": "バス",
+   "emoji": "🚌"
+  },
+  {
+   "id": "jitensha",
+   "name": "じてんしゃ",
+   "emoji": "🚲"
+  },
+  {
+   "id": "hikouki",
+   "name": "ひこうき",
+   "emoji": "✈️"
+  },
+  {
+   "id": "fune",
+   "name": "ふね",
+   "emoji": "🚢"
+  },
+  {
+   "id": "rocket",
+   "name": "ロケット",
+   "emoji": "🚀"
+  },
+  {
+   "id": "heli",
+   "name": "ヘリコプター",
+   "emoji": "🚁"
+  },
+  {
+   "id": "shoubou",
+   "name": "しょうぼう車",
+   "emoji": "🚒"
+  }
+ ],
+ "dotchan": null
+}

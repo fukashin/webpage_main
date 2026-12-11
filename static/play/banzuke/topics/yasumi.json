@@ -1,0 +1,89 @@
+{
+ "id": "yasumi",
+ "rev": 1,
+ "title": "休みの日",
+ "genre": "shumi",
+ "icon": "🎮",
+ "lead": "休みの日の すごし方、いちばんは？",
+ "items": [
+  {
+   "id": "hirune",
+   "name": "ひるね",
+   "emoji": "😴"
+  },
+  {
+   "id": "game",
+   "name": "ゲーム",
+   "emoji": "🎮"
+  },
+  {
+   "id": "dokusho",
+   "name": "読書",
+   "emoji": "📚"
+  },
+  {
+   "id": "sanpo",
+   "name": "さんぽ",
+   "emoji": "🚶"
+  },
+  {
+   "id": "eiga",
+   "name": "映画",
+   "emoji": "🎬"
+  },
+  {
+   "id": "ryouri",
+   "name": "料理",
+   "emoji": "🍳"
+  },
+  {
+   "id": "souji",
+   "name": "そうじ",
+   "emoji": "🧹"
+  },
+  {
+   "id": "kaimono",
+   "name": "買い物",
+   "emoji": "🛍️"
+  },
+  {
+   "id": "tsuri",
+   "name": "つり",
+   "emoji": "🎣"
+  },
+  {
+   "id": "oekaki",
+   "name": "おえかき",
+   "emoji": "🎨"
+  }
+ ],
+ "dotchan": {
+  "by": "draft",
+  "made": "2026-12-11",
+  "place": {
+   "hirune": "A",
+   "game": "S",
+   "dokusho": "B",
+   "sanpo": "B",
+   "eiga": "A",
+   "ryouri": "B",
+   "souji": "D",
+   "kaimono": "C",
+   "tsuri": "C",
+   "oekaki": "S"
+  },
+  "why": {
+   "hirune": "さいこうの ぜいたく。夜 ねむれなくなるけど",
+   "game": "これは ゆずれない！ 気づいたら 夕方",
+   "dokusho": "すきだけど、とちゅうで ねむくなる",
+   "sanpo": "知らない道を 見つけると うれしい。雨だと しょんぼり",
+   "eiga": "2 時間、べつの 世界に 行ける",
+   "ryouri": "作るのは 楽しい。あらいものが…",
+   "souji": "やらなきゃ とは 思ってる。思ってるよ…",
+   "kaimono": "えらべなくて、けっきょく 何も 買わない",
+   "tsuri": "まつ 時間が 長い。おしゃべり しながらなら いいかも",
+   "oekaki": "へたでも 楽しい。かいた絵が のこるのが いい"
+  },
+  "last": "おうちで できることが 上に 来た。そうじは… あした！"
+ }
+}
