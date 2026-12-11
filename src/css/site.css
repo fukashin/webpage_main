@@ -844,7 +844,8 @@ html.gate-on .gate-ring circle { animation: gateRing var(--gate-wait, 5s) linear
 .now-item:first-child .now-rank { background: linear-gradient(135deg, #ffe08a, var(--accent)); }
 .now-all { margin-top: 18px; }
 
-.genres { margin-top: 44px; display: grid; gap: 30px; }
+.genres { margin-top: 44px; display: grid; gap: 30px; grid-template-columns: minmax(0, 1fr); }
+.genre { min-width: 0; } /* iOS Safari: 横に流す列の幅を、中のカードの長さに引っぱらせない */
 .genre-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .genre-en { font-size: 10.5px; letter-spacing: .2em; color: var(--accent); }
 .genre-head h3 { margin: 0; font-size: 20px; font-weight: 900; }
