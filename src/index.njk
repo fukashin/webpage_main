@@ -82,18 +82,16 @@ bodyClass: top
           {%- set w = t.work %}
           {%- set ext = w.play and not (w.play | string).startsWith('/') %}
           <li class="now-item" style="--i: {{ loop.index0 }}">
-            <a class="now-card" href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}">
+            <a class="now-card" href="{{ (w.play | url) if w.play else ((w.href or ('/works/' + w.slug + '/')) | url) }}"{% if ext %} target="_blank" rel="noopener"{% endif %}>
               <span class="now-img"><img src="{{ w.image | url }}" alt="" loading="lazy"{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}><span class="now-rank mono" aria-label="{{ loop.index }}位">{{ loop.index }}</span></span>
               <span class="now-body">
                 <b>{{ w.title }}</b>
                 <small>{{ w.tagline or w.summary }}</small>
                 <span class="now-tags mono">{% if w.author %}<span>作者 {{ w.author }}</span>{% endif %}<em class="mv live" data-live="{{ w.slug }}" hidden></em></span>
               </span>
-              <span class="now-go mono">くわしく<i aria-hidden="true">▶</i></span>
+              <span class="now-go mono">遊ぶ<i aria-hidden="true">▶</i></span>
             </a>
-            {%- if w.play %}
-            <a class="now-more mono" href="{{ w.play | url }}"{% if ext %} target="_blank" rel="noopener"{% endif %}>すぐ遊ぶ →</a>
-            {%- endif %}
+            <a class="now-more mono" href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}">くわしく →</a>
           </li>
           {%- endfor %}
         </ol>
@@ -118,12 +116,12 @@ bodyClass: top
           {%- for w in gw %}
           {%- set ext = not (w.play | string).startsWith('/') %}
           <li class="gcard">
-            <a class="gcard-play" href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}">
+            <a class="gcard-play" href="{{ w.play | url }}"{% if ext %} target="_blank" rel="noopener"{% endif %}>
               <span class="gcard-img"><img src="{{ w.image | url }}" alt="" loading="lazy"{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}>{% if w.statusLabel %}<span class="gcard-status mono">{{ w.statusLabel }}</span>{% endif %}<em class="mv live" data-live="{{ w.slug }}" hidden></em></span>
               <b>{{ w.title }}</b>
               <small>{{ w.tagline or w.summary }}</small>
             </a>
-            <div class="gcard-more mono"><span>{% if w.author %}作者 {{ w.author }}{% endif %}</span><a class="gcard-go" href="{{ w.play | url }}"{% if ext %} target="_blank" rel="noopener"{% endif %}>遊ぶ<i aria-hidden="true">▶</i></a></div>
+            <a class="gcard-more mono" href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}">{% if w.author %}作者 {{ w.author }} · {% endif %}くわしく →</a>
           </li>
           {%- endfor %}
         </ul>
