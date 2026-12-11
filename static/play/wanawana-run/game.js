@@ -108,7 +108,8 @@ function tick() {
   const s = sim.state;
   if (sim.over) {
     sim.over++;
-    if (sim.who === "human" && !sim.sent && sim.over > (s.status === 2 ? 50 : 26)) finishHuman();
+    // 時間切れは、理由の字を読めるように、少し長く見せてからやり直す
+    if (sim.who === "human" && !sim.sent && sim.over > (s.status === 2 ? 50 : s.cause === "time" ? 90 : 26)) finishHuman();
     return;
   }
   let inp;
@@ -705,7 +706,13 @@ function draw() {
   const idx = sim ? sim.stageIdx : Math.min(room.stage, stages.length - 1);
   g.fillText(`${idx + 1}. ${stage.name}`, 12, 20);
   g.textAlign = "right";
-  if (s) g.fillText(`${sec(s.tick)}秒`, VW - 12, 20);
+  // 右上: たった時間。時間切れ（ステージごとに 30〜40 秒）の 10 秒前からは、残りを赤で出す
+  const limitT = s ? s.stage.limit || C.LIMIT : 0;
+  if (s && s.status === 0 && s.tick > 0 && limitT - s.tick <= 600) {
+    g.fillStyle = "#ff6b6b";
+    g.fillText(`時間切れまで あと ${Math.ceil((limitT - s.tick) / 60)} 秒`, VW - 12, 20);
+    g.fillStyle = "#e8eaf0";
+  } else if (s) g.fillText(`${sec(s.tick)}秒`, VW - 12, 20);
   // まん中の知らせ
   let msg = "";
   let col = "#e8eaf0";
@@ -770,6 +777,17 @@ function draw() {
     g.font = "700 30px system-ui, sans-serif";
     g.fillStyle = COL.goal;
     g.fillText(`ゴール！ ${sec(sim.state.tick)}秒`, VW / 2, 150);
+  }
+  // やられた理由が画面から分かりにくい物は、字で出す: 時間切れ / AI が進めなくなってあきらめた
+  const why = sim && sim.over && sim.state.status === 1 ? (sim.state.cause === "time" ? ["時間切れ", `このステージは ${Math.round(limitT / 60)} 秒まで`] : sim.state.cause === "quit" && sim.who === "ai" ? ["あきらめた", "進めなくなったので、やり直す"] : null) : null;
+  if (why) {
+    g.textAlign = "center";
+    g.font = "700 30px system-ui, sans-serif";
+    g.fillStyle = "#ff6b6b";
+    g.fillText(why[0], VW / 2, 150);
+    g.font = "600 14px system-ui, sans-serif";
+    g.fillStyle = "#e8eaf0";
+    g.fillText(why[1], VW / 2, 180);
   }
 }
 

@@ -380,10 +380,10 @@ export function createObserver(stage) {
         out.text = trap.look === "plat" ? `足場(${trap.x}-${trap.x + trap.w})は見せかけで、すり抜けて落ちた（乗れない足場）` : `x=${x} の床は見せかけで、すり抜けて落ちた（にせ床 ${trap.x}-${trap.x + trap.w}）`;
       } else if ((s.cause === "time" || s.cause === "quit") && p.on >= 0) {
         find((q) => (q.k === "mover" || q.k === "lift") && q.i === p.on);
-        out.text = `動く床に乗ったまま、降りられなかった（x=${x}）`;
+        out.text = (s.cause === "time" ? `時間切れ（${sec(s.tick)}秒）。` : "") + `動く床に乗ったまま、降りられなかった（x=${x}）`;
       } else if (s.cause === "time" || s.cause === "quit") {
         const it = find((q) => q.k === "step" && q.dh > 0 && q.a >= x && q.a - x < 24);
-        out.text = (s.cause === "time" ? `時間切れ。x=${x} までしか進めなかった` : `x=${x} から進めず、あきらめた`) + (it ? `（x=${it.a} に高さ${sgn(it.dh)} の段差がある）` : "");
+        out.text = (s.cause === "time" ? `時間切れ（${sec(s.tick)}秒）。x=${x} までしか進めなかった` : `x=${x} から進めず、あきらめた`) + (it ? `（x=${it.a} に高さ${sgn(it.dh)} の段差がある）` : "");
       } else out.text = `x=${x} でやられた`;
       return out;
     },
