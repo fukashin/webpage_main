@@ -6,6 +6,9 @@
 //   static/play/wanawana-run/  ← G:\開発\create2\dotchan-action  の web/ と rules/   → civildot.dev/play/wanawana-run/
 //   static/play/zukan/         ← G:\開発\create2\dotchan-atelier の書き出し（トップ・描いてあそぶ・図鑑） → civildot.dev/play/zukan/
 //   static/play/banzuke/       ← G:\開発\create2\dotchan-tier    の web/ と rules/ と topics/（お題）   → civildot.dev/play/banzuke/
+//   static/play/magire/   ← G:\開発\create2\dotchan-wordwolf の web/ と rules/ と topics/ → civildot.dev/play/magire/
+//   static/play/rasuichi/ ← G:\開発\create2\dotchan-cards    の web/ と rules/            → civildot.dev/play/rasuichi/
+//   static/play/nurikae/  ← G:\開発\create2\dotchan-othello  の web/ と rules/   → civildot.dev/play/nurikae/
 //   src/img/games/<作品名>/     ← 各ゲームの media/（サムネ・画面の絵・プレイ動画）
 //
 // 公開版で変えるのは:
@@ -29,6 +32,13 @@ const GAMES = [
   // 番付: ルーム（みんなで）の絵 shot3・clip2 は、1人用だけを置くので使わない。スマホの絵 phone.jpg を足す
   { slug: "banzuke", dir: "dotchan-tier", rules: ["tiers.mjs", "record.mjs", "host.mjs"], dirs: ["topics"],
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "phone.jpg", "clip1.mp4", "clip3.mp4"] },
+  // 4人で遊べる3本（2026-12-15）。サイトには1人用（1台を回す・CPU と遊ぶ）だけ。見る画面・人の席はサーバーが要るので、写しても localhost の外では動かない
+  { slug: "magire", dir: "dotchan-wordwolf", rules: ["words.mjs", "game.mjs"], dirs: ["topics"],
+    media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "phone.jpg", "clip1.mp4", "clip2.mp4"] },
+  { slug: "rasuichi", dir: "dotchan-cards", rules: ["cards.mjs", "manual.mjs"],
+    media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "phone.jpg", "clip1.mp4", "clip2.mp4"] },
+  { slug: "nurikae", dir: "dotchan-othello", rules: ["board.mjs", "cpu.mjs", "host.mjs"],
+    media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "phone.jpg", "clip1.mp4", "clip2.mp4"] },
 ];
 const MEDIA = ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "clip1.mp4", "clip2.mp4", "clip3.mp4"];
 const MEDIA_OPT = ["title.jpg"]; // あれば写す（トップ画面の絵）

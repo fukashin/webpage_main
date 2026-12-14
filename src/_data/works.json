@@ -310,6 +310,146 @@
     "videos": []
   },
   {
+    "slug": "magire",
+    "title": "まぎれっ子さがし",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web"
+    ],
+    "year": "2026",
+    "group": "play",
+    "genre": "together",
+    "play": "/play/magire/",
+    "tagline": "1 人だけちがうお題の「まぎれっ子」をさがそう",
+    "statusLabel": "試作",
+    "image": "/img/games/magire/thumb.jpg",
+    "shots": [
+      "/img/games/magire/shot3.jpg",
+      "/img/games/magire/phone.jpg",
+      "/img/games/magire/shot1.jpg",
+      "/img/games/magire/shot2.jpg"
+    ],
+    "clips": [
+      "/img/games/magire/clip1.mp4",
+      "/img/games/magire/clip2.mp4"
+    ],
+    "summary": "みんなに同じお題が配られるけれど、1 人だけ、ちょっとちがうお題の「まぎれっ子」がまじっている会話ゲーム。ヒントを 1 言ずつ出し合って、だれがまぎれっ子かを投票で当てる。",
+    "description": [
+      "1 台のスマホやパソコンを回して、2〜4 人で遊びます。みんなに「うどん」、まぎれっ子にだけ「そば」のような、近いけれどちがうお題が配られます。まぎれっ子は、自分がまぎれっ子だと知りません。1 人ずつ順番に、お題のことばを言わずにヒントを 1 言（ことばが入っていたら、ゲームが言い直させます）。2 周したら話し合って、まぎれっ子だと思う人に投票。えらばれたまぎれっ子は、なかまのお題を当てれば逆転勝ちです。",
+      "2 人のときは「おそろい？」。半分の回は 2 人とも同じお題、半分はちがうお題です。ヒントを 3 周出し合ってから、相手と「おそろい」か「ちがう」かを答え、ちがうなら相手のお題も当てます。お題は、たべもの・いきもの・ばしょ・のりもの・ぎょうじなど 113 組。どれも家族で遊べる日本語です。",
+      "画面は HTML と CSS と JavaScript だけで、外へ通信しません。配信では、マスコットの AI（ドットちゃんと仲間たち）が 4 人でヒントを言い合い、見ている人にだけ、両方のお題とまぎれっ子がだれかが見えます（サイトで遊べるのは、1 台を回す版です）。"
+    ],
+    "tech": [
+      "JavaScript",
+      "SVG",
+      "Web Audio API",
+      "Unicode 正規化"
+    ],
+    "links": [
+      {
+        "label": "遊ぶ",
+        "url": "/play/magire/",
+        "icon": "link",
+        "internal": true
+      }
+    ],
+    "linkNote": "登録なし・無料の試作です。1 台を順番に回して、2〜4 人で遊びます。人数と名前は、このブラウザの中にだけ残ります。いまは PC の Chrome と、スマホの幅にした画面で確かめた版です。",
+    "videos": []
+  },
+  {
+    "slug": "rasuichi",
+    "title": "いろかずラスイチ",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web"
+    ],
+    "year": "2026",
+    "group": "play",
+    "genre": "together",
+    "play": "/play/rasuichi/",
+    "tagline": "同じ色か同じ数字を出して、手札を先になくそう",
+    "statusLabel": "試作",
+    "image": "/img/games/rasuichi/thumb.jpg",
+    "shots": [
+      "/img/games/rasuichi/shot1.jpg",
+      "/img/games/rasuichi/shot2.jpg",
+      "/img/games/rasuichi/phone.jpg",
+      "/img/games/rasuichi/shot3.jpg"
+    ],
+    "clips": [
+      "/img/games/rasuichi/clip1.mp4",
+      "/img/games/rasuichi/clip2.mp4"
+    ],
+    "summary": "同じ色か同じ数字の札を出して、手札を先になくすカードゲーム。残り 1 枚になったら「ラスイチ！」。コンピュータの相手 1〜3 人と遊べる。",
+    "description": [
+      "はじめに 5 枚ずつ配られます。場のいちばん上の札と同じ色か同じ数字の札を 1 枚出し、出せなければ山から 1 枚ひきます。出して残りが 1 枚になるときは「ラスイチ！」を押してから。言いわすれると 2 枚ひく罰があります。手札を先になくした人の勝ちです。",
+      "札は、ひまわり・そら・もも・ミントの 4 色。番をとばす「とばす」、向きを変える「ぎゃく」、色を変える「いろかえ」のほか、もう 1 回出せる「てん」（ドットちゃんの点）、手札を 1 枚となりにわたす「せん」（スミネの線）もまざっています。昔からある「同じ色か同じ数字を出す」型の遊びを、ドットピアの札と名前で作り直しました。",
+      "画面は HTML と CSS と JavaScript だけで、外へ通信しません。配信では、マスコットの AI（ドットちゃんと仲間たち）が 4 人で札を出し合い、見ている人には全員の手札が見えます（サイトで遊べるのは、コンピュータと遊ぶ 1 人用です）。"
+    ],
+    "tech": [
+      "JavaScript",
+      "Web Audio API"
+    ],
+    "links": [
+      {
+        "label": "遊ぶ",
+        "url": "/play/rasuichi/",
+        "icon": "link",
+        "internal": true
+      }
+    ],
+    "linkNote": "登録なし・無料の試作です。人 1 人とコンピュータ 1〜3 人で遊びます。PC はマウス、スマホは指で札を押します。勝った回数などの記録は、このブラウザの中にだけ残ります。音が鳴ります。いまは PC の Chrome と、スマホの幅にした画面で確かめた版です。",
+    "videos": []
+  },
+  {
+    "slug": "nurikae",
+    "title": "よついろ ぬりかえ",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web"
+    ],
+    "year": "2026",
+    "group": "play",
+    "genre": "together",
+    "play": "/play/nurikae/",
+    "tagline": "4 色の石で はさんで、自分の色に ぬりかえよう",
+    "statusLabel": "試作",
+    "image": "/img/games/nurikae/thumb.jpg",
+    "shots": [
+      "/img/games/nurikae/shot1.jpg",
+      "/img/games/nurikae/shot3.jpg",
+      "/img/games/nurikae/phone.jpg",
+      "/img/games/nurikae/shot2.jpg"
+    ],
+    "clips": [
+      "/img/games/nurikae/clip2.mp4",
+      "/img/games/nurikae/clip1.mp4"
+    ],
+    "summary": "2〜4 人で遊ぶ、石を はさんで自分の色に ぬりかえる盤のゲーム。4 色の石が入りまじる盤で、コンピュータの相手と石の数を きそう。",
+    "description": [
+      "自分の番には、置ける所が光ります。置いた石と自分の石で はさんだ石は、何色でも全部 自分の色に。4 人なら 10×10 の盤で、ねらった相手の石を ごっそり返したり、かどを取ったり、気づけば自分の石が全部ひっくり返されていたり。置ける所が無ければパス、だれも置けなくなったら石の数で順位が決まります。",
+      "人数（2〜4 人）・自分の色・コンピュータの強さ（やさしい・ふつう・つよい）をえらんで遊べます。1 回は 5〜10 分ほど。石には色ごとに白い印（点・線・ハート・葉っぱ）が入っていて、色が見分けにくくても遊べます。",
+      "画面は HTML と CSS と JavaScript だけで、絵や音のファイルは使っていません（音はブラウザの中で作っています）。配信では、マスコットの AI（ドットちゃんと仲間たち）が 4 人で、ひとこと話しながら打ちます（サイトで遊べるのは、コンピュータと遊ぶ 1 人用です）。"
+    ],
+    "tech": [
+      "JavaScript",
+      "Web Audio API"
+    ],
+    "links": [
+      {
+        "label": "遊ぶ",
+        "url": "/play/nurikae/",
+        "icon": "link",
+        "internal": true
+      }
+    ],
+    "linkNote": "登録なし・無料の試作です。人 1 人とコンピュータ 1〜3 人で遊びます。遊んだ回数などの記録は、このブラウザの中にだけ残ります。音が鳴ります。",
+    "videos": []
+  },
+  {
     "slug": "shivtool",
     "title": "シヴツール",
     "kind": "mobile",

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf3df">
+<title>まぎれっ子さがし（試作）</title>
+<meta name="description" content="1 人だけ、ちがうお題を持った「まぎれっ子」がいる。ヒントを 1 言ずつ出しあって、まぎれっ子を見つける会話ゲーム。1 台のスマホを回して、2〜4 人で遊べます。">
+<style>
+  :root {
+    --bg:#fbf3df; --paper:#fffaf0; --ink:#3a2a1c; --sub:#8a745c; --line:#e2d2ae; --accent:#d9482b; --ok:#2f7d6b; --wolf:#6a4bb5;
+    --p0:#f08a24; --p1:#3b7dd8; --p2:#e0609a; --p3:#2fb38a;
+    --font:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+    --emoji:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:var(--bg); color:var(--ink); font-family:var(--font); font-weight:600; line-height:1.5; -webkit-text-size-adjust:100%;
+    background-image:radial-gradient(rgba(210,180,120,.22) 1.4px, transparent 1.6px); background-size:18px 18px; min-height:100vh; min-height:100dvh; }
+  button, input { font:inherit; color:inherit; }
+  button { cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  .screen { max-width:580px; margin:0 auto; padding:14px 14px calc(26px + env(safe-area-inset-bottom)); }
+
+  .btn { border:2px solid var(--ink); background:var(--paper); border-radius:14px; padding:10px 16px; font-weight:800; box-shadow:0 3px 0 var(--ink); transition:transform .08s, box-shadow .08s; text-decoration:none; color:var(--ink); display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:48px; }
+  .btn:active { transform:translateY(3px); box-shadow:0 0 0 var(--ink); }
+  .btn.main { background:var(--accent); color:#fff; }
+  .btn.wolf { background:var(--wolf); color:#fff; }
+  .btn.ok { background:var(--ok); color:#fff; }
+  .btn.sub { background:#fff3c9; }
+  .btn.small { padding:6px 12px; min-height:38px; border-radius:11px; font-size:14px; box-shadow:0 2px 0 var(--ink); }
+  .btn.wide { width:100%; font-size:19px; min-height:58px; }
+  .btn[disabled] { opacity:.45; cursor:default; box-shadow:0 3px 0 var(--ink); transform:none; }
+  .row2 { display:flex; gap:10px; } .row2 > * { flex:1; }
+  .dot { display:inline-block; width:14px; height:14px; border-radius:50%; border:2px solid var(--ink); flex:none; vertical-align:-2px; }
+  .pname { display:inline-flex; align-items:center; gap:6px; font-weight:900; }
+  .card { background:var(--paper); border:2.5px solid var(--ink); border-radius:18px; padding:14px; margin:12px 0; }
+  .lead { color:var(--sub); font-size:14px; }
+  .big { font-size:30px; font-weight:900; line-height:1.25; }
+  .center { text-align:center; }
+  .err { color:var(--accent); font-size:14px; min-height:1.5em; margin:6px 0 0; }
+  h2 { font-size:17px; margin:16px 0 6px; display:flex; align-items:center; gap:8px; }
+  h2::after { content:""; flex:1; height:2px; background:var(--line); }
+
+  /* ---- はじめの画面 ---- */
+  .hero { text-align:center; padding:4px 0 0; }
+  .hero svg { width:min(300px, 80%); height:auto; display:block; margin:0 auto; }
+  .hero h1 { font-size:clamp(30px, 9vw, 44px); line-height:1.15; margin:6px 0 4px; letter-spacing:.04em; }
+  .hero h1 small { display:block; font-size:.4em; color:var(--wolf); letter-spacing:.18em; }
+  .hero p { margin:4px 0; font-size:15px; }
+  .seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .seg button { flex:1 1 auto; border:2px solid var(--ink); background:#fff; border-radius:12px; padding:8px 10px; font-weight:800; min-height:44px; }
+  .seg button.on { background:var(--ink); color:#fff; }
+  .names { display:grid; gap:8px; }
+  .names label { display:flex; align-items:center; gap:8px; }
+  .names input { flex:1; min-width:0; border:2px solid var(--ink); border-radius:12px; padding:8px 12px; background:#fff; font-size:17px; font-weight:800; }
+  .opt { display:grid; grid-template-columns:auto 1fr; gap:8px 12px; align-items:center; font-size:14px; }
+  .opt .seg button { padding:6px 8px; min-height:38px; font-size:14px; }
+  details.how { margin-top:12px; }
+  details.how summary { cursor:pointer; font-weight:800; }
+  details.how li { margin:4px 0; font-size:14.5px; }
+  .foot { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:20px; }
+  .note { color:var(--sub); font-size:12px; text-align:center; margin-top:10px; }
+
+  /* ---- わたす・見る ---- */
+  .pass { text-align:center; padding:30px 10px; }
+  .pass .who { font-size:40px; font-weight:900; margin:10px 0 18px; }
+  .pass .who .dot { width:26px; height:26px; vertical-align:-3px; }
+  .wordcard { background:#fff; border:3px solid var(--ink); border-radius:22px; padding:22px 12px 18px; text-align:center; box-shadow:0 5px 0 var(--ink); margin:16px 0; }
+  .wordcard .cap { color:var(--sub); font-size:14px; }
+  .wordcard .w { font-size:48px; font-weight:900; line-height:1.2; margin:6px 0; white-space:nowrap; }
+  .wordcard .hint { font-size:13.5px; color:var(--sub); }
+  .peekbtn { margin-top:6px; }
+  .shade { position:fixed; inset:0; background:rgba(58,42,28,.6); display:flex; align-items:center; justify-content:center; padding:16px; z-index:30; }
+  .shade .sheet { background:var(--bg); border:3px solid var(--ink); border-radius:20px; padding:16px; width:min(460px, 100%); max-height:92dvh; overflow:auto; text-align:center; }
+
+  /* ---- ヒント ---- */
+  .bar { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:14px; color:var(--sub); }
+  .bar b { color:var(--ink); }
+  .turnname { font-size:30px; font-weight:900; display:flex; align-items:center; justify-content:center; gap:10px; margin:6px 0 2px; }
+  .turnname .dot { width:22px; height:22px; }
+  .hintin { display:flex; gap:8px; margin-top:10px; }
+  .hintin input { flex:1; min-width:0; border:2.5px solid var(--ink); border-radius:14px; padding:10px 12px; background:#fff; font-size:19px; font-weight:800; }
+  .count { font-size:12px; color:var(--sub); text-align:right; }
+  table.hints { width:100%; border-collapse:separate; border-spacing:0 6px; }
+  table.hints td { vertical-align:top; }
+  table.hints td.nm { white-space:nowrap; padding-right:6px; width:1%; font-size:14px; }
+  table.hints td.hs { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { background:#fff; border:2px solid var(--ink); border-radius:12px; padding:2px 10px; font-size:15.5px; font-weight:800; line-height:1.4; }
+  .chip.pass { color:var(--sub); border-style:dashed; }
+  .chip.now { border-color:var(--accent); border-style:dashed; color:var(--accent); }
+  .chip small { color:var(--sub); font-size:11px; margin-right:3px; }
+  tr.me td.nm { text-decoration:underline 3px var(--accent); }
+
+  /* ---- 話し合い・投票・結果 ---- */
+  .timer { font-size:64px; font-weight:900; text-align:center; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .timer.low { color:var(--accent); }
+  .choices { display:grid; gap:10px; margin-top:12px; }
+  .choices .btn { font-size:21px; min-height:62px; justify-content:flex-start; padding-left:18px; }
+  .choices .btn.pick { background:var(--wolf); color:#fff; }
+  .votes { display:grid; gap:8px; margin:10px 0; }
+  .vrow { display:grid; grid-template-columns:7.5em 1fr 2.4em; align-items:center; gap:8px; font-size:16px; }
+  .vbar { height:22px; background:#efe3c4; border:2px solid var(--ink); border-radius:11px; overflow:hidden; }
+  .vbar i { display:block; height:100%; background:var(--wolf); width:0; transition:width .8s cubic-bezier(.2,.7,.2,1); }
+  .vrow b { text-align:right; font-size:20px; }
+  .vfrom { font-size:12.5px; color:var(--sub); grid-column:1 / -1; margin:-4px 0 2px; }
+  .banner { text-align:center; border:3px solid var(--ink); border-radius:20px; padding:16px 10px; margin:12px 0; background:var(--paper); }
+  .banner.wolfwin { background:var(--wolf); color:#fff; }
+  .banner.majwin { background:var(--ok); color:#fff; }
+  .banner .t1 { font-size:15px; opacity:.9; }
+  .banner .t2 { font-size:34px; font-weight:900; line-height:1.2; }
+  .words2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0; }
+  .words2 > div { background:#fff; border:2.5px solid var(--ink); border-radius:16px; padding:10px; text-align:center; }
+  .words2 .cap { font-size:13px; color:var(--sub); }
+  .words2 .w { font-size:28px; font-weight:900; white-space:nowrap; }
+  .words2 .wolfw { border-color:var(--wolf); box-shadow:0 0 0 3px var(--wolf) inset; }
+  .plist { display:grid; gap:6px; }
+  .plist > div { display:flex; align-items:center; gap:8px; background:#fff; border:2px solid var(--line); border-radius:12px; padding:6px 10px; font-size:15px; flex-wrap:wrap; }
+  .tag { border:1.5px solid var(--ink); border-radius:8px; padding:0 7px; font-size:12px; background:#fff3c9; }
+  .tag.wolf { background:var(--wolf); color:#fff; }
+  .tag.win { background:var(--ok); color:#fff; }
+  .actions { display:grid; gap:10px; margin-top:14px; }
+
+  @media (max-width:380px) { .screen { padding:10px 10px 20px; } .pass .who { font-size:32px; } .turnname { font-size:25px; } }
+
+  /* ==== 見る用（?watch=1）: 配信の枠に入れる表示。操作は無い。1420×1000 の台を、枠に合わせて縮める ====
+     配信では、右にドットちゃんたち、下に字幕が重なる。大事な物は、右 --sr・下 --sb の空きの内側（左上）に置く。
+     空きは、アドレスの &safeR=10&safeB=14（枠の幅・高さに対する %。ふだんは 番付と同じ 右 10%・下 14%）で変えられる（web/watch.js） */
+  html.watch, html.watch body { height:100%; overflow:hidden; }
+  html.watch #app { display:none; }
+  #watch { position:fixed; inset:0; overflow:hidden; }
+  #stage { position:absolute; left:50%; top:50%; width:1420px; height:1000px; margin:-500px 0 0 -710px; transform-origin:50% 50%; --sr:142px; --sb:140px; }
+  #stage .inner { position:absolute; left:24px; top:12px; right:calc(var(--sr) + 6px); bottom:calc(var(--sb) + 6px); display:flex; flex-direction:column; gap:12px; }
+  .whead { display:flex; align-items:center; gap:16px; height:56px; flex:none; }
+  .whead .game { font-size:22px; color:var(--wolf); letter-spacing:.12em; font-weight:900; }
+  .whead .phase { font-size:36px; font-weight:900; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .whead .round { font-size:22px; background:var(--ink); color:#fff; border-radius:14px; padding:3px 16px; }
+  .whead .prac { font-size:18px; background:var(--ok); color:#fff; border-radius:12px; padding:2px 12px; border:2px solid var(--ink); }
+  .wtopics { display:flex; gap:12px; flex:none; height:74px; }
+  .wtopics > div { flex:1; display:flex; align-items:center; gap:14px; background:#fff; border:3px solid var(--ink); border-radius:18px; padding:0 18px; }
+  .wtopics .cap { font-size:18px; color:var(--sub); white-space:nowrap; }
+  .wtopics .w { font-size:38px; font-weight:900; white-space:nowrap; }
+  .wtopics .wolfw { border-color:var(--wolf); background:#f1ebfb; }
+  .wtopics .wolfw .cap { color:var(--wolf); }
+  .wtopics .note2 { font-size:15px; color:var(--sub); margin-left:auto; text-align:right; line-height:1.3; }
+  .wseats { flex:1; display:grid; gap:12px; min-height:0; }
+  .wseat { position:relative; background:var(--paper); border:4px solid var(--ink); border-radius:22px; display:flex; flex-direction:column; min-height:0; overflow:hidden; transition:box-shadow .3s, transform .3s; }
+  .wseat.on { box-shadow:0 0 0 6px var(--pc); transform:translateY(-4px); }
+  .wseat .nmbar { background:var(--pc); color:#fff; display:flex; align-items:center; gap:10px; padding:6px 14px; border-bottom:4px solid var(--ink); }
+  .wseat .nmbar .nm { font-size:30px; font-weight:900; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 2px 0 rgba(0,0,0,.25); }
+  .wseat .nmbar .st { font-size:17px; background:rgba(255,255,255,.9); color:var(--ink); border-radius:10px; padding:1px 10px; white-space:nowrap; }
+  .wseat .tbar { height:6px; background:rgba(0,0,0,.12); } .wseat .tbar i { display:block; height:100%; background:var(--accent); width:0; }
+  .wseat .myw { display:flex; align-items:center; gap:8px; padding:6px 14px 0; font-size:17px; color:var(--sub); }
+  .wseat .myw b { font-size:24px; color:var(--ink); }
+  .wseat .myw .tag { font-size:15px; }
+  .wseat .hl { flex:1; display:flex; flex-direction:column; gap:7px; padding:8px 12px; min-height:0; overflow:hidden; }
+  .wseat .h { background:#fff; border:3px solid var(--ink); border-radius:16px; padding:4px 12px; font-size:33px; font-weight:900; line-height:1.3; word-break:keep-all; overflow-wrap:anywhere; }
+  .wseat .h small { font-size:15px; color:var(--sub); margin-right:6px; font-weight:800; }
+  .wseat .h.pass { color:var(--sub); border-style:dashed; }
+  .wseat .h.talk { background:#fff8df; font-size:24px; border-radius:16px 16px 16px 4px; }
+  .wseat .h.new { animation:pop .6s cubic-bezier(.2,.7,.2,1); }
+  @keyframes pop { from { transform:scale(1.25); opacity:0; } to { transform:none; opacity:1; } }
+  .wseat .foot2 { display:flex; align-items:center; gap:8px; padding:6px 12px 10px; min-height:50px; font-size:19px; flex-wrap:wrap; }
+  .wseat .voteok { background:var(--ink); color:#fff; border-radius:10px; padding:1px 10px; font-size:17px; }
+  .wseat .vcount { font-size:30px; font-weight:900; color:var(--wolf); }
+  .wseat .vto { font-size:17px; color:var(--sub); }
+  .wseat .wins { margin-left:auto; font-size:16px; color:var(--sub); }
+  .wseat.caught { border-color:var(--wolf); }
+  .wseat .stamp { position:absolute; right:12px; bottom:58px; transform:rotate(-6deg); border:4px solid var(--wolf); color:var(--wolf); background:rgba(255,255,255,.92); border-radius:12px; font-size:26px; font-weight:900; padding:2px 12px; }
+  .wseat .stamp.ok { border-color:var(--ok); color:var(--ok); }
+  .wband { flex:none; min-height:64px; background:var(--ink); color:#fff; border-radius:18px; display:flex; align-items:center; justify-content:center; gap:14px; font-size:30px; font-weight:900; padding:6px 18px; text-align:center; }
+  .wband.wolfwin { background:var(--wolf); } .wband.majwin { background:var(--ok); }
+  .wband.speak { background:#fff; color:var(--ink); border:4px solid var(--pc, var(--ink)); box-shadow:0 5px 0 var(--ink); justify-content:flex-start; font-size:36px; min-height:78px; animation:rise .3s ease-out; }
+  @keyframes rise { from { transform:translateY(12px); opacity:.3; } to { transform:none; opacity:1; } }
+  .wband.speak .dot { width:28px; height:28px; } .wband.speak .who2 { font-size:22px; color:var(--sub); white-space:nowrap; }
+  .wband.speak .txt { flex:1; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .wband.redo { border-color:var(--accent); color:var(--accent); }
+  .wwait { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; font-size:34px; font-weight:900; color:var(--sub); background:var(--bg); z-index:9; text-align:center; }
+  .wwait .seatsw { display:flex; gap:12px; } .wwait .seatsw span { border:3px solid var(--ink); border-radius:14px; padding:4px 14px; font-size:26px; background:#fff; color:var(--ink); }
+  .wwait .seatsw span.empty { border-style:dashed; color:var(--sub); background:transparent; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- はじめの画面 -->
+  <section class="screen" id="home">
+    <div class="hero">
+      <svg viewBox="0 0 300 120" aria-hidden="true">
+        <g stroke="#3a2a1c" stroke-width="4">
+          <circle cx="48" cy="70" r="30" fill="#f08a24"/><circle cx="114" cy="66" r="30" fill="#3b7dd8"/><circle cx="186" cy="70" r="30" fill="#e0609a"/><circle cx="252" cy="66" r="30" fill="#6a4bb5"/>
+        </g>
+        <g fill="#3a2a1c"><circle cx="40" cy="66" r="4"/><circle cx="58" cy="66" r="4"/><circle cx="106" cy="62" r="4"/><circle cx="124" cy="62" r="4"/><circle cx="178" cy="66" r="4"/><circle cx="196" cy="66" r="4"/></g>
+        <g fill="#fff"><circle cx="243" cy="62" r="5"/><circle cx="262" cy="62" r="5"/></g>
+        <g fill="#3a2a1c"><circle cx="245" cy="63" r="2.4"/><circle cx="264" cy="63" r="2.4"/></g>
+        <path d="M40 80 q8 7 18 0 M106 76 q8 7 18 0 M178 80 q8 7 18 0" stroke="#3a2a1c" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M244 78 q8 -5 18 0" stroke="#3a2a1c" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <text x="252" y="26" font-size="28" text-anchor="middle" fill="#6a4bb5" font-weight="900">?</text>
+        <text x="48" y="28" font-size="17" text-anchor="middle" fill="#3a2a1c">うどん</text><text x="114" y="24" font-size="17" text-anchor="middle" fill="#3a2a1c">うどん</text><text x="186" y="28" font-size="17" text-anchor="middle" fill="#3a2a1c">うどん</text>
+      </svg>
+      <h1><small>ドットピアの ことばあそび</small>まぎれっ子さがし</h1>
+      <p>みんなに同じお題。でも 1 人だけ、<b style="color:var(--wolf)">ちょっとちがうお題</b>の「まぎれっ子」がいる。<br>だれがまぎれっ子かは、本人も知らない。</p>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0">あそぶ人数</h2>
+      <div class="seg" id="countSeg"></div>
+      <p class="lead" id="countLead"></p>
+      <h2>なまえ</h2>
+      <div class="names" id="names"></div>
+      <h2>ルール</h2>
+      <div class="opt">
+        <span>ヒント</span><div class="seg" id="lapSeg"></div>
+        <span id="talkLab">話し合い</span><div class="seg" id="talkSeg"></div>
+        <span>ヒントは</span><div class="seg" id="modeSeg"></div>
+        <span>お題</span><div class="seg" id="genreSeg"></div>
+      </div>
+      <div class="actions"><button class="btn main wide" id="start">はじめる</button></div>
+    </div>
+
+    <details class="how">
+      <summary>あそびかた</summary>
+      <ol id="howList">
+        <li>1 台のスマホ（パソコン）を、順番に回して使います。</li>
+        <li>自分の番が来たら、ほかの人に見えないように、自分のお題を見ます。みんなのお題は同じ。ただ 1 人だけ、近いけれどちがうお題です（例: うどん と そば）。</li>
+        <li>1 人ずつ、お題のヒントを 1 言ずつ出します。お題のことばそのものは言えません。</li>
+        <li>話し合いのあと、まぎれっ子だと思う人に、こっそり投票します。</li>
+        <li>まぎれっ子がえらばれたら、なかまの勝ち。でも、まぎれっ子が なかまのお題を当てたら、逆転勝ち！ ちがう人がえらばれたら、まぎれっ子の勝ち。</li>
+        <li><b>2 人のとき</b>は「おそろい？」: 2 人のお題は、同じかもしれないし、ちがうかもしれない。ヒントのあと、おそろいか・ちがうかを当てます。ちがうなら、相手のお題も当てるともう 1 点。</li>
+      </ol>
+    </details>
+    <div class="foot">
+      <a class="btn small" href="https://civildot.dev/">ドットピアにもどる</a>
+    </div>
+    <p class="note" id="playsNote"></p>
+  </section>
+
+  <!-- 回の中の画面（わたす・見る・ヒント・話し合い・投票・結果）。中身は game.js が作る -->
+  <section class="screen" id="play" hidden></section>
+</div>
+
+<div id="watch" hidden><div id="stage"></div></div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>
