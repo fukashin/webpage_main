@@ -27,8 +27,15 @@ export function stoneEl(k, cls = "") {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export const FLIP_STEP = 110; // ひっくり返す石を、置いた石から 1 升はなれるごとに、これだけおくらせる（サーバーの flipMs と合わせる）
-export const FLIP_MS = 360;
+// 1 手の動き: 置いた石が落ちて（DROP_WAIT）、近い石から順に返る。遠い石ほどおくらせるが、おくれは全部で SPREAD_MAX まで。
+// どんなに多く返しても、全部で ANIM_MAX（0.6 秒）に収める（1 回に 80 手ほど打つので、長いと間がのびる）。サーバーの flipMs と合わせる。
+export const FLIP_STEP = 90; // 1 升はなれるごとの、おくれ（遠くまで返すときは、もっと短くする）
+export const FLIP_MS = 300; // 1 個が返る動き
+export const DROP_WAIT = 100;
+export const SPREAD_MAX = 160;
+export const ANIM_MAX = DROP_WAIT + SPREAD_MAX + FLIP_MS + 40; // 600
+/** 返した数の札（「+6 まい！」）。 */
+export const gainText = (n) => `+${n} まい！`;
 
 /**
  * 盤を作る。host の中に、n×n の升目と、ふちの文字（A〜・1〜）を置く。
@@ -109,18 +116,19 @@ export function createBoard(host, n, { coords = true, onPick = null, onHover = n
       for (const c of cells) c.classList.remove("last");
       if (idx >= 0) cells[idx].classList.add("last");
     },
-    /** 1 手を動きつきで見せる。置いた石が落ちて、近い石から順に返る。終わるまで待てる。 */
-    async play(idx, k, flips) {
+    /** 1 手を動きつきで見せる。置いた石が落ちて、近い石から順に返り、置いた所に「+N まい！」（gain が false なら出さない）。終わるまで待てる（ANIM_MAX まで）。 */
+    async play(idx, k, flips, gain = true) {
       api.mark(-1);
+      api.select(-1);
       paint(idx, k);
       const st = cells[idx].firstChild;
       st.classList.add("drop");
       cells[idx].classList.add("last");
       const r0 = Math.floor(idx / n), c0 = idx % n;
-      let maxD = 0;
+      const dist = (f) => Math.max(Math.abs(Math.floor(f / n) - r0), Math.abs((f % n) - c0));
+      const maxD = flips.reduce((a, f) => Math.max(a, dist(f)), 1);
+      const step = maxD > 1 ? Math.min(FLIP_STEP, SPREAD_MAX / (maxD - 1)) : 0;
       for (const f of flips) {
-        const d = Math.max(Math.abs(Math.floor(f / n) - r0), Math.abs((f % n) - c0));
-        maxD = Math.max(maxD, d);
         const s = cells[f].firstChild;
         if (!s) {
           paint(f, k);
@@ -135,9 +143,23 @@ export function createBoard(host, n, { coords = true, onPick = null, onHover = n
           }, FLIP_MS / 2);
           setTimeout(() => s.classList.remove("flip"), FLIP_MS);
           setTimeout(() => s.classList.remove("glow"), FLIP_MS + 700);
-        }, 140 + (d - 1) * FLIP_STEP);
+        }, DROP_WAIT + (dist(f) - 1) * step);
       }
-      await sleep(140 + Math.max(0, maxD - 1) * FLIP_STEP + FLIP_MS + 40);
+      if (flips.length && gain) {
+        const b = el("div", "gain", gainText(flips.length));
+        b.style.left = `${((Math.min(Math.max(c0 + 0.5, 1.1), n - 1.1)) / n) * 100}%`; // はしの列でも、盤からはみ出さない
+        b.style.top = `${(r0 / n) * 100}%`;
+        b.style.setProperty("--gc", COLORS[k - 1].dark);
+        fx.append(b);
+        setTimeout(() => b.remove(), 1400);
+      }
+      await sleep(DROP_WAIT + (maxD - 1) * step + FLIP_MS + 40);
+    },
+    /** 「おくまえに みる」で えらんだ所: そこに わくを出し、返る石を光らせる（-1 で消す）。 */
+    select(idx, flips = []) {
+      for (const c of cells) c.classList.remove("sel");
+      if (idx >= 0) cells[idx].classList.add("sel");
+      api.preview(idx >= 0 ? flips : []);
     },
     /** 盤の上に大きい文字を出す（ごっそり！・全部ひっくり返された！・パス など）。 */
     shout(text, cls = "", ms = 1600) {

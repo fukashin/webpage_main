@@ -91,7 +91,7 @@ export function startGame(data, qs) {
     $("#talkLab").hidden = $("#talkSeg").hidden = S.n === 2;
     seg($("#talkSeg"), TALKS, () => S.talk, (v) => (S.talk = v));
     seg($("#modeSeg"), [["type", "打つ"], ["voice", "声で言う"]], () => S.mode, (v) => (S.mode = v));
-    seg($("#genreSeg"), [["all", "ぜんぶ"], ...genres.map((g) => [g.id, g.name])], () => S.genre, (v) => (S.genre = v));
+    seg($("#genreSeg"), [["first", "はじめて"], ["all", "ぜんぶ"], ...genres.map((g) => [g.id, g.name])], () => S.genre, (v) => (S.genre = v));
     $("#playsNote").textContent = S.plays ? `このブラウザで遊んだ回数: ${S.plays} 回` : "";
   }
   $("#start").onclick = () => startRound();
@@ -99,7 +99,7 @@ export function startGame(data, qs) {
   // ================= 回 =================
 
   function pickPair() {
-    const pool0 = data.pairs.filter((p) => S.genre === "all" || p.genre === S.genre);
+    const pool0 = data.pairs.filter((p) => S.genre === "all" || (S.genre === "first" ? p.first : p.genre === S.genre));
     const pool = pool0.filter((p) => !S.seen.includes(p.id));
     const list = pool.length ? pool : pool0;
     const p = list[Math.floor(Math.random() * list.length)];

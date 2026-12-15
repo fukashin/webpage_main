@@ -96,6 +96,22 @@ async function home() {
       fanEl.appendChild(el);
     });
   }
+  // 出し方の図: 「そら 7 → ひまわり 7」（おなじ数字）・「そら 7 → そら 3」（おなじ色）
+  const demo = $("#ruleDemo");
+  if (!demo.children.length) {
+    const deck = makeDeck();
+    const num = (color, n) => deck.find((c) => c.kind === "num" && c.color === color && c.n === n);
+    for (const [a, b, label] of [[num("sky", 7), num("sun", 7), "<b>おなじ数字</b> なら 出せる"], [num("sky", 7), num("sky", 3), "<b>おなじ色</b> なら 出せる"]]) {
+      const box = document.createElement("div");
+      box.className = "rd";
+      box.setAttribute("aria-label", `場が ${COLOR_INFO[a.color].name} ${a.n} のとき、${COLOR_INFO[b.color].name} ${b.n} を出せる`);
+      const row = document.createElement("div");
+      row.className = "row";
+      row.append(cardEl(a, { size: "m" }), Object.assign(document.createElement("span"), { className: "arw", textContent: "→" }), cardEl(b, { size: "m" }));
+      box.append(row, Object.assign(document.createElement("span"), { className: "ok", innerHTML: label }));
+      demo.appendChild(box);
+    }
+  }
   const recEl = $("#rec");
   recEl.textContent = rec.games ? `これまで: ${rec.games} 回あそんで ${rec.wins || 0} 回 勝ち` : "";
   let opp = Number(rec.opp) || 3;

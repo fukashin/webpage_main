@@ -2,6 +2,16 @@
 import { COLOR_INFO, KIND_INFO, cardName } from "./rules/cards.js";
 
 const GLYPH = { skip: "⊘", rev: "⇄", draw2: "+2", dot: "●", line: "╱", wild: "" };
+/** 小さな札の形（せん の「札 → 1 まい」の絵）。 */
+export const MINI_CARD = `<i class="mc" aria-hidden="true"></i>`;
+/** 札の下に書く効き目（てん・せん は、名前の代わりに効き目を絵で）。 */
+const EFFECT = { dot: `<i class="kar" aria-hidden="true">↻</i>もう1かい`, line: `${MINI_CARD}<i class="kar" aria-hidden="true">→</i>1まい` };
+/** 出した瞬間に、まん中の帯に出す効き目（HTML）。to は せん で受け取る人の名前。 */
+export function effectHtml(type, { to } = {}) {
+  if (type === "again") return `<span class="eico spin">↻</span> てん！ もう 1 かい`;
+  if (type === "give") return `<span class="eico">${MINI_CARD}→</span> せん！ ${to ? `${String(to).replace(/[&<>"']/g, "")}に ` : ""}1 まい`;
+  return null;
+}
 
 /** 札の中央に出す字。 */
 export const glyphOf = (card) => (card.kind === "num" ? String(card.n) : GLYPH[card.kind]);
@@ -28,12 +38,35 @@ export function cardEl(card, opt = {}) {
     const chosen = opt.color ? `<b class="chosen c-${opt.color}">${COLOR_INFO[opt.color].mark}</b>` : "";
     el.innerHTML = `<div class="face"><span class="q q1"></span><span class="q q2"></span><span class="q q3"></span><span class="q q4"></span><span class="wname">いろ<br>かえ</span>${chosen}</div>`;
   } else {
-    const label = card.kind === "num" ? "" : `<span class="klabel">${KIND_INFO[card.kind].name}</span>`;
+    const label = card.kind === "num" ? "" : `<span class="klabel">${EFFECT[card.kind] || KIND_INFO[card.kind].name}</span>`;
     el.innerHTML = `<div class="face"><span class="corner tl">${g}</span><span class="mid"><b>${g}</b>${label}</span><span class="corner br">${mark}</span></div>`;
   }
   el.setAttribute("aria-label", cardName(card) + (opt.color ? `（${COLOR_INFO[opt.color].name}）` : ""));
   el.title = cardName(card) + (card.kind !== "num" ? `: ${KIND_INFO[card.kind].about}` : "");
   return el;
+}
+
+/**
+ * れんぞく（同じ子が、間にだれもはさまずに 2 枚以上つづけて出した: てん → てん → せん など）を数える。
+ * 出来事を順に feed(f) に入れると、つづいている間は { seat, cards: [出した札…] } を返す（1 枚目だけのときは null）。
+ * 同じ子が ひいて そのまま出したのも、つづきに数える。ほかの子が出す・ひくと切れる。回のはじめに reset()。
+ */
+export function makeChain() {
+  let seat = null, cards = [];
+  return {
+    reset() {
+      seat = null;
+      cards = [];
+    },
+    feed(f) {
+      if (f.type === "start" || f.type === "win" || f.type === "timeup") return (seat = null), (cards = []), null;
+      if (f.type === "draw" && f.seat !== seat) return (seat = null), (cards = []), null;
+      if (f.type !== "play") return null;
+      if (f.seat === seat) cards.push(f.card);
+      else (seat = f.seat), (cards = [f.card]);
+      return cards.length >= 2 ? { seat, cards: cards.slice() } : null;
+    },
+  };
 }
 
 /** 札の CSS（ページの <style> に入れる）。--cw で大きさを決める。 */
@@ -48,7 +81,16 @@ export const CARD_CSS = `
 .card .mid b{font:900 calc(var(--cw)*.5)/1 system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif;color:var(--cc);-webkit-text-stroke:calc(var(--cw)*.025) var(--ci);letter-spacing:-.04em}
 .card.k-draw2 .mid b,.card.k-skip .mid b,.card.k-rev .mid b{font-size:calc(var(--cw)*.4)}
 .card.k-line .mid b{font-size:calc(var(--cw)*.46);-webkit-text-stroke:calc(var(--cw)*.05) var(--ci)}
-.card .klabel{font:800 calc(var(--cw)*.13)/1 system-ui,sans-serif;color:var(--ci);margin-top:calc(var(--cw)*.05);white-space:nowrap}
+.card .klabel{font:800 calc(var(--cw)*.13)/1 system-ui,sans-serif;color:var(--ci);margin-top:calc(var(--cw)*.05);white-space:nowrap;display:flex;align-items:center;gap:calc(var(--cw)*.02)}
+.card.k-dot .klabel{font-size:calc(var(--cw)*.115);letter-spacing:-.04em}
+.card .kar{font-style:normal;font-weight:900;font-size:1.35em;line-height:.8;color:var(--cc);-webkit-text-stroke:calc(var(--cw)*.008) var(--ci)}
+.mc{display:inline-block;width:.62em;height:.9em;border-radius:.12em;background:currentColor;box-shadow:inset 0 0 0 .1em #fff;vertical-align:-.1em}
+.eico{display:inline-flex;align-items:center;gap:.08em;color:var(--accent,#ff7a59)}
+.eico .mc{width:.62em;height:.9em}
+.eico.spin{animation:eSpin 1s ease-out}
+.peel{animation:peel .9s cubic-bezier(.5,0,.9,.6) forwards!important;pointer-events:none}
+@keyframes peel{0%{transform:translateX(-50%) rotate(-2deg);opacity:1}25%{transform:translateX(-46%) translateY(-6px) rotate(8deg)}100%{transform:translateX(-30%) translateY(90px) rotate(38deg);opacity:0}}
+@keyframes eSpin{from{transform:rotate(-300deg)}to{transform:none}}
 .card .corner{position:absolute;font:900 calc(var(--cw)*.2)/1 system-ui,sans-serif;color:#fff;text-shadow:0 1px 0 var(--ci),0 0 2px var(--ci)}
 .card .tl{left:7%;top:4%}.card .br{right:7%;bottom:4%}
 .card.size-s .mid{inset:14% 8%;outline:none}.card.size-s .klabel,.card.size-s .corner{display:none}

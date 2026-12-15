@@ -319,9 +319,39 @@ export function drawCards(state, seat, count) {
 
 // ---- コンピュータの相手 ----
 /** コンピュータの相手の手（一覧の 1 番）と、ラスイチを言うか。forget は言いわすれる割合（0〜1）。 */
-export function cpuMove(state, seat, forget = 0) {
-  const o = options(state, seat)[0];
-  if (!o) return null;
+/**
+ * コンピュータの打ち筋（1 人用の相手の性格）。手の一覧は同じで、選び方だけがちがう。
+ *   plain  … 一覧の 1 番（ふつう。おとなりさん・サーバーのコンピュータの席）
+ *   attack … 攻め。とばす・+2・ぎゃく・てん・せん を、出せたらすぐ出す（ドットちゃん）
+ *   keep   … 取っておく。特別な札・いろかえ は、つぎの人か自分があがりそうになるまで出さない（スミネ）
+ */
+export const CPU_STYLES = ["plain", "attack", "keep"];
+const ACTION = new Set(["skip", "draw2", "rev", "dot", "line"]);
+function styleBonus(state, seat, o, style) {
+  if (o.draw || o.left === 0) return 0;
+  const c = findCard(state, seat, o.play);
+  if (style === "attack") return ACTION.has(c.kind) ? 8 + (c.kind === "draw2" || c.kind === "skip" ? 2 : 0) : 0;
+  if (style === "keep") {
+    const close = state.players[nextSeat(state, seat)].hand.length <= 2 || state.players[seat].hand.length <= 3;
+    if (close) return ACTION.has(c.kind) || c.kind === "wild" ? 4 : 0;
+    return ACTION.has(c.kind) ? -9 : c.kind === "wild" ? -6 : 0;
+  }
+  return 0;
+}
+
+/** コンピュータの手。forget はラスイチを言いわすれる割合、style は打ち筋（CPU_STYLES）。 */
+export function cpuMove(state, seat, forget = 0, style = "plain") {
+  const list = options(state, seat);
+  if (!list.length) return null;
+  let o = list[0];
+  if (style !== "plain") {
+    let best = -Infinity;
+    for (const x of list) {
+      // 出せる札があるのに、ひくことはしない（取っておく子も、なにかは出す）
+      const s = x.draw ? 0 : Math.max(0.5, score(state, seat, x) + styleBonus(state, seat, x, style));
+      if (s > best) (best = s), (o = x);
+    }
+  }
   return { no: o.no, call: o.left === 1 ? rand(state) >= forget : false };
 }
 

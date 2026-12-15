@@ -3,7 +3,7 @@
 //   nurikae-sound   … 音を出すか
 
 const KEY = "nurikae-save-v1";
-export const blankSave = () => ({ v: 1, played: 0, wins: 0, by: {}, set: { players: 4, seat: 1, level: "easy" } });
+export const blankSave = () => ({ v: 1, played: 0, wins: 0, by: {}, set: { players: 4, seat: 1, level: "easy", peek: false } });
 
 export function readSave(raw) {
   try {

@@ -1,6 +1,9 @@
 // 見る用の画面（?watch=1）: AI が 2〜4 人で遊ぶ回を、配信の枠に映す。操作は無い。
 // 手元のサーバー（server/server.mjs）の /ws につなぎ、届いた様子をそのまま描く。
-// 見ている人には、両方のお題と、だれが まぎれっ子かを、はじめから見せる（AI には送っていない）。
+// 推理モード（ふだん）: 見ている人にも、票を開くまでは「なかまのお題」だけを見せる。まぎれっ子の名前・札・お題は伏せて、
+//   上の欄は「ひとりだけ ちがうよ。だれかな？」。見ている人も、ヒントを比べて いっしょに さがす。
+//   票を開く（open）ときは、1 票ずつ開いて、いちばん多い子を囲み、ひと呼吸おいてから正体を見せる。
+//   &spoil=1 … はじめから両方のお題と まぎれっ子を見せる（前の形）。2 人の「おそろい？」は、どちらでも両方のお題を見せる。
 //
 // 空き: 配信では、右に AI の子たち、下に字幕とコメントが重なる。
 //   &safeR=10&safeB=14 … 枠の幅・高さに対する %（ふだんは 番付と同じ 右 10%・下 14%）。0 にすると枠いっぱい。
@@ -27,6 +30,7 @@ export function startWatch(qs) {
     return qs.has(k) && Number.isFinite(v) ? Math.max(0, Math.min(40, v)) : d;
   };
   const safeR = pct("safeR", 10), safeB = pct("safeB", 14);
+  const spoil = qs.get("spoil") === "1";
 
   // 台（1420×1000）を、枠に合わせて縮める。空きは、枠の大きさから台の上の長さに直す
   function fit() {
@@ -55,6 +59,32 @@ export function startWatch(qs) {
   stage.append(inner, wait);
 
   let cols = [], key = null, last = null, timerFrom = 0, timerMs = 0, timerAt = 0;
+  let topicsKey = null, openKey = null, openAt = 0, openTimer = 0, popKey = null;
+
+  // 票を開く段の進み: 何票目まで開いたか（votes）・いちばん多い子を囲んだか（top）・正体を見せたか（reveal）
+  const FULL = { votes: 99, top: true, reveal: true, at: -1 };
+  function openStage(m) {
+    if (m.mode !== "wolf" || !m.opened) return FULL;
+    if (m.phase !== "open") return FULL;
+    const k = `${m.n}:${m.opened.runoff ? 1 : 0}`;
+    if (k !== openKey) {
+      openKey = k;
+      openAt = performance.now();
+    }
+    const T = m.open_ms || 0;
+    if (T < 300) return FULL;
+    const start = T * 0.06, step = T * 0.09, topAt = start + step * m.need, revealAt = topAt + T * 0.17;
+    const t = performance.now() - openAt;
+    const votes = t < start ? 0 : Math.min(m.need, 1 + Math.floor((t - start) / step));
+    const st = { votes, top: t >= topAt, reveal: t >= revealAt, at: votes };
+    // 次の区切りで、もう 1 回 描く
+    const bounds = [...Array.from({ length: m.need }, (_, j) => start + step * j), topAt, revealAt].filter((b) => b > t);
+    clearTimeout(openTimer);
+    if (bounds.length) openTimer = setTimeout(() => last && render(last), bounds[0] - t + 30);
+    return st;
+  }
+  /** まぎれっ子のことを、もう見せてよいか（推理モードでは、票を開いて ひと呼吸おくまで伏せる）。 */
+  const revealed = (m, st) => spoil || m.mode !== "wolf" || ["guess", "guess-say", "result", "done"].includes(m.phase) || (m.phase === "open" && st.reveal);
 
   function build(m) {
     seatsBox.textContent = "";
@@ -92,7 +122,7 @@ export function startWatch(qs) {
   }
   const lastLap = (m) => (m.hints.length ? m.hints[m.hints.length - 1].lap : 1);
 
-  function renderTopics(m) {
+  function renderTopics(m, open) {
     topics.textContent = "";
     if (!m.deal) return;
     const w = m.deal.words;
@@ -112,8 +142,14 @@ export function startWatch(qs) {
     const major = w[wolf === 0 ? 1 : 0], minor = w[wolf];
     const a = el("div"), b = el("div", "wolfw");
     a.append(el("span", "cap", "なかまのお題"), el("span", "w", major));
-    b.append(el("span", "cap", "まぎれっ子のお題"), el("span", "w", minor), el("span", "note2", `まぎれっ子は\n${m.seats[wolf]?.name ?? ""}`));
-    b.querySelector(".note2").style.whiteSpace = "pre-line";
+    if (open) {
+      b.classList.add("shown");
+      b.append(el("span", "cap", "まぎれっ子のお題"), el("span", "w", minor), el("span", "note2", `まぎれっ子は\n${m.seats[wolf]?.name ?? ""}`));
+      b.querySelector(".note2").style.whiteSpace = "pre-line";
+    } else {
+      b.classList.add("secret");
+      b.append(el("span", "w q", "ひとりだけ ちがうよ。だれかな？"));
+    }
     topics.append(a, b);
   }
 
@@ -128,15 +164,27 @@ export function startWatch(qs) {
     prac.hidden = !m.practice;
     if (!m.deal) return;
     const k = `${m.n}:${m.pair?.id}`;
+    const os = openStage(m);
+    const open = revealed(m, os);
     if (k !== key || cols.length !== m.need) {
       key = k;
       build(m);
-      renderTopics(m);
+    }
+    if (topicsKey !== `${k}:${open}`) {
+      topicsKey = `${k}:${open}`;
+      renderTopics(m, open);
     }
     round.textContent = `第 ${m.n} 回`;
     phase.textContent = phaseLabel(m);
     const done = m.phase === "result" || m.phase === "done";
     const opened = m.opened;
+    // 開いた票だけで数える（1 票ずつ開く）
+    const shownVotes = opened && m.votes ? m.votes.map((to, j) => (j < os.votes ? to : null)) : null;
+    const counts = shownVotes ? Array.from({ length: m.need }, (_, i) => shownVotes.filter((to) => to === i).length) : null;
+    const lastTo = shownVotes && os.votes > 0 && os.votes <= m.need ? shownVotes[os.votes - 1] : null;
+    const pk = opened ? `${openKey}:${os.votes}` : null;
+    const pop = pk !== popKey && os !== FULL;
+    popKey = pk;
 
     // いま光らせる子: 話している子 → 考えている子（番が開いている）→ 最後に番だった子
     const thinkSeat = m.step && ["hint", "talk", "vote", "guess", "judge"].includes(m.phase) ? m.step.seat : null;
@@ -152,8 +200,10 @@ export function startWatch(qs) {
       c.st.hidden = !c.st.textContent;
       // 見ている人にだけ見せる: その子のお題（と、まぎれっ子の印）
       c.myw.textContent = "";
-      c.myw.append("お題 ", el("b", null, m.deal.words[i]));
-      if (m.mode === "wolf" && m.deal.wolf === i) c.myw.append(el("span", "tag wolf", "まぎれっ子"));
+      if (open) {
+        c.myw.append("お題 ", el("b", null, m.deal.words[i]));
+        if (m.mode === "wolf" && m.deal.wolf === i) c.myw.append(el("span", "tag wolf", "まぎれっ子"));
+      } else c.myw.append("お題 ", el("b", "q", "？"));
       // ヒントと話し合い
       const items = [];
       for (const h of m.hints.filter((x) => x.seat === i)) items.push({ cls: "h" + (h.sub ? " pass" : ""), lap: `${h.lap}`, text: h.hint });
@@ -179,9 +229,10 @@ export function startWatch(qs) {
       c.foot.textContent = "";
       if (m.mode === "wolf") {
         if (opened && m.votes) {
-          c.foot.append(el("span", "vcount", `${opened.counts[i]} 票`));
-          const to = m.votes[i];
-          if (to != null) c.foot.append(el("span", "vto", `→ ${m.seats[to]?.name ?? ""}`));
+          if (counts[i]) c.foot.append(el("span", "vcount" + (pop && lastTo === i ? " pop" : ""), `${counts[i]} 票`));
+          const to = shownVotes[i];
+          if (to != null) c.foot.append(el("span", "vto" + (pop && i === os.votes - 1 ? " pop" : ""), `→ ${m.seats[to]?.name ?? ""}`));
+          else if (i >= os.votes) c.foot.append(el("span", "voteok", "投票ずみ"));
         } else if (m.voted[i]) c.foot.append(el("span", "voteok", "投票ずみ"));
       } else if (m.answers[i]) {
         const a = m.answers[i];
@@ -190,12 +241,20 @@ export function startWatch(qs) {
       }
       const wn = s && m.wins ? m.wins[s.name] || 0 : 0;
       if (wn) c.foot.append(el("span", "wins", `勝ち ${wn}`));
-      // はんこ
-      c.c.querySelector(".stamp")?.remove();
-      c.c.classList.toggle("caught", !!opened && opened.caught === i);
-      if (m.mode === "wolf" && opened && opened.caught === i && (!done || m.deal.wolf !== i)) c.c.append(el("div", "stamp", "えらばれた"));
-      if (m.mode === "wolf" && done && m.deal.wolf === i) c.c.append(el("div", "stamp", "まぎれっ子"));
+      // はんこ（中身が変わったときだけ付け直す。付け直すと、押す動きがもう 1 回 出る）
+      const prevStamp = c.c.querySelector(".stamp");
+      const prevKey = prevStamp ? prevStamp.className + prevStamp.textContent : "";
+      prevStamp?.remove();
+      const picked = !!opened && os.top && opened.caught === i;
+      const isWolf = m.mode === "wolf" && m.deal.wolf === i;
+      const shownWolf = isWolf && revealed(m, os) && (!!opened || done);
+      c.c.classList.toggle("caught", picked);
+      c.c.classList.toggle("unmask", shownWolf && m.phase === "open");
+      if (m.mode === "wolf" && picked && !shownWolf) c.c.append(el("div", "stamp", "えらばれた"));
+      if (shownWolf && (picked || done || m.phase === "open")) c.c.append(el("div", "stamp", "まぎれっ子"));
       if (m.mode === "duo" && done && m.outcome && m.outcome.winner === i) c.c.append(el("div", "stamp ok", "勝ち"));
+      const nowStamp = c.c.querySelector(".stamp");
+      if (nowStamp && nowStamp.className + nowStamp.textContent === prevKey) nowStamp.classList.add("still");
       // 考えている時間
       if (!thinking) c.fill.style.width = "0";
     });
@@ -245,7 +304,18 @@ export function startWatch(qs) {
       case "talk": case "talk-say": return st ? `${nm(st.seat)}の番（${st.turn} / ${st.turns}）` : nx && nx.game === "vote" ? "つぎは 投票。まぎれっ子だと思う人に 1 票" : then;
       case "vote": case "vote-say": return st ? `${nm(st.seat)}が投票中（${st.turn} / ${st.turns}）` : nx ? then : "全員 投票した。票を開くよ";
       case "runoff": return `${(m.runoff || []).map(nm).join("・")}が同じ票。この中から もう 1 回`;
-      case "open": return m.opened?.caught == null ? "票が決まらなかった…" : `えらばれたのは ${nm(m.opened.caught)}！ ${m.opened.caught === m.deal.wolf ? "まぎれっ子だった！ お題を当てたら逆転" : "でも、まぎれっ子は……？"}`;
+      case "open": {
+        const o = m.opened, os = openStage(m), W = nm(m.deal.wolf);
+        if (!o) return "";
+        if (!os.top) {
+          if (!os.votes) return "票を 1 票ずつ 開くよ…";
+          const j = os.votes - 1, to = m.votes?.[j];
+          return to == null ? "…" : `${nm(j)} → ${nm(to)}`;
+        }
+        if (!revealed(m, os)) return o.caught == null ? "票が決まらなかった…… まぎれっ子は だれだった？" : `えらばれたのは ${nm(o.caught)}！ ほんとに まぎれっ子……？`;
+        if (o.caught == null) return `票が決まらなかった。まぎれっ子は ${W}だった！`;
+        return o.caught === m.deal.wolf ? `${W}は まぎれっ子だった！ なかまのお題を当てたら逆転` : `ちがった！ ${nm(o.caught)}は なかま。まぎれっ子は ${W}だった`;
+      }
       case "guess": case "guess-say": return `${nm(m.deal.wolf)}が、なかまのお題を当てたら逆転！`;
       case "judge": case "judge-say": return st ? `${nm(st.seat)}が答えを決めている（ひみつ）` : nx ? then : "2 人とも答えた。開くよ";
       default: return "";

@@ -55,7 +55,7 @@ export function joinTable(root, { name, onStatus } = {}) {
         ui.fx(fresh);
         const last = fresh[fresh.length - 1];
         if (last.type === "win") sound(last.seat === me ? "win" : "lose");
-        else sound({ skip: "skip", draw2: "draw2", rev: "rev", again: "again", color: "color", give: "give", forgot: "forgot", call: "call", draw: "draw" }[last.type] || "play");
+        else sound({ skip: "skip", draw2: "draw2", rev: "rev", again: "again", color: "color", give: "give", forgot: "forgot", draw: "draw" }[last.type] || "play");
       }
       if (m.saying && m.saying.seat !== me) ui.say(m.saying.seat, m.saying.text);
       if (m.phase === "over" && m.result) onStatus?.(`${m.result.winner === me ? "あなた" : m.seats[m.result.winner].name}の勝ち！（あなたは ${m.result.rank[me]} 位）つぎの回は もうすぐ`);

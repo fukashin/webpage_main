@@ -8,7 +8,7 @@
 
 import { COLORS, posName, isCorner } from "./rules/board.js";
 import { isLocalHost } from "./rules/host.js";
-import { createBoard, stoneEl, el } from "./board.js";
+import { createBoard, stoneEl, el, gainText } from "./board.js";
 import { sfx, setOn } from "./sound.js";
 
 const W = 1420, H = 1000;
@@ -197,7 +197,7 @@ export function startWatch(qs) {
         const before = countOf(shown, m.players.length);
         board.hints([]);
         board.preview([]);
-        anim = board.play(m.last.idx, m.last.color, m.last.flips);
+        anim = board.play(m.last.idx, m.last.color, m.last.flips, m.last.flips.length < BIG);
         sfx.put();
         const after = countOf(m.cells, m.players.length);
         for (let k = 1; k <= m.players.length; k++) if (after[k] !== before[k]) pops[k] = after[k] - before[k];
@@ -255,7 +255,7 @@ export function startWatch(qs) {
     }
     if (L.flips.length >= BIG) {
       const most = Object.entries(L.from).sort((a, b) => b[1] - a[1])[0];
-      board.shout(`ごっそり ${L.flips.length} 個！` + (most && most[1] >= 4 ? `\n${nameOf(m, Number(most[0]))}から ${most[1]} 個` : ""), "big", 2000);
+      board.shout(`ごっそり！\n${gainText(L.flips.length)}` + (most && most[1] >= 4 ? `\n${nameOf(m, Number(most[0]))}から ${most[1]} まい` : ""), "big", 2000);
       sfx.big();
       return;
     }

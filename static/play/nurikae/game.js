@@ -2,8 +2,8 @@
 //   ?players=4&seat=2&level=hard … 設定を決めて、すぐ始める（ふつうは、はじめの画面で選ぶ）
 
 import { COLORS, newGame, play, counts, ranking, flipsAt, legalMoves, ensureTurn, isCorner, posName } from "./rules/board.js";
-import { cpuPick, LEVELS } from "./rules/cpu.js";
-import { createBoard, stoneEl, el } from "./board.js";
+import { cpuPick, LEVELS, STYLES } from "./rules/cpu.js";
+import { createBoard, stoneEl, el, gainText } from "./board.js";
 import { sfx, setOn, isOn } from "./sound.js";
 import { loadSave, writeSave, recordGame, soundOn, setSound } from "./store.js";
 import { sendScore } from "./score.js";
@@ -12,6 +12,31 @@ const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** ごっそり！ と大きく出す、ひっくり返った数 */
 export const BIG_FLIPS = 6;
+
+/**
+ * 1 人用の相手（いろかずラスイチの 1 人用と同じ顔ぶれ。相手が 1 人なら ドットちゃん、2 人なら ＋スミネ、3 人なら ＋おとなりさん）。
+ * 打ち筋（rules/cpu.mjs の STYLES）も 1 人ずつちがう。seat は好きな色（その色が空いていれば、そこに入る）。
+ */
+export const CPU_CAST = [
+  { name: "ドットちゃん", style: "greedy", seat: 1 },
+  { name: "スミネ", style: "corner", seat: 2 },
+  { name: "おとなりさん", style: "plain", seat: 0 },
+];
+/** 人数と自分の色から、色ごとの相手を決める。返すのは [色の番号] → {name, style}（自分の色は null）。 */
+export function castFor(players, me) {
+  const out = new Array(players + 1).fill(null);
+  const free = [];
+  for (let k = 1; k <= players; k++) if (k !== me) free.push(k);
+  const use = CPU_CAST.slice(0, free.length);
+  const rest = [];
+  for (const c of use) {
+    const at = free.indexOf(c.seat);
+    if (at >= 0) (out[c.seat] = c), free.splice(at, 1);
+    else rest.push(c);
+  }
+  rest.forEach((c, i) => (out[free[i]] = c));
+  return out;
+}
 
 export function startGame(qs) {
   const save = loadSave();
@@ -54,14 +79,17 @@ export function startGame(qs) {
     seg($("segPlayers"), [2, 3, 4].map((v) => ({ v, label: `${v} 人` })), () => set.players, (v) => (set.players = v));
     seg($("segSeat"), COLORS.slice(0, set.players).map((c) => ({ v: c.id, k: c.id, label: `${c.id} 番目` })), () => set.seat, (v) => (set.seat = v));
     seg($("segLevel"), LEVELS.map((l) => ({ v: l.id, label: l.name })), () => set.level, (v) => (set.level = v));
-    $("stats").innerHTML = save.played ? `これまで <b>${save.played}</b> 回あそんで、1 位は <b>${save.wins}</b> 回` : "はじめは 4 人・やさしい が おすすめ";
+    seg($("segPeek"), [{ v: false, label: "すぐ置く" }, { v: true, label: "みてから置く" }], () => !!set.peek, (v) => (set.peek = v));
+    const cast = castFor(set.players, set.seat);
+    const foes = cast.map((c, k) => c && `${stoneEl(k, "solo").outerHTML}${c.name}（${STYLES.find((x) => x.id === c.style).name}）`).filter(Boolean).join("・");
+    $("stats").innerHTML = `あいて: ${foes}<br>` + (save.played ? `これまで <b>${save.played}</b> 回あそんで、1 位は <b>${save.wins}</b> 回` : "はじめは 4 人・やさしい が おすすめ");
   }
   drawHome();
   $("go").addEventListener("click", () => begin());
 
   // ---- 遊ぶ ----
   let run = 0; // 勝負の番号（やめた勝負の続きを止めるため）
-  let g = null, board = null, me = 1, names = [], pick = null;
+  let g = null, board = null, me = 1, names = [], cast = [], pick = null;
   const chips = [];
 
   function begin() {
@@ -75,7 +103,8 @@ export function startGame(qs) {
     me = set.seat;
     g = newGame(set.players);
     ensureTurn(g);
-    names = COLORS.slice(0, set.players).map((c) => (c.id === me ? "あなた" : `ロボ（${c.name}）`));
+    cast = castFor(set.players, me);
+    names = COLORS.slice(0, set.players).map((c) => (c.id === me ? "あなた" : cast[c.id].name));
     $("ptitle").textContent = `${set.players} 人・${LEVELS.find((l) => l.id === set.level).name}`;
     // 石の数のふだ
     const ch = $("chips");
@@ -84,9 +113,9 @@ export function startGame(qs) {
     chips.length = 0;
     for (let k = 1; k <= set.players; k++) {
       const c = el("div", "chip k" + k);
-      const nm = el("div", "nm");
-      nm.append(stoneEl(k, "solo"), document.createTextNode(k === me ? "あなた" : "ロボ"));
-      const ct = el("div", "ct", "0");
+      const nm = el("div", "nm", names[k - 1]);
+      const ct = el("div", "ct");
+      ct.append(stoneEl(k, "solo"), el("b", null, "0"));
       const bar = el("div", "bar");
       bar.append(el("i"));
       c.append(nm, ct, bar);
@@ -95,7 +124,7 @@ export function startGame(qs) {
     }
     board = createBoard($("pboard"), g.n, {
       onPick: (i) => pick && pick(i),
-      onHover: (i) => board.preview(i >= 0 && g.turn === me ? flipsAt(g, me, i) : []),
+      onHover: (i) => !set.peek && board.preview(i >= 0 && g.turn === me ? flipsAt(g, me, i) : []),
     });
     board.set(g.cells);
     drawChips();
@@ -107,7 +136,7 @@ export function startGame(qs) {
     const total = c.slice(1).reduce((a, b) => a + b, 0) || 1;
     chips.forEach((chip, i) => {
       const k = i + 1;
-      chip.querySelector(".ct").textContent = c[k];
+      chip.querySelector(".ct b").textContent = c[k];
       chip.querySelector(".bar i").style.width = `${(100 * c[k]) / total}%`;
       chip.classList.toggle("turn", !g.over && g.turn === k);
       chip.classList.toggle("out", c[k] === 0);
@@ -135,26 +164,34 @@ export function startGame(qs) {
         const list = legalMoves(g, k).map((m) => m.idx);
         board.hints(list, k);
         for (const c of board.cells) c.tabIndex = c.classList.contains("hint") ? 0 : -1;
-        say(`あなたの番。<b>光っている所</b>に置けるよ`);
+        say(set.peek ? `あなたの番。<b>光っている所</b>を おすと、変わる石が光るよ` : `あなたの番。<b>光っている所</b>に置けるよ`);
         sfx.turn();
-        idx = await new Promise((r) => (pick = r));
+        // おくまえに みる: 1 回目は えらぶだけ（変わる石が光る）。同じ所を もう 1 回おすと置く
+        let sel = -1;
+        idx = await new Promise((r) => (pick = (i) => {
+          if (!set.peek || i === sel) return r(i);
+          sel = i;
+          const f = flipsAt(g, me, i);
+          board.select(i, f);
+          say(`<b>${posName(g.n, i)}</b> に置くと <b>${f.length} まい</b> 変わるよ。<b>もう 1 回 おすと 置く</b>`);
+        }));
         pick = null;
         board.hints([]);
-        board.preview([]);
+        board.select(-1);
         for (const c of board.cells) c.tabIndex = -1;
       } else {
         say(`${who(k)} が考え中 <span class="think"><i></i><i></i><i></i></span>`);
         await sleep(set.level === "hard" ? 750 : 600);
         if (id !== run) return;
-        idx = cpuPick(g, k, set.level);
+        idx = cpuPick(g, k, set.level, Math.random, cast[k].style);
       }
       if (id !== run) return;
       const before = counts(g);
       const rec = play(g, idx);
       sfx.put();
-      say(`${who(k)} が <b>${posName(g.n, idx)}</b> に置いて、<b>${rec.flips.length} 個</b> ぬりかえた`);
+      say(`${who(k)} が <b>${posName(g.n, idx)}</b> に置いて、<b>${rec.flips.length} まい</b> ぬりかえた`);
       setTimeout(() => sfx.flips(rec.flips.length), 0);
-      await board.play(idx, k, rec.flips);
+      await board.play(idx, k, rec.flips, rec.flips.length < BIG_FLIPS); // ごっそり！ のときは、大きい文字に まい数を入れる
       if (id !== run) return;
       const after = counts(g);
       const pops = {};
@@ -167,7 +204,7 @@ export function startGame(qs) {
         sfx.ouch();
         await sleep(1500);
       } else if (rec.flips.length >= BIG_FLIPS) {
-        board.shout(`ごっそり！\n${rec.flips.length} 個`, "big");
+        board.shout(`ごっそり！\n${gainText(rec.flips.length)}`, "big");
         sfx.big();
         await sleep(900);
       } else if (isCorner(g.n, idx)) {

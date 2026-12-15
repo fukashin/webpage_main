@@ -2,7 +2,7 @@
 // 見せる物（model）を受けて描き、人が選んだ手を onPick(no, call) で返す。決まりの計算はしない（options は外から来る）。
 
 import { COLOR_INFO, KIND_INFO, colorName, cardName } from "./rules/cards.js";
-import { cardEl } from "./card.js";
+import { cardEl, effectHtml, makeChain } from "./card.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -26,6 +26,7 @@ export function createPlayUI(root, { onPick, sound } = {}) {
     <p class="status" aria-live="polite"></p>
     <ol class="evlog"></ol>
     <div class="mine">
+      <div class="myband" hidden>ラスイチ！ あと 1 まい</div>
       <div class="minehead"><span class="mylabel">あなたの手札</span><span class="turnno"></span></div>
       <div class="hand" role="list"></div>
       <div class="actions">
@@ -42,6 +43,8 @@ export function createPlayUI(root, { onPick, sound } = {}) {
   let model = null;
   let called = false;
   let lastTop = null;
+  let counts = null; // 前に描いたときの、席ごとの枚数（1 枚になった瞬間・1 枚でなくなった瞬間を見つける）
+  const chain = makeChain(); // れんぞく（てん → てん → せん など）
 
   el.call.onclick = () => {
     called = !called;
@@ -120,7 +123,7 @@ export function createPlayUI(root, { onPick, sound } = {}) {
       d.className = "opp" + (view.turn === i && view.phase === "play" ? " turn" : "") + (s.count === 1 ? " last" : "") + (view.winner === i ? " win" : "");
       d.dataset.seat = i;
       const fan = Math.min(s.count, 6);
-      d.innerHTML = `<div class="oname"><span>${esc(s.name)}</span>${s.kind && s.kind !== "human" ? `<em class="tag">${KIND_TAG[s.kind]}</em>` : ""}</div><div class="fan"></div><div class="ocount"><b>${s.count}</b> 枚${s.count === 1 ? ' <span class="rasu">ラスイチ</span>' : ""}</div><div class="bubble" hidden></div>`;
+      d.innerHTML = `${s.count === 1 && view.phase === "play" ? '<div class="oband">ラスイチ！</div>' : ""}<div class="oname"><span>${esc(s.name)}</span>${s.kind && s.kind !== "human" ? `<em class="tag">${KIND_TAG[s.kind]}</em>` : ""}</div><div class="fan"></div><div class="ocount"><b>${s.count}</b> 枚${s.count === 1 ? ' <span class="rasu">ラスイチ</span>' : ""}</div><div class="bubble" hidden></div>`;
       const fanEl = $(".fan", d);
       for (let c = 0; c < fan; c++) fanEl.appendChild(cardEl(null, { back: true, size: "s" }));
       el.opps.appendChild(d);
@@ -155,6 +158,47 @@ export function createPlayUI(root, { onPick, sound } = {}) {
       el.hand.appendChild(node);
     }
     root.classList.toggle("myturn", myTurn);
+    // ラスイチ: 残り 1 枚の間は帯を出したまま。なった瞬間に短い音
+    const mine = root.querySelector(".mine");
+    const meLast = view.phase === "play" && seats[me].count === 1;
+    mine.classList.toggle("last", meLast);
+    root.querySelector(".myband").hidden = !meLast;
+    const now = seats.map((s) => s.count);
+    if (counts && view.phase === "play" && counts.length === now.length) {
+      // ラスイチでなくなった（+2・言いわすれ など）: 帯が はがれて落ちる
+      now.forEach((c, i) => {
+        if (counts[i] !== 1 || c <= 1) return;
+        if (i === me) {
+          const b = root.querySelector(".myband");
+          const p = b.cloneNode(true);
+          p.hidden = false;
+          p.classList.add("peel");
+          b.after(p);
+          setTimeout(() => p.remove(), 900);
+        } else {
+          const o = el.opps.querySelector(`[data-seat="${i}"]`);
+          if (!o) return;
+          const p = document.createElement("div");
+          p.className = "oband peel";
+          p.textContent = "ラスイチ！";
+          o.appendChild(p);
+        }
+      });
+      const hit = now.map((c, i) => c === 1 && counts[i] !== 1 && counts[i] != null);
+      if (hit.some(Boolean)) {
+        setTimeout(() => sound?.("last"), 140);
+        hit.forEach((h, i) => {
+          if (!h) return;
+          const node = i === me ? mine : el.opps.querySelector(`[data-seat="${i}"]`);
+          if (!node) return;
+          node.classList.remove("lastpop");
+          void node.offsetWidth;
+          node.classList.add("lastpop");
+          node.addEventListener("animationend", () => node.classList.remove("lastpop"), { once: true });
+        });
+      }
+    }
+    counts = view.phase === "play" ? now : null;
     const canDraw = myTurn && opts.some((o) => o.draw);
     el.draw.disabled = !canDraw;
     el.deck.disabled = !canDraw;
@@ -175,6 +219,12 @@ export function createPlayUI(root, { onPick, sound } = {}) {
   /** 起きたことを見せる（帯・ログ・吹き出し）。list は { type, text, seat, target } の並び。 */
   function fx(list) {
     for (const f of list) {
+      const ch = chain.feed(f);
+      if (ch) {
+        const name = (c) => (c.kind === "num" ? String(c.n) : c.kind === "wild" ? "いろかえ" : KIND_INFO[c.kind].name);
+        banner(null, `${ch.cards.map(name).join(" → ")}　${ch.cards.length} れんぞく！`, "chain");
+      }
+      if (f.type === "play" && f.auto) banner(null, "ひいて、そのまま出せた！", "auto");
       if (!f.text) continue;
       const li = document.createElement("li");
       li.textContent = f.text;
@@ -182,10 +232,8 @@ export function createPlayUI(root, { onPick, sound } = {}) {
       while (el.log.children.length > 4) el.log.lastChild.remove();
       const big = { skip: "とばされた！", draw2: "+2！", rev: "ぎゃく！", again: "てん！ もう 1 回", color: "いろかえ！", give: "せん！ わたす", forgot: "言いわすれ！", call: "ラスイチ！", win: "あがり！", timeup: "番の上限！" }[f.type];
       if (big) {
-        el.banner.textContent = f.type === "color" ? `いろかえ → ${colorName(model?.view?.color)}` : big;
-        el.banner.className = "banner show t-" + f.type;
-        clearTimeout(el.banner._t);
-        el.banner._t = setTimeout(() => (el.banner.className = "banner"), 1500);
+        const pic = effectHtml(f.type, { to: f.type === "give" && model ? (f.to === model.me ? "あなた" : model.seats[f.to]?.name) : null });
+        banner(pic, f.type === "color" ? `いろかえ → ${colorName(model?.view?.color)}` : big, f.type);
         const who = f.type === "skip" || f.type === "draw2" ? f.target : f.type === "give" ? f.to : f.seat;
         const o = el.opps.querySelector(`[data-seat="${who}"]`);
         if (o) {
@@ -195,6 +243,31 @@ export function createPlayUI(root, { onPick, sound } = {}) {
         }
       }
     }
+  }
+
+  // 1 手で帯が 2 つ以上出るとき（せん → ラスイチ など）は、順に見せる
+  const bq = [];
+  let bOn = false;
+  function banner(html, text, type) {
+    bq.push({ html, text, type });
+    if (bq.length > 3) bq.shift(); // たまりすぎたら古い帯を捨てる
+    if (!bOn) nextBanner();
+  }
+  function nextBanner() {
+    const it = bq.shift();
+    if (!it) {
+      bOn = false;
+      el.banner.className = "banner";
+      return;
+    }
+    bOn = true;
+    if (it.html) el.banner.innerHTML = it.html;
+    else el.banner.textContent = it.text;
+    el.banner.className = "banner";
+    void el.banner.offsetWidth;
+    el.banner.className = "banner show t-" + it.type;
+    clearTimeout(el.banner._t);
+    el.banner._t = setTimeout(nextBanner, bq.length ? 900 : 1500);
   }
 
   /** 相手の吹き出し。 */

@@ -70,6 +70,12 @@
   button.cell.hint:hover::after, button.cell.hint:focus-visible::after { inset:18%; opacity:.85; }
   @keyframes pulse { 50% { transform:scale(.8); opacity:.55; } }
   .cell.pv .stone { outline:3px dashed rgba(255,255,255,.95); outline-offset:1px; }
+  .cell.hint.sel::after { inset:7%; opacity:.6; animation:none; border:3px solid #fff; }
+  .cell.sel { box-shadow:inset 0 0 0 3px var(--ink); }
+  .cell.pv .stone { box-shadow:0 0 10px 4px rgba(255,255,255,.95); animation:pv .8s ease-in-out infinite alternate; }
+  @keyframes pv { to { transform:scale(.86); } }
+  .gain { position:absolute; transform:translate(-50%, -30%); font-size:calc(var(--bw) * .05); font-weight:900; color:#fff; background:var(--gc, #333); padding:.1em .45em; border-radius:.6em; white-space:nowrap; box-shadow:0 2px 0 rgba(0,0,0,.25); animation:gain 1.4s ease-out forwards; z-index:6; }
+  @keyframes gain { 0% { opacity:0; transform:translate(-50%, -20%) scale(.6); } 15% { opacity:1; transform:translate(-50%, -95%) scale(1.1); } 25% { transform:translate(-50%, -95%) scale(1); } 75% { opacity:1; } 100% { opacity:0; transform:translate(-50%, -170%); } }
   .cell.last::before { content:""; position:absolute; inset:2px; border-radius:3px; box-shadow:inset 0 0 0 3px var(--accent); z-index:2; pointer-events:none; }
   .bfx { position:absolute; inset:20px 0 0 20px; pointer-events:none; display:grid; place-items:center; z-index:5; }
   .nocoords .bfx { inset:0; }
@@ -104,9 +110,10 @@
 
   /* ---- 遊ぶ画面 ---- */
   .chips { display:grid; grid-template-columns:repeat(var(--np, 4), 1fr); gap:6px; margin:6px 0 10px; }
-  .chip { position:relative; border:2px solid var(--line); background:var(--paper); border-radius:12px; padding:4px 6px 5px; display:flex; flex-direction:column; align-items:center; min-width:0; transition:transform .2s, border-color .2s; }
-  .chip .nm { font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; display:flex; align-items:center; gap:4px; }
-  .chip .ct { font-size:24px; font-weight:900; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .chip { position:relative; border:2px solid var(--line); background:var(--paper); border-radius:12px; padding:4px 3px 5px; display:flex; flex-direction:column; align-items:center; min-width:0; transition:transform .2s, border-color .2s; }
+  .chip .nm { font-size:min(12.5px, 3vw); letter-spacing:-.03em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  .chip .ct { font-size:24px; font-weight:900; line-height:1.1; font-variant-numeric:tabular-nums; display:flex; align-items:center; gap:5px; }
+  .chip .ct .stone { width:18px; height:18px; }
   .chip.turn { border-color:var(--ink); transform:translateY(-2px); box-shadow:0 3px 0 var(--ink); }
   .chip.out { opacity:.45; }
   .chip .bar { position:absolute; left:6px; right:6px; bottom:2px; height:3px; border-radius:2px; background:var(--line); overflow:hidden; }
@@ -207,6 +214,10 @@
     <div class="row">
       <div class="lab">コンピュータの つよさ</div>
       <div class="seg" id="segLevel"></div>
+    </div>
+    <div class="row">
+      <div class="lab">おくまえに みる（1 回おすと、変わる石が光る。もう 1 回おすと置く）</div>
+      <div class="seg" id="segPeek"></div>
     </div>
     <div class="start"><button class="btn main" id="go" type="button">はじめる</button></div>
     <div class="stats" id="stats"></div>

@@ -5,9 +5,11 @@ import { sound } from "./sound.js";
 
 /** コンピュータの相手の名前（席の順）。 */
 export const CPU_NAMES = ["ドットちゃん", "スミネ", "おとなりさん"];
+/** 相手ごとの打ち筋（rules/cards.mjs の CPU_STYLES）。ドットちゃんは攻め、スミネは特別な札を取っておく、おとなりさんは ふつう。 */
+export const CPU_STYLE = { ドットちゃん: "attack", スミネ: "keep", おとなりさん: "plain" };
 const CPU_FORGET = 0.12; // コンピュータが ラスイチ を言いわすれる割合
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const FX_SOUND = { skip: "skip", draw2: "draw2", rev: "rev", again: "again", color: "color", give: "give", forgot: "forgot", call: "call", draw: "draw", play: "play" };
+const FX_SOUND = { skip: "skip", draw2: "draw2", rev: "rev", again: "again", color: "color", give: "give", forgot: "forgot", draw: "draw", play: "play" }; // ラスイチ（1 枚になった瞬間）の音は play-ui.js が鳴らす
 const CPU_LINES = {
   call: ["ラスイチ！", "あと 1 枚！"],
   skip: ["とばしちゃえ！", "ごめんね〜"],
@@ -76,7 +78,7 @@ export function startSolo(root, { onEnd, opponents = 2, fast = false } = {}) {
     ui.update(model(null, `${g.players[g.turn].name}が考え中…`));
     await wait(700 + Math.random() * 500);
     if (stopped) return;
-    const m = cpuMove(g, g.turn, CPU_FORGET);
+    const m = cpuMove(g, g.turn, CPU_FORGET, CPU_STYLE[g.players[g.turn].name] || "plain");
     const r = applyMove(g, g.turn, m.no, m.call);
     after(r.events);
   }
