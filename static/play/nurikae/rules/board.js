@@ -133,6 +133,8 @@ export function play(g, idx) {
   const rec = { no: g.moveNo, color, idx, flips, from };
   g.history.push(rec);
   const adv = advance(g);
+  rec.passed = adv.passed; // 記録にも残す（AI の「前の自分の番から」の一覧で使う）
+  if (g.over) rec.over = true;
   return { ...rec, passed: adv.passed, over: g.over };
 }
 
