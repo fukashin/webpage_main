@@ -292,7 +292,7 @@ export function startWatch(qs) {
       if (m.mode === "duo") return `${m.deal.same ? "おそろいだった！" : "ちがうお題だった！"}　${o.winner == null ? "引き分け" : `${nm(o.winner)}の勝ち`}（${o.points[0]} 対 ${o.points[1]}）`;
       const W = nm(o.wolf);
       return {
-        caught: `なかまの勝ち！ まぎれっ子の ${W}を見つけた`,
+        caught: m.reversal === false ? `えらばれたのは ${W}。まぎれっ子だった！ なかまの勝ち` : `なかまの勝ち！ まぎれっ子の ${W}を見つけた`,
         reversed: `まぎれっ子の勝ち！ ${W}が「${o.major}」を当てて逆転`,
         wrong: `まぎれっ子の勝ち！ ${o.caught == null ? "" : `えらばれたのは ${nm(o.caught)}。`}${W}が まぎれっ子だった`,
         escaped: `まぎれっ子の勝ち！ 票が決まらず、${W}が逃げ切り`,
@@ -314,7 +314,8 @@ export function startWatch(qs) {
         }
         if (!revealed(m, os)) return o.caught == null ? "票が決まらなかった…… まぎれっ子は だれだった？" : `えらばれたのは ${nm(o.caught)}！ ほんとに まぎれっ子……？`;
         if (o.caught == null) return `票が決まらなかった。まぎれっ子は ${W}だった！`;
-        return o.caught === m.deal.wolf ? `${W}は まぎれっ子だった！ なかまのお題を当てたら逆転` : `ちがった！ ${nm(o.caught)}は なかま。まぎれっ子は ${W}だった`;
+        if (o.caught === m.deal.wolf) return m.reversal === false ? `えらばれたのは ${W}。まぎれっ子だった！ なかまの勝ち` : `${W}は まぎれっ子だった！ なかまのお題を当てたら逆転`;
+        return `ちがった！ ${nm(o.caught)}は なかま。まぎれっ子は ${W}だった`;
       }
       case "guess": case "guess-say": return `${nm(m.deal.wolf)}が、なかまのお題を当てたら逆転！`;
       case "judge": case "judge-say": return st ? `${nm(st.seat)}が答えを決めている（ひみつ）` : nx ? then : "2 人とも答えた。開くよ";
