@@ -85,7 +85,7 @@
     "year": "2026",
     "group": "play",
     "genre": "action",
-    "play": "https://games.civildot.dev/byosoku-chotei/",
+    "play": "https://games.aitrpglorenest.uk/byosoku-chotei/",
     "tagline": "公家と使者を四方向で捌く、戦国の反射神経ゲーム",
     "author": "Caocao_Lo",
     "image": "/img/games/byosoku-chotei/thumb.jpg",
@@ -102,12 +102,12 @@
     "links": [
       {
         "label": "遊ぶ",
-        "url": "https://games.civildot.dev/byosoku-chotei/",
+        "url": "https://games.aitrpglorenest.uk/byosoku-chotei/",
         "icon": "link"
       },
       {
         "label": "小品遊戯集（ほかのゲーム）",
-        "url": "https://games.civildot.dev/",
+        "url": "https://games.aitrpglorenest.uk/",
         "icon": "link"
       }
     ],
