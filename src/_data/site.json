@@ -32,6 +32,9 @@
     { "key": "slow", "en": "SLOW", "label": "のんびり・コツコツ", "note": "放置や手作業で、少しずつ" },
     { "key": "together", "en": "TOGETHER", "label": "だれかと遊ぶ", "note": "AI や、ほかの人といっしょに" }
   ],
+  "authors": {
+    "Caocao_Lo": { "url": "https://games.aitrpglorenest.uk/", "label": "Caocao_Lo ゲーム集" }
+  },
   "workGroups": [
     { "key": "play", "label": "ブラウザで遊べる", "note": "インストールなしで、すぐ遊べるゲーム" },
     { "key": "app", "label": "スマホアプリ", "note": "Android で使えるアプリ" },

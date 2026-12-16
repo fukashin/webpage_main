@@ -116,7 +116,12 @@ bodyClass: top
               <b>{{ w.title }}</b>
               <small>{{ w.tagline or w.summary }}</small>
             </a>
+            {%- set au = site.authors[w.author] if w.author else null %}
+            {%- if au %}
+            <span class="gcard-foot"><a class="gcard-more mono" href="{{ au.url }}" target="_blank" rel="noopener">作者 {{ w.author }} <span aria-hidden="true">↗</span></a><a class="gcard-more mono" href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}">くわしく →</a></span>
+            {%- else %}
             <a class="gcard-more mono" href="{{ (w.href or ('/works/' + w.slug + '/')) | url }}">{% if w.author %}作者 {{ w.author }} · {% endif %}くわしく →</a>
+            {%- endif %}
           </li>
           {%- endfor %}
         </ul>
@@ -252,7 +257,8 @@ bodyClass: top
     <span class="idx-arrow" aria-hidden="true">→</span>
   </a>
 
-  {%- set guests = works | selectattr("author") %}
+  {#- ほかの作者: 同じ人の作品は1枚のカードにまとめる。飛び先は site.json の authors #}
+  {%- set guests = works | selectattr("author") | groupby("author") %}
   <section class="creator" id="creator" aria-labelledby="creator-title">
     <div class="sec-head">
       <div class="mono sec-eyebrow">// creator</div>
@@ -275,13 +281,17 @@ bodyClass: top
           </div>
         </div>
       </div>
-      {%- for g in guests %}
+      {%- for name, list in guests %}
+      {%- set au = site.authors[name] %}
       <div class="creator-card guest">
-        <span class="creator-initial mono" aria-hidden="true">{{ g.author | first }}</span>
+        <span class="creator-initial mono" aria-hidden="true">{{ name | first }}</span>
         <div class="creator-body">
           <div class="mono creator-role">作者</div>
-          <h3>{{ g.author }}</h3>
-          <p>「<a href="{{ ('/works/' + g.slug + '/') | url }}">{{ g.title }}</a>」の作者です。このサイトでは、作品の紹介を載せています。</p>
+          <h3>{% if au %}<a href="{{ au.url }}" target="_blank" rel="noopener">{{ name }} <span aria-hidden="true">↗</span></a>{% else %}{{ name }}{% endif %}</h3>
+          <p>{% for g in list %}「<a href="{{ ('/works/' + g.slug + '/') | url }}">{{ g.title }}</a>」{% endfor %}の作者です。このサイトでは、作品の紹介を載せています。</p>
+          {%- if au %}
+          <div class="creator-links"><a href="{{ au.url }}" target="_blank" rel="noopener">{{ au.label }} <span aria-hidden="true">↗</span></a></div>
+          {%- endif %}
         </div>
       </div>
       {%- endfor %}
