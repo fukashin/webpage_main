@@ -208,6 +208,55 @@
     "videos": []
   },
   {
+    "slug": "tokyo-rift",
+    "title": "東京異変（TOKYO RIFT）",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web"
+    ],
+    "year": "2026",
+    "group": "play",
+    "genre": "action",
+    "play": "/play/tokyo-rift/",
+    "tagline": "夜の東京で、あふれる魔物から生き残れ",
+    "statusLabel": "試作",
+    "image": "/img/games/tokyo-rift/thumb.jpg",
+    "shots": [
+      "/img/games/tokyo-rift/shot1.jpg",
+      "/img/games/tokyo-rift/shot2.jpg",
+      "/img/games/tokyo-rift/phone1.jpg",
+      "/img/games/tokyo-rift/shot3.jpg"
+    ],
+    "clips": [
+      "/img/games/tokyo-rift/clip1.mp4",
+      "/img/games/tokyo-rift/clip2.mp4",
+      "/img/games/tokyo-rift/clip3.mp4"
+    ],
+    "summary": "夜の東京にあふれる魔物から、残り時間がなくなるまで生き残る、見下ろし型のサバイバー。キャラごとに 100 種から抽選される固有能力 1 つと、レベルアップの強化を組み合わせて戦う。",
+    "description": [
+      "キャラを作ると、全 100 種の中から固有能力が 1 つ決まります。最初から強い EX が 50 種、はじめは弱いけれど 90 秒生きのびると覚醒する F が 50 種。攻撃は自動で、近い敵へ魔弾が飛びます。動いて敵をかわし、結晶を拾ってレベルを上げ、3 つの強化から 1 つを選びます。決まった 2 つの強化をそろえると「進化」します。",
+      "ステージは 3 つ（上野・終電ホーム 5 分、湾岸・第七埠頭 15 分、新宿・封鎖街区 35 分）。戦いの途中には、補給箱を集める・緑の円にとどまる・端末を順に起動する・金色の標的を倒す、などの時間限定のイベントが起き、達成すると報酬がもらえます。強敵とボスは宝箱を落とします。赤い予告円からは離れること。キャラの能力と記録は、このブラウザに保存されます。",
+      "絵も音もコードで作っています（Canvas 2D・Web Audio）。画像や音のファイルは使っていません。配信では、マスコットの AI「ドットちゃん」が、動き方の方針と強化を選んで遊びます（サイトで遊べるのは、人が 1 人で遊ぶ版です）。"
+    ],
+    "tech": [
+      "JavaScript",
+      "Canvas 2D",
+      "Web Audio API",
+      "localStorage"
+    ],
+    "links": [
+      {
+        "label": "遊ぶ",
+        "url": "/play/tokyo-rift/",
+        "icon": "link",
+        "internal": true
+      }
+    ],
+    "linkNote": "登録なし・無料の試作です。PC は WASD か矢印キーで動き、スペースで固有能力、Esc で一時停止。スマホは画面をなぞって動き、右下のボタンで固有能力。音が鳴ります（トップの右上で切れます）。新宿は 35 分あるので、途中でやめるときは一時停止から「撤退」。",
+    "videos": []
+  },
+  {
     "slug": "zukan",
     "title": "ドットちゃんのお絵かき図鑑",
     "kind": "web",

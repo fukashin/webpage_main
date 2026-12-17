@@ -9,6 +9,7 @@
 //   static/play/magire/   ← G:\開発\create2\dotchan-wordwolf の web/ と rules/ と topics/ → civildot.dev/play/magire/
 //   static/play/rasuichi/ ← G:\開発\create2\dotchan-cards    の web/ と rules/            → civildot.dev/play/rasuichi/
 //   static/play/nurikae/  ← G:\開発\create2\dotchan-othello  の web/ と rules/   → civildot.dev/play/nurikae/
+//   static/play/tokyo-rift/ ← G:\開発\create2\dotchan-rift    の web/index.html だけ   → civildot.dev/play/tokyo-rift/
 //   src/img/games/<作品名>/     ← 各ゲームの media/（サムネ・画面の絵・プレイ動画）
 //
 // 公開版で変えるのは:
@@ -39,6 +40,9 @@ const GAMES = [
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "phone.jpg", "clip1.mp4", "clip2.mp4"] },
   { slug: "nurikae", dir: "dotchan-othello", rules: ["board.mjs", "cpu.mjs", "host.mjs"],
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "phone.jpg", "clip1.mp4", "clip2.mp4"] },
+  // 東京異変（2026-12-17）。サイトには人が遊ぶ版の index.html だけ（AI のつなぎ pilot.js・ai-link.js は写さない）。rules は無い
+  { slug: "tokyo-rift", dir: "dotchan-rift", web: { only: ["index.html"] }, rules: [],
+    media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "phone1.jpg", "clip1.mp4", "clip2.mp4", "clip3.mp4"] },
 ];
 const MEDIA = ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "clip1.mp4", "clip2.mp4", "clip3.mp4"];
 const MEDIA_OPT = ["title.jpg"]; // あれば写す（トップ画面の絵）
