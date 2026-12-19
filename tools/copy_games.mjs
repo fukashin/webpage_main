@@ -16,6 +16,7 @@
 //   - rules/（と、あれば topics/ などのフォルダ）を、ページのフォルダの中（./rules/）に入れる。読みこみの道（../rules/）を1段浅くする
 //   - .mjs を .js に名前を変える（配る側が .mjs を JavaScript として渡すか分からないため）。import の名前も合わせる
 //   - ページの頭に noindex を足す（検索に出すのは作品ページ /works/<作品名>/ のほう）
+//   - home のあるゲーム（元に戻る入口が無い物）は、トップ画面に「ドットピアにもどる」を足す。目印の行が元から消えたら止まる
 // ゲームの中身は手で直さない。直すときは元で直して、これを流し直す。
 import fs from "node:fs";
 import path from "node:path";
@@ -42,6 +43,11 @@ const GAMES = [
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "phone.jpg", "clip1.mp4", "clip2.mp4"] },
   // 東京異変（2026-12-17）。サイトには人が遊ぶ版の index.html だけ（AI のつなぎ pilot.js・ai-link.js は写さない）。rules は無い
   { slug: "tokyo-rift", dir: "dotchan-rift", web: { only: ["index.html"] }, rules: [],
+    home: {
+      after: '<div class="logo"><i></i><code>TOKYO RIFT</code>',
+      html: '<a class="backSite" href="https://civildot.dev/" aria-label="ドットピアにもどる">◀ ドットピア<span>にもどる</span></a>',
+      css: ".backSite{padding:9px 13px;border:1px solid #7383aa;border-radius:4px;background:#0a1026ac;color:inherit;font-size:13px;line-height:1.3;text-decoration:none;white-space:nowrap}.backSite:hover,.backSite:focus-visible{border-color:#ffb078;color:#ffc193;background:#382437;outline:none}@media(max-width:670px) and (orientation:portrait){.logo i,.backSite span{display:none}.backSite{padding:8px 9px}}@media(max-width:350px){.backSite{padding:8px 5px;font-size:11px}}",
+    },
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "phone1.jpg", "clip1.mp4", "clip2.mp4", "clip3.mp4"] },
 ];
 const MEDIA = ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "clip1.mp4", "clip2.mp4", "clip3.mp4"];
@@ -115,6 +121,13 @@ for (const g of GAMES) {
     if (!m) throw new Error(`charset の行が無い: ${p}`);
     fs.writeFileSync(p, h.replace(m[0], m[0] + '\n<meta name="robots" content="noindex">'));
   });
+  // 戻る入口（元に無いゲームだけ）
+  if (g.home) {
+    const p = path.join(dst, "index.html"), h = fs.readFileSync(p, "utf8");
+    if (h.includes('href="https://civildot.dev/"')) throw new Error(`${g.slug}: 元に戻る入口が付いたので、GAMES の home を外す`);
+    if (h.split(g.home.after).length !== 2 || h.split("</style>").length < 2) throw new Error(`${g.slug}: 戻る入口を足す場所が見つからない`);
+    fs.writeFileSync(p, h.replace("</style>", () => `${g.home.css}</style>`).replace(g.home.after, () => g.home.after + g.home.html));
+  }
   // 絵と動画
   const img = path.join(IMG, g.slug);
   fs.rmSync(img, { recursive: true, force: true });
