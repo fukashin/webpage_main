@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-12-19",
+    "kind": "update",
+    "game": "tokyo-rift",
+    "title": "東京異変（TOKYO RIFT）を 0.10.0 に更新",
+    "text": "クリアでもらえる「覚醒の欠片」で、キャラごとのスキルツリーを育てられるようになりました。前の版のキャラと記録は、そのまま使えます。",
+    "url": "/works/tokyo-rift/"
+  },
+  {
     "date": "2026-12-17",
     "kind": "new",
     "game": "tokyo-rift",

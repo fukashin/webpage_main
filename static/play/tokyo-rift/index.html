@@ -67,20 +67,238 @@ section{bottom:7%}#slots{grid-template-columns:1fr;gap:6px}.slot{height:clamp(43
  #missionBar{font-size:12px;padding:4px 10px}
  #missionBar small{display:block}
 }
+
+:root{--topH:clamp(74px,10vh,94px);--side:clamp(14px,2.3vw,38px)}
+#hud{position:fixed;inset:0;pointer-events:none;font:700 16px/1.2 "Segoe UI","Yu Gothic UI",Meiryo,sans-serif;font-variant-numeric:tabular-nums;color:#f9fbff;--life:#5cebb7;--accent:#95deff}
+#hud[data-danger="low"]{--life:#ff6269;box-shadow:inset 0 0 0 3px #ff505ca6,inset 0 0 28px #e82d4966}
+#hud[data-danger="warn"]{--life:#ffca69}
+#strip{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;height:var(--topH);background:linear-gradient(110deg,#0a1329fa,#111934fa 55%,#080f22fa);padding:0 var(--side);border-bottom:1px solid #4a607e;box-shadow:0 4px 15px #05081a5e}
+#meters{display:grid;gap:6px;width:min(100%,390px)}
+#topStats,#xpLine,#defeats{display:flex;align-items:center;gap:10px}
+#topStats{font-size:clamp(18px,2.15vw,26px);line-height:1}
+#health{color:var(--life);display:flex;align-items:center;gap:6px}
+#health svg{width:1em;fill:currentColor}
+#health small{font-size:.76em}
+#health span{color:#f4f8ff}
+#health b{color:#b4bfd5;font-size:.8em}
+#rank{margin-left:auto;font-size:.85em;color:#b3e5ff}
+.meter{background:#32405b;overflow:hidden;border-radius:3px;height:10px;box-shadow:0 0 0 1px #52637d66}
+.meter i{display:block;height:100%;width:100%;background:var(--life);transform-origin:left;transition:transform .13s}
+#xpLine{font:700 12px/1 "Segoe UI",sans-serif;color:#8dd5ff;gap:7px}
+#xpLine .meter{height:5px;flex:1}#xpFill{background:#56bafa}
+#timerWrap{text-align:center;min-width:clamp(142px,18vw,228px);padding:0 12px;border-inline:1px solid #3a4864}
+#clockRead{font:800 clamp(33px,4.2vw,50px)/1.03 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.015em}
+#stageRead{color:#c1cde4;font-size:clamp(12px,1.45vw,16px);letter-spacing:.06em;margin-top:3px}
+#defeats{justify-content:flex-end;margin-right:clamp(55px,6vw,72px);font-size:clamp(21px,2.8vw,32px);color:#ffd29f}
+#defeats small{font-size:15px;color:#d9e1f0}
+#pause{z-index:2;right:var(--side);top:calc((var(--topH) - 42px)/2);width:42px;height:42px;padding:0;font-size:20px;line-height:1;border-radius:8px;background:#24314a;border-color:#556588}
+#buffList{position:fixed;left:12px;top:calc(var(--topH) + 12px);display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+#buffList span{padding:6px 10px;border-radius:5px;background:#0a1129eb;color:#ffdb8f;border-left:3px solid #f8ae61;font-size:clamp(14px,1.65vw,19px)}
+#notices{position:fixed;left:50%;top:calc(var(--topH) + 10px);transform:translateX(-50%);width:max-content;max-width:60vw;text-align:center;display:grid;justify-items:center;gap:6px}
+#notices #missionBar,#ribbon,#popTitle{position:static;transform:none;max-width:100%;width:fit-content;line-height:1.45;font-size:clamp(15px,1.9vw,21px);padding:7px 16px;background:#090f26ef;border:1px solid #6b7992;border-radius:7px;color:#f4f7ff;text-shadow:0 1px 3px #050915}
+#notices #missionBar small{display:block;font-size:.88em}
+#notices #ribbon{color:#ffdb9a;border-color:#77624b}
+#notices #ribbon.urgent{color:#fff4da;background:#9a2533;font-size:clamp(20px,3vw,32px)}
+#notices #popTitle{font-size:clamp(20px,2.5vw,30px);color:#ffca7f;border-top:3px solid #ff895a}
+#popDetail{display:block;font-size:.77em;color:#fff}
+#castRead{position:fixed;left:50%;top:62%;transform:translateX(-50%);color:#acfdff;text-shadow:0 1px 4px #001632,0 0 8px #031225;font-size:clamp(16px,2vw,24px);white-space:nowrap}
+#hud:has(#popTitle:not([hidden])) #missionBar{display:none}
+@media(max-width:700px),(max-height:500px){
+ :root{--topH:62px;--side:9px}
+ #strip{gap:6px}#meters{gap:5px}#topStats{font-size:16px;gap:4px}#health{gap:3px}#health small{display:none}
+ #rank{font-size:14px}#timerWrap{min-width:96px;padding:0 6px}#clockRead{font-size:29px}#stageRead{font-size:11px;letter-spacing:0}
+ #defeats{margin-right:42px;font-size:20px;gap:5px}#defeats small{font-size:12px}
+ #pause{width:34px;height:34px;top:calc((var(--topH) - 34px)/2);font-size:16px}
+ #xpLine{font-size:10px;gap:4px}.meter{height:7px}
+ #buffList{left:6px;top:calc(var(--topH) + 6px);gap:3px}
+ #buffList span{font-size:13px;padding:4px 6px}
+ #notices{top:calc(var(--topH) + 5px);gap:3px}
+ #notices #missionBar,#notices #ribbon,#notices #popTitle{font-size:14px;padding:4px 8px}
+ #notices #popTitle{font-size:17px}
+}
+@media(max-width:560px){
+ #defeats{flex-direction:column;gap:1px;align-items:flex-end;font-size:18px}
+ #rank{font-size:12px}#health svg{display:none}#topStats{font-size:15px}
+ #notices{max-width:96vw}
+ #buffList{top:auto;bottom:84px;gap:3px;flex-wrap:wrap;max-height:140px}
+ #timerWrap{min-width:80px}#clockRead{font-size:25px}#stageRead{font-size:10px}
+}
+@media(max-width:370px){#xpNumber,#stageRead{display:none}#topStats{font-size:13px}#timerWrap{min-width:65px;padding:0 3px}#clockRead{font-size:22px}#strip{gap:3px}#rank{font-size:11px}}
+@media(max-height:500px){:root{--topH:53px}#stageRead,#notices #missionBar small{display:none}#meters{gap:3px}#buffList span{font-size:12px}}
+
+kbd{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:0 .3em;border:1px solid #879aba;border-radius:5px;box-shadow:0 2px #455a80;background:#202e50;color:#f6faff;font:700 14px/1.1 Consolas,monospace}
+.choice kbd{background:#432b36;color:#ffaf84;border-color:#d98160;box-shadow:0 2px #7d483f;margin-right:10px}
+.choice:focus-visible,.slot:focus-visible{outline:2px solid #82ebff;outline-offset:2px}
+.choice:focus-visible kbd{background:#8bf4ff;color:#061d31;box-shadow:0 2px #499baa}
+.keyHelp{margin:6px auto 12px;font-size:13px;line-height:1.7;color:#bacbe8}
+#panel[data-list] h2{margin:5px 0}
+#panel[data-list] .choice{padding:10px 14px}
+#panel[data-list] .choice small{font-size:14px}
+#panel[data-list] .choice:not(.stage) small{margin:4px 0 0 36px}
+#panel[data-list] .choice{animation:pickIn .19s ease-out}
+@keyframes pickIn{from{opacity:.5;transform:translateX(-5px)}}
+#rewardFX{position:fixed;bottom:15%;left:50%;transform:translateX(-50%);max-width:94vw;pointer-events:none;white-space:nowrap;font-size:clamp(14px,2vw,22px);text-align:center;background:linear-gradient(90deg,transparent,#091931ef 15% 85%,transparent);color:#a7faff;padding:9px 32px;text-shadow:0 1px 4px #00233f}
+#rewardFX.gold{color:#ffda7e}
+#rewardFX small{display:block;font:700 12px/1.45 Consolas,monospace;letter-spacing:.18em}
+#rewardFX:not([hidden]){animation:rewardIn .26s ease-out}
+@keyframes rewardIn{from{opacity:.2;transform:translate(-50%,10px)}}
+@media(max-height:600px){#rewardFX{bottom:20%;left:30%}.keyHelp{font-size:12px;margin:4px 0}}
+@media(prefers-reduced-motion:reduce){#rewardFX,#panel .choice,#power,article{animation:none!important}}
+article img.badge{width:18px;height:18px;vertical-align:middle;image-rendering:pixelated;margin-right:5px}
+#panel[data-list] .choice:not(.stage){display:grid;grid-template-columns:24px 40px 1fr;gap:3px 10px;align-items:center}
+.choice .badge{width:40px;height:40px;box-sizing:border-box;background:#0c142a;border:1px solid currentColor;padding:6px;border-radius:8px;box-shadow:inset 0 0 10px #648cff29}
+.choice .badge,.choice:not(.stage) kbd{grid-row:1/3;margin:0}
+#panel[data-list] .choice:not(.stage) small{grid-column:3;margin:0;line-height:1.45}
+.choice .lv{font:700 13px Consolas,monospace;color:#b7ccef;margin-left:7px;white-space:nowrap}
+.skillStep{display:block;font-size:13px;line-height:1.6;color:#ffda81;margin:6px 0}
+@media(max-width:460px){#panel[data-list] .choice:not(.stage){padding:8px;grid-template-columns:22px 32px 1fr;gap:3px 6px}.choice .badge{width:32px;height:32px;padding:4px}.choice .lv{font-size:11px}.choice b{font-size:15px}}
+/* Different rewards use different colors, headers and sound cues. */
+#panel[data-scene=level]{border-top-color:#5ceaff;background:linear-gradient(160deg,#183e5a,#101935 45%,#091126)}
+#panel[data-scene=level]>code em,#panel[data-scene=level]>h2{color:#95f5ff}
+#panel[data-scene=level]>code{display:inline-block;animation:rise .28s ease-out}
+#panel[data-scene=level]>h2{font-size:clamp(19px,3vw,26px)}
+#panel[data-scene=level] .choice{animation-delay:calc(var(--pos)*50ms);animation-fill-mode:backwards}
+#panel[data-scene=end][data-loss]{border-top-color:#ff445f;background:linear-gradient(155deg,#431d36,#151932 50%,#090d20)}
+#panel[data-loss]>code em{color:#ff7586}
+#rewardFX.auto{color:#83ffd2}
+#rewardFX img.badge{width:25px;height:25px;vertical-align:middle;image-rendering:pixelated;margin-right:7px}
+#lootBar{position:fixed;bottom:20px;left:16px;color:#ffe8a5;font-size:13px;background:#241733ed;border:1px solid #a67d41;border-radius:6px;padding:5px 9px;max-width:49vw}
+#lootBar img{width:17px;height:17px;image-rendering:pixelated;vertical-align:middle;margin:1px 3px}
+#lootBar span{white-space:nowrap}
+#impact{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 75px #ff1737bd;z-index:2}
+#impact b{position:absolute;top:43%;left:53%;font:1000 clamp(22px,4vw,39px)/1 Arial;color:#ffbec1;text-shadow:2px 2px #99001e,0 0 5px #100318}
+#panel[data-scene=chest]{width:min(94vw,775px);padding:clamp(15px,3.5vh,30px) 14px;border:1px solid #a57b3c;border-top:3px solid #ffd576;background:radial-gradient(ellipse at 50% 32%,#774126 0%,#392238 34%,#141326 75%);box-shadow:0 0 70px #ff9c1c2e}
+#panel[data-scene=chest] code em{color:#ffd376;font-size:14px;letter-spacing:.21em}
+#panel[data-scene=chest] h2{margin:6px auto;color:#fff1c1;font-size:clamp(21px,4vw,32px);text-shadow:0 2px 15px #ff9833ad}
+#panel[data-scene=chest] p{margin:7px 0;color:#fce2be;line-height:1.55}
+#panel[data-scene=chest] .primary{background:#ffde87;border-color:#fff0bd;padding:9px 20px;overflow:hidden;position:relative}
+#progressGold{position:absolute;left:0;bottom:0;height:4px;width:100%;background:#ce740d;transform-origin:left}
+.vault{position:relative;margin:0 auto;height:clamp(70px,16vh,117px);mask-image:linear-gradient(transparent,#000 11% 89%,transparent);display:grid;place-items:center;isolation:isolate;overflow:hidden}
+.vault:before{content:"";position:absolute;width:320px;height:320px;background:repeating-conic-gradient(#ffcc752b 0deg 9deg,transparent 9deg 20deg);mask-image:radial-gradient(circle,#000 20%,transparent 70%);animation:shine9 12s linear infinite}
+.vault svg{height:79%;width:auto;max-height:95px;overflow:visible;filter:drop-shadow(0 0 12px #ffbf5d);animation:unlock9 .4s ease-out}
+.vault .lid{transform-origin:50% 50%;animation:lid9 .38s .28s both}
+.vault i,.fracture i{position:absolute;top:50%;left:50%;background:#fff6bb;width:5px;height:5px;animation:shards9 .85s ease-out both;animation-delay:var(--delay);box-shadow:0 0 8px currentColor}
+.treasures{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:12px auto}
+.treasures>div{width:clamp(122px,16vw,136px);padding:12px 3px;display:grid;justify-items:center;gap:7px;border:1px solid #e1ad5d;border-radius:8px;background:linear-gradient(165deg,#633d27,#232039 60%);box-shadow:inset 0 0 18px #ffb62c1c,0 5px 15px #10091796;animation:card9 .34s cubic-bezier(.2,.82,.36,1.3) backwards;animation-delay:var(--delay);font-size:15px}
+.treasures .badge{width:40px;height:40px;margin:0;filter:drop-shadow(0 0 6px currentColor)}
+.treasures small{font-size:12px;color:#ffe199}
+.treasures.jackpot>div{border-color:#ffffc0;box-shadow:inset 0 0 12px #ffb62c66,0 0 10px #ffb62c66}
+#defeat{position:fixed;inset:0;width:100%;height:100%;border:none;border-radius:0;z-index:7;background:radial-gradient(ellipse,#24062140,#19041eee 78%);color:white;overflow:hidden;animation:loss9 .6s both}
+#defeat strong{display:block;font:1000 clamp(38px,10vw,116px)/1 Impact,"Arial Black",sans-serif;letter-spacing:.035em;color:#fff1ee;text-shadow:0 5px #aa1839,0 0 32px #fa244b;animation:slam9 .45s .46s both}
+#defeat code{display:block;margin:22px auto;letter-spacing:.38em;color:#ff8897;animation:rise .4s .7s backwards}
+#defeat small{position:absolute;bottom:9%;width:100%;left:0;animation:rise .3s .9s backwards;color:#f7c3cd}
+.fracture{position:absolute;inset:0;color:#ff233e}
+.fracture i{width:8px;height:8px;background:#ff687d;animation-duration:1.2s}
+.fracture:after{content:"";position:absolute;inset:50% 0 auto;height:3px;box-shadow:0 0 22px #ff3556;background:#fff0e0;animation:cut9 .6s both}
+@keyframes loss9{from{background-color:#ff174444}to{background-color:#1504138c}}
+@keyframes slam9{from{opacity:0;transform:scale(1.7) skew(-6deg)}60%{opacity:1;transform:scale(.96) skew(-6deg)}to{transform:scale(1) skew(-6deg)}}
+@keyframes cut9{from{transform:rotate(-12deg) scaleX(0)}50%{transform:rotate(-12deg) scaleX(1.2)}to{opacity:0;transform:rotate(-12deg) scaleX(1.2)}}
+@keyframes shine9{to{transform:rotate(360deg)}}
+@keyframes unlock9{0%,50%{transform:rotate(-7deg)}25%,75%{transform:rotate(7deg)}}
+@keyframes lid9{to{transform:translateY(-5px) rotate(-7deg)}}
+@keyframes card9{from{opacity:0;transform:translateY(-30px) rotateY(90deg) scale(.72)}}
+@keyframes shards9{0%{opacity:0;transform:translate(0,0)}12%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(195deg)}}
+@media(max-width:680px),(max-height:530px){
+ .treasures{gap:5px;margin:7px auto}.treasures>div{width:max(94px,16%);padding:6px 2px;font-size:12px;gap:3px}.treasures .badge{width:27px;height:27px}.treasures small{font-size:10px}
+ #panel[data-scene=chest] p{font-size:13px}.vault{height:61px}.vault svg{height:55px}
+ #lootBar{left:5px;bottom:6px;max-width:40vw;font-size:11px}#lootBar img{width:13px;height:13px}
+}
+@media(prefers-reduced-motion:reduce){#defeat,#defeat *,#panel[data-scene] *, .vault:before,.fracture:after{animation:none!important}.fracture,.vault i{display:none}.vault .lid{transform:translateY(-5px)}}
+
+#victory{position:fixed;inset:0;z-index:7;width:100%;height:100%;overflow:hidden;border:0;border-radius:0;padding:0;background:radial-gradient(ellipse at 50% 38%,#226172dd,#091839f2 55%,#04091afc);color:#fff9df;animation:veilWin .55s both;isolation:isolate}
+#victory canvas{width:100%;height:100%;pointer-events:none;z-index:-1}
+#victory .medal{display:grid;place-items:center;position:relative;margin:0 auto 3vh;width:min(27vw,19svh,152px);aspect-ratio:1;border:2px solid #ffda78;border-radius:50%;background:radial-gradient(#478f9f,#193051 70%);box-shadow:0 0 0 5px #644427,0 0 0 7px #ffdf85,0 0 50px #ffce5790;animation:winPop .5s .32s backwards}
+.medal img{height:69%;width:auto;image-rendering:pixelated;filter:drop-shadow(0 5px 0 #040d2b5c)}
+.medal svg{position:absolute;top:-23%;width:46%;filter:drop-shadow(0 3px 0 #9a532c)}
+#victory strong{display:block;font:900 min(13vw,16svh,128px)/1 Impact,"Arial Black",sans-serif;letter-spacing:.03em;transform:skew(-7deg);color:#fff4bd;background:linear-gradient(#fff 10%,#ffe89e 52%,#ffbc40 53%,#ffde7d 90%);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px #995323) drop-shadow(0 0 15px #ffbe4144);animation:winTitle .55s .58s backwards}
+#victory b{display:flex;align-items:center;justify-content:center;gap:1em;margin:2.3vh auto;color:#ffdf88;font-size:clamp(18px,3.7svh,32px);letter-spacing:.24em;animation:rise .4s .83s backwards}
+#victory b:before,#victory b:after{content:"";width:14vw;height:2px;background:linear-gradient(90deg,transparent,#ffdc82)}
+#victory b:after{transform:scaleX(-1)}
+#victory code{display:block;letter-spacing:.05em;font-family:inherit;line-height:1.9;font-size:clamp(13px,2.45svh,21px);animation:rise .42s 1.05s backwards}
+#victory em{color:#8bffef}
+#victory small{position:absolute;bottom:5%;left:0;width:100%;color:#bacfe9;animation:rise .3s 1.45s backwards}
+#panel[data-win]{border-top-color:#ffdc82;background:linear-gradient(160deg,#204456,#11172e 65%)}
+#panel[data-win] em,#panel[data-win]>h2{color:#ffdc82}
+@keyframes veilWin{from{opacity:0}}
+@keyframes winPop{from{opacity:0;transform:translateY(32px) scale(.45)}70%{transform:scale(1.08)}}
+@keyframes winTitle{from{opacity:0;transform:skew(-7deg) scale(1.55)}66%{transform:skew(-7deg) scale(.96)}}
+@media(prefers-reduced-motion:reduce){#victory,#victory *{animation:none!important}}
+
+.treeLink{background:linear-gradient(110deg,#193a54,#29224b);border-color:#66cbe5;color:#b5f5ff;padding:9px 16px;margin:4px auto 12px}
+#panel[data-scene=tree]{width:min(96vw,940px);padding:16px clamp(10px,2vw,24px);border-top-color:#79efdc;background:radial-gradient(ellipse at top,#203e50,#101831 65%)}
+#panel[data-scene=tree]>code em{color:#78dcca}
+#panel[data-scene=tree] h2{margin:5px auto}
+.treeStats,.treeButtons{display:flex;justify-content:center;gap:12px;align-items:center;flex-wrap:wrap}
+.treeStats{font-size:15px;margin:6px 0 12px}
+.treeStats img{width:30px}.treeStats span{color:#ffe086;background:#080f24;padding:6px 10px;border-radius:5px}.treeStats span:last-child{color:#a4f2ed}
+.branches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.branch{display:grid;grid-template-rows:auto repeat(3,1fr);gap:12px}
+.branchHead{color:var(--ink);padding:6px 0;box-shadow:inset 0 -2px var(--ink);background:#ffffff08}
+.branchHead small{font-family:Consolas,monospace;margin-left:5px}
+.branchHead kbd{font-size:11px}
+.node{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:5px;text-align:left;padding:10px;border-radius:7px;color:#c4cfe3;border-color:#465371;background:#101831}
+.node:before{content:'';position:absolute;top:-13px;left:50%;height:12px;border-left:2px solid #44567a}
+.node span{font-size:12px;line-height:1.45;flex:1}
+.node b{font-size:15px}
+.node small{display:flex;align-items:center;justify-content:space-between;font-size:11px;gap:4px}
+.node strong{font:700 13px Consolas;color:#ffdd92}
+.node.taken,.node.next:enabled{border-color:var(--ink);color:var(--ink)}
+.node.taken{background:color-mix(in srgb,var(--ink) 18%,#0a1730)}
+.node.taken:before,.node.next:before{border-color:var(--ink)}
+.node:is(.taken,.next) span{color:#e0e8fb}
+.node:enabled:is(:hover,:focus-visible){box-shadow:0 0 12px color-mix(in srgb,var(--ink) 40%,transparent);outline:1px solid var(--ink);outline-offset:2px}
+#panel[data-scene=tree] button:disabled{cursor:default}
+.node:not(.taken):disabled{opacity:.72}
+.treeButtons button,.reroll{padding:8px 15px;font-size:14px}
+.treeButtons button:disabled{opacity:.46;pointer-events:none}
+.treeNote{margin:12px 0;color:#bde6ef;font-size:14px}
+.buildSummary summary,.reroll{cursor:pointer;color:#94ffda;margin:8px auto}
+.buildSummary p{margin:4px auto;font-size:13px;text-align:left}
+@media(max-width:760px){
+.branches{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 8px}
+.treeStats,.treeButtons{gap:6px;font-size:13px}
+.treeButtons button{padding:9px 6px;font-size:12px}
+.node{padding:8px 6px}.node b{font-size:14px}
+#panel[data-scene=tree]{display:flex;flex-direction:column;height:min(94svh,1090px)}
+#panel[data-scene=tree] .branches{overflow:auto;flex:1;min-height:150px;padding:4px;scrollbar-width:thin}
+#panel[data-scene=tree] .keyHelp{display:none}
+.treeButtons{padding:6px 0}
+.treeNote{margin:6px auto;font-size:12px}
+}
+@media(max-height:660px){.node{padding:6px;gap:3px}.treeStats{margin:3px auto}.treeNote{margin:6px auto}.branch{gap:8px}.node:before{height:8px;top:-9px}}
+
+
 </style>
 <canvas id="screenGame"></canvas>
 <main id="home">
 <nav><div class="logo"><i></i><code>TOKYO RIFT</code></div><div class="row"><button id="audio" aria-label="音声切り替え"></button><button onclick="catalog()">図鑑</button><button onclick="help()">ⓘ　遊び方</button></div></nav>
 <header><h1>東京<span>異変</span></h1><div>TOKYO RIFT</div></header>
-<section><h3>キャラクター選択 <code id="count"></code></h3><div id="slots"></div></section>
-<footer><span id="status">◇　このブラウザに自動保存</span><code>VER. 0.6.0</code></footer>
+<section><h3>キャラクター選択 <code id="count"></code><small style="font-size:12px">キー 1〜5</small></h3><div id="slots"></div></section>
+<footer><span id="status">◇　このブラウザに自動保存</span><code>VER. 0.10.0 配信テスト</code></footer>
 </main>
-<button hidden id="pause" onclick="pauseGame()">Ⅱ</button><div id="action"><button id="explain" aria-label="固有能力の説明を開いて一時停止" onclick="pauseGame()">ⓘ</button><button hidden id="cast" aria-describedby="skillTip"></button><div id="skillTip" role="tooltip"></div></div>
-<div id="missionBar" hidden></div>
+<button aria-label="一時停止" hidden id="pause" onclick="pauseGame()">Ⅱ</button><div id="action"><button id="explain" aria-label="固有能力の説明を開いて一時停止" onclick="pauseGame()">ⓘ</button><button hidden id="cast" aria-describedby="skillTip"></button><div id="skillTip" role="tooltip"></div></div>
+<button type="button" id="victory" hidden onclick="finishScene()"></button>
+<button type="button" id="defeat" hidden onclick="finishScene()"></button>
+<div id="hud" hidden>
+ <div id="impact" hidden><b></b></div><div id="lootBar" hidden></div>
+ <div id="strip">
+  <div id="meters">
+   <div id="topStats"><div id="health"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-4 4 7-2 12 5 17-2 28 4 21 12Z"/></svg><small>HP</small><span aria-label="現在HP" id="hpNow"></span><b id="hpMax"></b></div><span id="rank"></span></div>
+   <div class="meter"><i id="hpFill"></i></div>
+   <div id="xpLine">EXP<div class="meter"><i id="xpFill"></i></div><span id="xpNumber"></span></div>
+  </div>
+  <div id="timerWrap"><div id="clockRead"></div><div id="stageRead"></div></div>
+  <div id="defeats"><small>撃破数</small><span id="killRead"></span></div>
+ </div>
+ <div id="buffList"></div>
+ <div id="notices"><div id="popTitle" hidden><div id="popName"></div><span id="popDetail"></span></div><div id="missionBar" hidden></div><div id="ribbon" hidden></div></div>
+ <div id="rewardFX" hidden></div><div id="castRead" hidden></div>
+</div>
 <div id="overlay" hidden><article id="panel"></article></div>
 <script>
 'use strict'
 const $=id=>document.getElementById(id),cv=$('screenGame'),ctx=cv.getContext('2d')
+let revealTimer=null
 let W,H,bg,mode='home',slot,skin,game,sound=true,ac
 function tone(hz=520,d=.09,end=hz*1.3){
  if(!sound||!window.AudioContext)return
@@ -103,7 +321,8 @@ function fx(kind,id=0){
  v.gain.setValueAtTime(.0001,at);v.gain.linearRampToValueAtTime(volume,at+.004);v.gain.exponentialRampToValueAtTime(.0001,at+len)
  o.connect(v).connect(ac.destination);o.start(at);o.stop(at+len+.005)
  }
- function noise(freq,len,level){
+ function noise(freq,len,level,delay=0){
+ const at=t+delay
  if(!noiseBuffer){
  noiseBuffer=ac.createBuffer(1,Math.floor(ac.sampleRate*.6),ac.sampleRate)
  const a=noiseBuffer.getChannelData(0)
@@ -112,12 +331,42 @@ function fx(kind,id=0){
  }
  const o=ac.createBufferSource(),v=ac.createGain(),f=ac.createBiquadFilter()
  o.buffer=noiseBuffer;f.type='bandpass';f.frequency.value=freq
- v.gain.setValueAtTime(level,t);v.gain.exponentialRampToValueAtTime(.0001,t+len)
- o.connect(f).connect(v).connect(ac.destination);o.start(t);o.stop(t+len)
+ v.gain.setValueAtTime(level,at);v.gain.exponentialRampToValueAtTime(.0001,at+len)
+ o.connect(f).connect(v).connect(ac.destination);o.start(at);o.stop(at+len)
  }
  if(kind==='fire'){glide(740,160,.09,.043,'triangle');noise(4200,.055,.048)}
  if(kind==='hit'){noise(1900,.075,.09);glide(225,65,.07,.052)}
- if(kind==='hurt'){noise(650,.25,.22);glide(145,38,.28,.15);glide(190,60,.16,.035,'sawtooth')}
+ if(kind==='hurt'){
+ for(let i=0;i<3;i++){
+ const delay=i*.085
+ noise(1800-i*430,.105,.20-i*.03,delay)
+ glide(210-i*32,44,.16,.19-i*.03,'sine',delay)
+ glide(390-i*55,70,.07,.047,'triangle',delay)
+ }
+ }
+ if(kind==='victory'){
+ glide(160,850,.42,.06,'sine')
+ ;[60,64,67,72,76,79,84].forEach((m,i)=>note(m,t+.12+i*.105,.5,.06,'triangle'))
+ for(const m of [48,55,64,67,72])note(m,t+.79,1.22,.04,'triangle')
+ for(const m of [84,88,91])note(m,t+1.15+(m-84)*.06,.55,.024,'sine')
+ }
+ if(kind==='defeat'){
+ noise(440,.56,.22);glide(118,29,1.15,.18)
+ ;[57,52,48,41].forEach((m,j)=>note(m,t+.22+.22*j,.85,.07,'triangle'))
+ glide(94,38,1.25,.14,'sine',.53)
+ }
+ if(kind==='open'){
+ noise(3500,.14,.1);glide(120,340,.25,.09,'triangle')
+ for(let j=0;j<id;j++){
+ const at=t+.36+j*.15
+ note([72,76,79,84,88][j],at,.41,.064,'triangle')
+ note([84,88,91,96,100][j],at,.25,.025,'sine')
+ }
+ if(id===5)for(const m of [72,79,84,88])note(m,t+1.15,.69,.045,'sine')
+ }
+ if(kind==='level')for(let i=0;i<3;i++)note([67,74,83][i],t+i*.07,.35,.055,'triangle')
+ if(kind==='auto')glide(660,990,.14,.055,'sine')
+
  if(kind==='bolt'){noise(5600,.19,.12);glide(1590,280,.14,.038,'square')}
  if(kind==='meteor'){glide(510,60,.24,.08);glide(118,35,.33,.12,'sine',.06);noise(850,.27,.14)}
  if(kind==='item'||kind==='cast'){
@@ -126,7 +375,12 @@ function fx(kind,id=0){
  chord.forEach((n,i)=>note(base+n,t+i*(castSound ? .065:.043),castSound ? .5:.24,.045,'triangle'))
  if(castSound){
  glide(68,39,.48,.13)
- if([0,5,27].includes(id)){
+ if(id===45){
+ for(let i=0;i<4;i++)glide(260+i*50,96+i*24,.7,.035,'sine',i*.1)
+ }else if(id===27||id===5){
+ for(let i=0;i<8;i++)glide(2400+i*110,800+i*170,.065,.027,'triangle',i*.09)
+ noise(6200,.48,.095)
+ }else if(id===0){
  for(let i=0;i<5;i++)glide(1800-i*170,650,.115,.04,'sine',i*.08)
  noise(5000,.38,.085)
  }else if([4,9,15,18,22].includes(id)){
@@ -414,6 +668,18 @@ const moreLate=[
 ]
 for(const [name,desc,act,next,detail,awaken] of moreLate)powers.push([name,desc,8,act,[next,detail,16,awaken]])
 
+// One motif per ability ID. Visual motion never consumes combat RNG.
+const motifs=`
+clock gate ward star heal frost void shadow rune blood
+bolt spiral fire blade coin ward gem blade wing fire
+wind bolt blood meteor coin sun shadow frost ward star
+beam petal eye meteor blood void rune blade sun heal
+wind meteor wing blood gate ghost ward gem star shadow
+clock blade beam heal rune blade clock eye star meteor
+fire beam wave eye heal meteor gate leaf void claw
+void wind coin clock bolt ward blade fire claw rune
+wing shadow heal sun thread rune claw beam quake rune
+blood star wave quake wing shadow petal clock coin star`.trim().split(/\s+/)
 const powerOf=g=>g.ascended?powers[g.id][4]:powers[g.id]
 const durationNames={rewind:'巻戻し',spring:'自然回復',ghost:'誘爆',steel:'鉄壁',hunt:'狩人',ice:'凍結',gravity:'重力波',slow:'鈍足',clone:'分身',dash:'加速',rapid:'連射',drain:'吸血',mirror:'反転',boom:'爆裂',study:'経験倍増',blades:'回転刃',phoenix:'復活',rage:'暴走',thunder:'落雷',tiny:'影',army:'軍勢',shield:'無敵'}
 const timers=[...Object.keys(durationNames),'boltCD','waveCD','bladeCD','impactCD']
@@ -483,20 +749,55 @@ function save(){
 }
 function esc(s){let a=document.createElement('div');a.textContent=s;return a.innerHTML}
 function pic(i){return '<img alt="" src="'+heroes[i].toDataURL()+'">'}
+// Original pixel badges in upgrade, support, then evolution order.
+const badgeArt=[
+ ['68dfff','......aaa./....aawwaa/...aawwwwa/..aawwwwaa/.a.aawwaa./..a.aaaa../.a.a.aa.../..a.a...../.a.a....../a.........'],
+ ['9dcaff','....aa..aa/.a..ww..ww/aw..aa..aa/aa......../....aa..aa/.a..ww..ww/aw..aa..aa/aa......../....aa..aa/....ww..ww'],
+ ['ffd36a','....aaaa../...awaa.../..awaa..../.awaaaaaa./aaaaawaa../....awa.../...awa..../..awa...../..aa....../.a........'],
+ ['bc98ff','....aa..../..aa..aa../.a..ww..a./a..w..w..a/a.w.aa.w.a/a.w.aa.w.a/a..w..w..a/.a..ww..a./..aa..aa../....aa....'],
+ ['ff6c96','........../.aaa..aaa./aawaaaaaaa/awaaaaaaaa/aaaaaaaaaa/.aaaaaaaa./..aaaaaa../...aaaa.../....aa..../..........'],
+ ['61ffd1','..aa...aa./...aa...aa/a..aaa..aa/.a..aaa..a/..a..aww.a/..a..aww.a/.a..aaa..a/a..aaa..aa/...aa...aa/..aa...aa.'],
+ ['86c7ff','....ww..../.aaawwaaa./aawwwwwwaa/aawwaaaaaa/aawwaaaaaa/.aawwaaaa./.aawwaaaa./..aawwaa../...aaaa.../....aa....'],
+ ['53f1ff','...a..a.../...a..a.../...a..aw../...a..aww./aawwwwwwww/aawwwwwwww/...a..aww./...a..aw../...a..a.../...a..a...'],
+ ['ff806c','....aa..../..aaaaaa../.aa.aa.aa./.a......a./aaa.ww.aaa/aaa.ww.aaa/.a......a./.aa.aa.aa./..aaaaaa../....aa....'],
+ ['ffa756','......aa../.....awaa./....awwwaa/...aawwwa./..aaaaaa../.waaaaa.../..waaa..../.a.wa...../a.a.wa..../.a........'],
+ ['75ffd0','aa......aa/aaa....aaa/..aaaaaa../.aawwwwaa./.aaabbaaa./..aaaaaa../.a..aa..a./aa..ww..aa/....aa..../....aa....'],
+ ['ff7291','...aaaa.../...awwa.../...awwa.../aaaawwaaaa/awwwwwwwwa/awwwwwwwwa/aaaawwaaaa/...awwa.../...awwa.../...aaaa...'],
+ ['ff965a','a...aa...a/.a..aa..a./..a.aa.a../...awwa.../aaawwwwaaa/aaawwwwaaa/...awwa.../..a.aa.a../.a..aa..a./a...aa...a'],
+ ['7abaff','...aaaa.../..a....a../.a...w..a./a...ww...a/a..www.w.a/www..www.w/a....ww..a/.a...w..a./..a....a../...aaaa...'],
+ ['ff824f','.....a..../....aa..../...aaaa.../.a.aaaaa../.aaaaaaa../aaawwaaaaa/aawwwwwaaa/.awwwwwaa./..awwwaa../...aaaa...'],
+ ['6deaff','..aaaaaa../.a......a./a...aa...a/a...ww...a/a.awwwwa.a/a...ww...a/.a..aa..a./..a....a../...aaaa.../....aa....'],
+ ['ffdf79','....aa..../...awwa.../..awwwwa../.awawwaaa./aawawwaaaa/...awwa.../a..awwa..a/.a.awwa.a./..aaaaaa../...aaaa...'],
+ ['75efff','...aa...aa/..awa..awa/.awa..awa./aaaaa.aaaa/..aw...aw./.aw...aw../.a....a.../a....a..../........../..........'],
+ ['ff663c','....a..a../.a..aaaa../.aaaaaa.a./aaa....aaa/aa..ww..aa/aa.w..w.aa/aaa....aaa/.aaaaaaaa./..aaaaaa../..........'],
+ ['ffbd78','..a..a...a/.a..a...a./...a..aa../..a..aa..a/....aa..a./.aaaaa..../aawwaa.a../awwwaa..../aawwaa..../.aaaa.....']
+].map(([hex,rows])=>{
+ const color='#'+hex
+ const url=sprite(rows.split('/'),{a:color,w:'#fff',b:'#112444'}).toDataURL()
+ return '<img class="badge" alt="" style="color:'+color+'" src="'+url+'">'
+})
+
+
 function home(){
  mode='home';game=null;closePanel();$('home').hidden=false;ctx.drawImage(bg,0,0,W,H)
  $('count').textContent=saves.filter(Boolean).length+' / 5'
  $('slots').innerHTML=saves.map((p,i)=>'<button class="slot '+(i===saves.indexOf(null)?'first':'')+'" onclick="choose('+i+')"><code>SLOT 0'+(i+1)+'</code>'+(p?pic(p.skin)+esc(p.name)+'<small>'+powers[p.id][0]+'</small>':'<b>＋</b>新規作成')+'</button>').join('')
  if(!available)save()
 }
+function tierInfo(g){
+ const t=skillTier(g),next=(t+1)*10
+ const waiting=powerOf(g)[4]
+ const effect=t?'周囲の通常敵を一掃。重装の金剛鬼・強敵に'+(160*t*t)+'、ボスに最大HPの'+Math.min(30,3*t)+'％の追加ダメージ。持続強化の時間 +'+4*t+'％。':'Lv.10で範囲必殺攻撃を獲得。'
+ return '<span class="skillStep">固有強化 +'+t+'　次はLv.'+next+'<br>'+(waiting?'覚醒後に有効。':'')+effect+'</span>'
+}
 function refreshAbilityTip(g){
  const a=powerOf(g),tip=$('skillTip'),secs=Math.ceil(g.cd)
- const stamp=[g.id,g.ascended,secs,a[4]?Math.ceil(90-g.time):0].join('-')
+ const stamp=[g.id,skillTier(g),g.ascended,secs,a[4]?Math.ceil(90-g.time):0].join('-')
  if(tip.dataset.stamp===stamp)return
  tip.dataset.stamp=stamp
  tip.innerHTML='<div class="row"><b>'+a[0]+'</b><em>'+(a[4]?'F':g.ascended?'覚醒 EX':'EX')+'</em></div>'+a[1]+
  (a[4]?'<br><em>あと'+Math.ceil(90-g.time)+'秒で '+a[4][0]+' に覚醒</em><br>'+a[4][1]+'<br>'+awakenText:g.ascended?'<br>'+awakenText:'')+
- '<small>再使用 '+a[2]+'秒　／　'+(secs?'あと'+secs+'秒':'発動可能')+'</small>'
+ tierInfo(g)+'<small>再使用 '+cooldown(g,a)+'秒　／　'+(secs?'あと'+secs+'秒':'発動可能')+'</small>'
 }
 function refreshMission(g){
  const bar=$('missionBar'),m=g.mission,r=g.eventResult,next=schedules[g.stageId][g.eventIndex]
@@ -506,19 +807,152 @@ function refreshMission(g){
  else if(next&&next[0]-g.time<=5)html='まもなく <b>'+missions[next[1]][0]+'</b>　'+Math.ceil(next[0]-g.time)+'秒'
  bar.hidden=mode!=='play'||!html
  if(!bar.hidden){
- bar.style.top=Math.ceil(26*innerHeight/H)+'px'
+ 
  if(bar.dataset.html!==html){bar.innerHTML=html;bar.dataset.html=html}
  }
 }
-function closePanel(){$('missionBar').hidden=true;$('overlay').hidden=true;$('cast').hidden=$('pause').hidden=mode!=='play'}
-function modal(tag,title,content){
+const reducedFX=matchMedia('(prefers-reduced-motion: reduce)')
+function shards(n,r,delay){
+ return Array.from({length:n},(_,i)=>{
+ const a=i*2.4,d=r*(.36+.64*((i*19)%31)/31)
+ return '<i style="--x:'+Math.round(Math.cos(a)*d)+'px;--y:'+Math.round(Math.sin(a)*d*.69)+'px;--delay:'+(delay+(i%6)*.026)+'s"></i>'
+ }).join('')
+}
+const vaultArt=`<svg viewBox="0 0 40 34" shape-rendering="crispEdges" aria-hidden="true">
+<path fill="#ffd867" d="M4 16h32v14H4z"/><path fill="#863040" d="M7 18h26v10H7z"/>
+<path fill="#d75439" d="M8 19h24v4H8z"/><path fill="#ffb833" d="M8 17h3v12H8zm21 0h3v12h-3zM4 27h32v2H4z"/>
+<path fill="#ffdf64" d="M2 15h36v3H2zM16 17h8v7h-8z"/><path fill="#622238" d="M19 18h2v4h-2z"/>
+<path fill="#ffffbf" d="M4 15l3-6 5 3 4-8 4 6 6-8 1 9 6-4 3 8z"/>
+<g class="lid"><path fill="#ffa933" d="M3 14V8h3V6h28v2h3v6z"/><path fill="#b94235" d="M6 9h28v4H6z"/><path fill="#ffe57c" d="M5 7h30v2H5zM8 9h3v4H8zm21 0h3v4h-3z"/></g>
+</svg>`
+function showChest(g,{cards,final}){
+ mode='chest';clearInput()
+ g.sceneTime=0;g.sceneDuration=2.85+cards.length*.25
+ const jackpot=cards.length===5
+ const title=(jackpot?'大当たり！　':'')+cards.length+'種の強化を獲得'
+ const loot=cards.map(([i,effect],j)=>'<div style="--delay:'+(0.36+j*.15)+'s">'+badgeArt[i]+'<b>'+upgrades[i][0]+'</b><small>'+effect+'</small></div>').join('')
+ modal(final?'BOSS CHEST　／　ボス宝箱':'TREASURE　／　宝箱',title,
+ '<div class="vault" aria-hidden="true">'+vaultArt+shards(34,168,.26)+'</div><div class="treasures'+(jackpot?' jackpot':'')+'">'+loot+'</div>'+
+ '<p><b>すべて自動発動　各15秒</b><br>'+(final?'HP全回復　EXP +50%':'HP +25　EXP +20%')+'　固有能力再装填</p>'+
+ '<button class="primary" onclick="finishScene()">Enter で再開　／　自動で戻る<i id="progressGold"></i></button>')
+ if(!reducedFX.matches){
+ const heading=$('panel').querySelector('h2')
+ heading.animate([{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1.05)'},{opacity:1,transform:'scale(1)'}],{duration:310,delay:320,fill:'backwards'})
+ }
+ fx('open',cards.length)
+}
+function victoryScene(g){
+ mode='victory';g.sceneTime=0;g.sceneDuration=4.2
+ $('overlay').hidden=true
+ const el=$('victory')
+ el.innerHTML='<canvas aria-hidden="true"></canvas><span class="medal">'+pic(saves[slot].skin)+
+ '<svg aria-hidden="true" viewBox="0 0 32 22"><path fill="#ffb72c" d="M0 4l9 6 7-10 7 10 9-6-4 17H4z"/><path fill="#ffed91" d="M0 4l9 6 7-10 7 10 9-6-2 8H2zM4 17h24v3H4z"/><path fill="#ff5758" d="M16 5l4 5-4 5-4-5z"/></svg></span>'+
+ '<strong>STAGE CLEAR</strong><b>異変鎮圧</b><code>'+g.stage.name+'　'+clock(g.time)+' 生存<br>撃破 '+g.kills.toLocaleString('ja-JP')+' 体　<em>覚醒の欠片 +'+g.reward+'</em></code><small>Enter・タップで結果へ</small>'
+ el.hidden=false
+ paintVictory(g)
+ fx('victory')
+}
+function paintVictory(g){
+ const c=$('victory').firstElementChild
+ const w=Math.ceil(innerWidth/2),h=Math.ceil(innerHeight/2)
+ if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ const pen=c.getContext('2d'),t=reducedFX.matches?1.65:g.sceneTime
+ pen.clearRect(0,0,w,h)
+ const colors=['#ffe579','#ff9461','#8bfbea','#fff6d1','#83bdff']
+ if(t<.85){
+ pen.strokeStyle='#fff4a8';pen.globalAlpha=1-t/.85;pen.lineWidth=3
+ pen.beginPath();pen.arc(w/2,h/2,Math.hypot(w,h)*t*.82,0,Math.PI*2);pen.stroke()
+ }
+ for(let i=0;i<9;i++){
+ const age=t-.32-i*.38
+ if(age<0||age>1.14)continue
+ const x=w*(i%2 ? .82:.18)+w*.07*Math.sin(i*5),y=h*(.17+(i*7%5)*.13)
+ for(let j=0;j<32;j++){
+ const a=j*Math.PI/16,r=Math.min(w,h)*(.14+j%3*.04)*(1-Math.exp(-age*3.2))
+ pen.fillStyle=colors[(i+j%2)%5]
+ for(let k=0;k<4;k++){
+ const d=r*(1-k*.054)
+ pen.globalAlpha=(1-age/1.14)*(1-k*.22)
+ pen.fillRect(Math.round(x+Math.cos(a)*d),Math.round(y+Math.sin(a)*d+age*age*26),2,2)
+ }
+ }
+ }
+ for(let i=0;i<115;i++){
+ const x=(i*.618034%1)*w+Math.cos(t*3+i)*11,y=(i*.413+t*(.14+i%7*.019))%1*h
+ pen.globalAlpha=Math.min(1,t*2)*(.55+.35*Math.cos(i+t*6))*(Math.abs(x-w/2)<w*.29 ? .32:1)
+ pen.fillStyle=colors[i%5]
+ pen.fillRect(Math.round(x),Math.round(y),i%3+1,1+i%4)
+ }
+}
+
+
+function defeatScene(g){
+ mode='defeat';g.sceneTime=0;g.sceneDuration=2.5
+ $('overlay').hidden=true
+ $('defeat').innerHTML='<span class="fracture">'+shards(48,Math.min(innerWidth,innerHeight)*.61,.04)+'</span><strong>GAME OVER</strong><code>戦 闘 不 能　／　'+clock(g.time)+'</code><small>Enter・タップで結果へ</small>'
+ $('defeat').hidden=false
+ fx('defeat')
+}
+function finishScene(){
+ if(mode==='defeat'||mode==='victory'){
+ $(mode).hidden=true;$('overlay').hidden=false
+ mode='end';clearInput()
+ }else if(mode==='chest'){
+ resume()
+ checkLevel(game)
+ if(document.hidden||!document.hasFocus())pauseGame()
+ }
+}
+function sceneFrame(dt){
+ const g=game
+ if(document.hidden||!document.hasFocus())return
+ g.sceneTime+=dt
+ if(mode==='victory'&&!reducedFX.matches)paintVictory(g)
+ if(mode==='chest')$('progressGold').style.transform='scaleX('+Math.max(0,1-g.sceneTime/g.sceneDuration)+')'
+ if(g.sceneTime>=g.sceneDuration)finishScene()
+}
+function chestSummary(g){
+ const rows=chestPool.filter(([i])=>boon(g,i)).map(([i,desc])=>badgeArt[i]+upgrades[i][0]+'　'+desc+'　残り'+Math.ceil(g.chestBoost[i]-g.time)+'秒')
+ return rows.length?'<p style="color:#ffdc92">宝箱の追加強化<br>'+rows.join('<br>')+'</p>':''
+}
+function paintFeedback(g){
+ const impact=$('impact'),hit=g.impact,age=hit?g.time-hit.at:1
+ impact.hidden=age>=.36
+ if(!impact.hidden){
+ impact.style.opacity=1-age/.36
+ impact.firstElementChild.textContent='−'+hit.damage
+ if(!reducedFX.matches)impact.firstElementChild.style.transform='translateY('+(-age*85)+'px)'
+ }
+ const bar=$('lootBar')
+ const stamp=g.chestBoost.map(t=>Math.max(0,Math.ceil(t-g.time))).join(',')
+ if(bar.dataset.stamp!==stamp){
+ bar.dataset.stamp=stamp
+ const active=chestPool.filter(([i])=>boon(g,i))
+ bar.hidden=!active.length
+ bar.innerHTML=active.length?'宝箱 '+active.map(([i])=>'<span>'+badgeArt[i]+Math.ceil(g.chestBoost[i]-g.time)+'s</span>').join(' '):''
+ }
+}
+
+
+function closePanel(){$('rewardFX').hidden=true;$('home').inert=false;$('hud').hidden=mode!=='play';$('missionBar').hidden=true;$('overlay').hidden=true;$('cast').hidden=$('pause').hidden=mode!=='play'}
+function modal(tag,title,content){$('rewardFX').hidden=true;$('home').inert=true;$('hud').hidden=true;
  $('missionBar').hidden=true;$('overlay').hidden=false;$('cast').hidden=$('pause').hidden=true
  $('panel').innerHTML='<code><em>'+tag+'</em></code><h2>'+title+'</h2>'+content
+ const panel=$('panel'),options=panel.querySelectorAll('.choice')
+ panel.dataset.scene=mode
+ panel.toggleAttribute('data-win',tag==='MISSION CLEAR')
+ panel.toggleAttribute('data-loss',mode==='end'&&game?.hp<=0)
+ panel.scrollTop=0
+ panel.toggleAttribute('data-list',!!options.length)
+ if(options.length){
+ panel.querySelector('h2').insertAdjacentHTML('afterend','<div class="keyHelp">数字 1'+(options.length>1?'〜'+options.length:'')+' で即決　／　↑ ↓ で選択 → <kbd>Enter</kbd> 決定</div>')
+ options[0].focus({preventScroll:true})
+ }else if($('name'))$('name').focus({preventScroll:true})
 }
 function buttons(ok,fn,back='home()',label='戻る'){return '<div class="row"><button onclick="'+back+'">'+label+'</button><button class="primary" onclick="'+fn+'">'+ok+'</button></div>'}
 const awakenText='覚醒時に全回復。以降、強敵・ボスへの魔弾直撃 +35%。'
-function description(a){
- return a[1]+'（再使用 '+a[2]+'秒）'+(a[4]?'<br><em>毎戦90秒生存で自動覚醒 → '+a[4][0]+'</em><br>'+a[4][1]+'（再使用 '+a[4][2]+'秒）<br>'+awakenText:'')
+function description(a,g=null){
+ return a[1]+'（再使用 '+(g?cooldown(g,a):a[2])+'秒）'+(a[4]?'<br><em>毎戦90秒生存で自動覚醒 → '+a[4][0]+'</em><br>'+a[4][1]+'（再使用 '+(g?cooldown(g,a[4]):a[4][2])+'秒）<br>'+awakenText:'')
 }
 function catalog(tab=0,term=''){
  const categories=[powers.filter(a=>!a[4]),powers.filter(a=>a[4]),items.slice(1)]
@@ -538,36 +972,135 @@ function searchGuide(){
  }
  $('nothing').hidden=!!count;$('results').scrollTop=0
 }
-function help(){modal('HOW TO PLAY','遊び方','<p>ステージを選び、残り時間が00:00になるまで生き残ろう。ボス撃破は任意。</p><p>移動　WASD・矢印キー・画面ドラッグ<br>攻撃　近くの敵へ自動発射。敵がいない時は向いている方向へ直進<br>固有能力　スペースキー・右下のボタン<br>能力説明　ボタンにカーソルを合わせるか、隣のⓘで一時停止<br>一時停止　Esc・右上のⅡ</p><p>時間限定のイベントは達成すると報酬がもらえます。未達成でも戦闘は続きます。<br>結晶を拾い、3択で強化しよう。<br>強敵の宝箱で強化。ボスの宝箱は全回復。<br>Lv.35以降は経験値で自動強化・回復。<br>赤い予告円から離れるか、能力で対処！<br>アイテム16種の効果はタイトルの図鑑へ。<br>Fランクは毎戦90秒生存でEXに覚醒！<br>全回復し、強敵とボスへの魔弾直撃 +35%<br>戦闘ごとにレベルは1に戻ります。<br>固有能力と最高記録はキャラごとに保存。</p><em>進化条件</em>'+recipeList()+'<br><button onclick="home()">閉じる</button>')}
+function help(){modal('HOW TO PLAY','遊び方','<p>ステージを選び、残り時間が00:00になるまで生き残ろう。ボス撃破は任意。</p><p>移動　WASD・矢印キー・画面ドラッグ<br>攻撃　近くの敵へ自動発射。敵がいない時は向いている方向へ直進<br>固有能力　スペースキー・右下のボタン<br>能力説明　ボタンにカーソルを合わせるか、隣のⓘで一時停止<br>一時停止　Esc・右上のⅡ<br>強化とステージ　1〜3（テンキー可）<br>矢印で選択、Enterで決定。結果はEnterで再挑戦、Escでステージ選択。</p><p>時間限定のイベントは達成すると報酬がもらえます。未達成でも戦闘は続きます。<br>結晶を拾い、3択で強化しよう。<br>宝箱で2・3・5種の強化が各15秒間発動。重複時は時間を延長。ボス箱は3種以上＋全回復。<br>宝箱の演出中は時間停止。Enterでスキップ。<br>Lv.5以降は2レベルごとに3択。間のレベルは選んだ強化を優先して自動成長。<br>Lv.10ごとに固有能力も自動強化。発動時に周囲の通常敵を一掃し、ボスにも追加ダメージ。Fは覚醒後に反映。<br>通常強化14種。全て最大になると特別支援を選べます。<br>宝箱で経験値20％、ボス箱なら50％を獲得。<br>赤い予告円から離れるか、能力で対処！<br>アイテム16種の効果はタイトルの図鑑へ。<br>Fランクは毎戦90秒生存でEXに覚醒！<br>全回復し、強敵とボスへの魔弾直撃 +35%<br>戦闘ごとにレベルは1に戻ります。<br>固有能力と最高記録はキャラごとに保存。<br>クリアで得た欠片はキャラ詳細の覚醒スキルツリーで使用。合計6つまで習得でき、振り直しは無料。</p><em>進化条件</em>'+recipeList()+'<br><button onclick="home()">閉じる</button>')}
 function choose(i){
  tone();slot=i;if(saves[i])return info()
  skin=0
- modal('SLOT 0'+(i+1),'キャラクター作成','<input id="name" maxlength="10" placeholder="名前（10文字以内）" aria-label="名前"><p>外見を選択</p><div class="row">'+heroes.map((_,i)=>'<button aria-label="外見'+(i+1)+'" class="skin '+(!i?'selected':'')+'" onclick="skin='+i+';document.querySelector(\'.selected\').classList.remove(\'selected\');this.classList.add(\'selected\')">'+pic(i)+'</button>').join('')+'</div><p>作成時に <em>全100種から固有能力</em> を1つ抽選。<br>EX 50種・大器晩成のF 50種<br>保存中と直近5回の能力は抽選対象外。<br>このキャラの能力は変更できません。</p>'+buttons('覚醒する','awaken()'))
+ modal('SLOT 0'+(i+1),'キャラクター作成','<input id="name" maxlength="10" placeholder="名前（10文字以内）" aria-label="名前"><p>外見を選択</p><div class="row">'+heroes.map((_,i)=>'<button aria-label="外見'+(i+1)+'" class="skin '+(!i?'selected':'')+'" onclick="skin='+i+';document.querySelector(\'.selected\').classList.remove(\'selected\');this.classList.add(\'selected\')">'+pic(i)+'</button>').join('')+'</div><p>作成時に <em>全100種から固有能力</em> を1つ抽選。<br>EX 50種・大器晩成のF 50種<br>保存中と直近5回の能力は抽選対象外。<br>このキャラの能力は変更できません。</p>'+buttons('覚醒する','awaken()')+'<div class="keyHelp">名前入力後に Enter で覚醒　／　Tab で外見を選択</div>')
 }
 function awaken(){
  if(saves[slot])return
  saves[slot]={name:$('name').value.trim()||'覚醒者0'+(slot+1),skin,id:drawPower(),best:0,kills:0,wins:0}
- save();tone(130,.8,1250);modal('AWAKENING','覚醒を確認しました','<p>固有能力を付与しています…</p>')
- setTimeout(()=>info(true),850)
+ save();tone(130,.8,1250);modal('AWAKENING','覚醒を確認しました','<p>固有能力を付与しています…</p><div class="keyHelp"><kbd>Enter</kbd> で演出をスキップ</div>')
+ revealTimer=setTimeout(revealAbility,850)
+}
+function revealAbility(){
+ if(revealTimer===null)return
+ clearTimeout(revealTimer);revealTimer=null;info(true)
 }
 function clock(t){return [Math.floor(t/60),Math.floor(t%60)].map(x=>String(x).padStart(2,'0')).join(':')}
+let draft=null
+function treeLink(p){
+ return '<button class="treeLink" onclick="openTree()">◆ 覚醒スキルツリー　'+treeCount(skillsOf(p))+' / '+treeLimit+'　<kbd>T</kbd></button>'
+}
+function openTree(){
+ const p=saves[slot]
+ draft=skillsOf(p);mode='tree';game=null
+ $('home').hidden=false;ctx.drawImage(bg,0,0,W,H)
+ renderTree()
+}
+function renderTree(message='',focusId=''){
+ const p=saves[slot],free=(p.shards||0)-treeCost(draft),used=treeCount(draft)
+ const changed=draft.some((v,i)=>v!==skillsOf(p)[i])
+ const top=$('panel').scrollTop,inside=$('panel').querySelector('.branches')?.scrollTop||0
+ const columns=paths.map(([branch,color,nodes],i)=>{
+ const depth=draft[i]
+ return '<div class="branch" style="--ink:'+color+'"><div class="branchHead"><kbd>'+(i+1)+'</kbd> '+branch+' <small>'+depth+'/3</small></div>'+
+ nodes.map(([icon,name,desc],j)=>{
+ const taken=j<depth,undo=j===depth-1,next=j===depth
+ const enabled=undo||next&&free>=treeCosts[j]&&used<treeLimit
+ const caption=undo?'✓ 習得　− 戻す':taken?'✓ 習得':!next?'前段階が必要':used===treeLimit?'上限に到達':free<treeCosts[j]?'あと'+(treeCosts[j]-free)+'個':'＋ 習得'
+ return '<button id="node'+i+j+'" class="node '+(taken?'taken':next?'next':'')+'" '+(enabled?'':'disabled')+' onclick="branchStep('+i+','+j+')">'+
+ '<b>'+badgeArt[icon]+name+'</b><span>'+desc+'</span><small><strong>◆ '+treeCosts[j]+'</strong>'+caption+'</small></button>'
+ }).join('')+'</div>'
+ }).join('')
+ modal('AWAKENING　 /　 SLOT 0'+(slot+1),'覚醒スキルツリー',
+ '<div class="treeStats">'+pic(p.skin)+esc(p.name)+'<span>残り ◆ '+free+' 個</span><span>習得 '+used+' / '+treeLimit+'</span></div>'+
+ '<div class="branches">'+columns+'</div>'+
+ '<div class="treeNote" role="status">'+(message||(changed?'未保存　「保存する」で次の出撃から反映':'上から順に習得。各系統の最後のスキルを押すと欠片が戻ります。'))+'</div>'+
+ '<div class="treeButtons"><button onclick="info()">戻る</button><button id="refund" onclick="resetTree()" '+(!used?'disabled':'')+'>全て振り直す（◆ '+treeCost(draft)+'）</button><button id="saveBuild" class="primary" onclick="saveTree()" '+(!changed?'disabled':'')+'>保存する</button></div>'+
+ '<div class="keyHelp">1〜4 で習得　／　Shift + 数字 で戻す　／　S で保存　／　Esc で変更を破棄</div>'+
+ (!available?'<em>保存不可・このページ内のみ有効</em>':''))
+ if(focusId){
+ $('panel').scrollTop=top
+ $('panel').querySelector('.branches').scrollTop=inside
+ const el=$(focusId)
+ if(el&&!el.disabled&&focusId.startsWith('node')){el.focus({preventScroll:true});el.scrollIntoView({block:'nearest'})}
+ }
+}
+function branchStep(i,j){
+ if(mode!=='tree'||j<0||j>=3||!(j===draft[i]||j===draft[i]-1))return
+ const t=draft.slice(),remove=j<draft[i]
+ t[i]+=remove?-1:1
+ if(!validTree(saves[slot],t))return
+ draft=t;tone(remove?470:680,.16,remove?315:1080)
+ renderTree(paths[i][2][j][1]+(remove?' を解除　◆ '+treeCosts[j]+'個返却':' を選択')+'　／　未保存','node'+i+j)
+}
+function resetTree(){
+ if(mode!=='tree')return
+ const refund=treeCost(draft)
+ draft=[0,0,0,0]
+ renderTree('◆ '+refund+'個を全額返却　／　未保存。再配分して保存できます。','saveBuild')
+}
+function saveTree(){
+ if(mode!=='tree'||!validTree(saves[slot],draft))return
+ saves[slot].tree=draft.slice();save();fanfare()
+ renderTree(available?'保存しました。次の出撃から有効です。':'このページ内で反映しました。保存できません。','refund')
+}
+function buildSummary(g){
+ if(!treeCount(g.skills))return ''
+ return '<details class="buildSummary"><summary>覚醒スキル　'+treeCount(g.skills)+' / '+treeLimit+'</summary>'+
+ paths.map(([branch,color,nodes],i)=>nodes.slice(0,g.skills[i]).map(([icon,n,d])=>'<p style="color:'+color+'">'+badgeArt[icon]+n+'　'+d+'</p>').join('')).join('')+'</details>'
+}
+
+
 function info(fresh=false){
+ mode='profile';draft=null
  let p=saves[slot],a=powers[p.id]
  if(fresh)fanfare()
- modal(fresh?'AWAKENING COMPLETE':'SLOT 0'+(slot+1),esc(p.name),pic(p.skin)+'<br><em>固有能力　'+(a[4]?'F → EX':'EX')+'</em><h2 id="power">'+a[0]+'</h2><p>'+description(a)+'</p><p>最長 '+clock(p.best)+'　最多 '+p.kills+' 体　クリア '+p.wins+' 回<br>覚醒の欠片 '+(p.shards||0)+' 個（収集記録）</p>'+buttons('ステージ選択','stageMenu()')+(fresh?'':'<br><button style="font-size:12px;padding:5px" onclick="confirmDelete()">キャラ削除</button>')+(!available?'<p>保存不可・今回のみ有効</p>':''))
+ modal(fresh?'AWAKENING COMPLETE':'SLOT 0'+(slot+1),esc(p.name),pic(p.skin)+'<br><em>固有能力　'+(a[4]?'F → EX':'EX')+'</em><h2 id="power">'+a[0]+'</h2><p>'+description(a,{skills:skillsOf(p)})+'</p><p>最長 '+clock(p.best)+'　最多 '+p.kills+' 体　クリア '+p.wins+' 回<br>覚醒の欠片　残り '+balance(p)+' 個 ／ 累計 '+(p.shards||0)+' 個</p>'+treeLink(p)+'<br>'+buttons('ステージ選択','stageMenu()')+'<div class="keyHelp">Enter でステージ選択　／　Esc で戻る</div>'+(fresh?'':'<br><button style="font-size:12px;padding:5px" onclick="confirmDelete()">キャラ削除</button>')+(!available?'<p>保存不可・今回のみ有効</p>':''))
 }
 function confirmDelete(){modal('DELETE','このキャラを削除しますか？','<p>'+esc(saves[slot].name)+' の能力と記録が消えます。<br>元に戻せません。</p>'+buttons('削除する','saves[slot]=null;save();home()','info()','キャンセル'))}
 function stageMenu(){
  mode='select';game=null;$('home').hidden=false;ctx.drawImage(bg,0,0,W,H)
  const p=saves[slot]
- modal('SURVIVAL  /  '+esc(p.name),'ステージ選択','<p>残り時間が <em>00:00</em> になれば勝利。<br>ボスを倒せば全回復の宝箱が手に入ります。</p>'+stages.map((s,i)=>{
+ modal('SURVIVAL  /  '+esc(p.name),'ステージ選択','<p>残り時間が <em>00:00</em> になれば勝利。<br>全14種の強化を極めるなら35分の新宿へ。</p>'+stages.map((s,i)=>{
  const r=p.stages?.[i]
- return '<button class="choice stage" onclick="start('+i+')" style="border-left:4px solid '+s.accent+'"><div class="row"><span>'+s.name+'</span><code style="font-size:16px;color:'+s.accent+'">'+clock(s.duration)+'</code></div><small>'+s.desc+'　イベント '+schedules[i].length+'回</small><small>'+(r?'最長 '+clock(r.best)+'　クリア '+r.wins+' 回　最多 '+r.kills+' 体':'未挑戦')+'</small></button>'
+ return '<button class="choice stage" onclick="start('+i+')" style="border-left:4px solid '+s.accent+'"><div class="row"><span><kbd>'+(i+1)+'</kbd>'+s.name+'</span><code style="font-size:16px;color:'+s.accent+'">'+clock(s.duration)+'</code></div><small>'+s.desc+'　イベント '+schedules[i].length+'回</small><small>'+(r?'最長 '+clock(r.best)+'　クリア '+r.wins+' 回　最多 '+r.kills+' 体':'未挑戦')+'</small></button>'
  }).join('')+'<br><button onclick="info()">戻る</button>')
  $('panel').scrollTop=0
 }
 home()
 const keys=new Set()
+// Shards stay a lifetime total. Only the four branch depths are saved per slot.
+const treeCosts=[3,6,12],treeLimit=6
+const paths=[
+ ['攻撃','#ff9275',[[0,'魔弾研磨','魔弾の攻撃力 +2'],[2,'速射','発射間隔 −5%'],[9,'装甲破壊','重装・強敵・ボスへの魔弾 +15%']]],
+ ['防御','#74dbff',[[4,'体力増強','最大HP +10'],[6,'硬化','被ダメージ −1'],[15,'踏みとどまり','致死時にHP 1で耐え、1.5秒無敵。毎戦1回']]],
+ ['固有能力','#c1a2ff',[[16,'魔力循環','再使用時間 −5%'],[13,'領域拡張','Lv.10からの必殺範囲 +18'],[3,'神気','EX発動時に0.8秒無敵']]],
+ ['幸運','#7af0bb',[[10,'引き寄せ','結晶の回収範囲 +15'],[8,'引き直し','通常強化をRで再抽選。毎戦1回'],[19,'大当たり','宝箱の5種当選率 +5ポイント']]]
+]
+function treeCount(t){return t.reduce((a,b)=>a+b,0)}
+function treeCost(t){return t.reduce((sum,n)=>sum+treeCosts.slice(0,n).reduce((a,b)=>a+b,0),0)}
+function validTree(p,t){
+ return Array.isArray(t)&&t.length===paths.length&&t.every(n=>Number.isInteger(n)&&n>=0&&n<=treeCosts.length)&&treeCount(t)<=treeLimit&&treeCost(t)<=(p.shards||0)
+}
+function skillsOf(p){return validTree(p,p.tree)?p.tree.slice():[0,0,0,0]}
+function balance(p){return (p.shards||0)-treeCost(skillsOf(p))}
+function cooldown(g,a){return Math.round(a[2]*(g.skills[2]>=1 ? .95:1)*100)/100}
+function initSkills(g,p){
+ const [atk,def,,luck]=g.skills=skillsOf(p)
+ if(atk>=1)g.damage+=2
+ if(atk>=2)g.rate*=.95
+ if(def>=1){g.hp+=10;g.max+=10}
+ if(def>=2)g.armor++
+ g.lastStand=def>=3
+ if(luck>=1)g.radius+=15
+ g.reroll=luck>=2
+}
+
+
+
 let stick=null
 function clearInput(){keys.clear();stick=null}
 const stages=[
@@ -578,8 +1111,9 @@ const stages=[
 function remaining(g){return Math.max(0,Math.ceil(g.stage.duration-g.time-1e-7))}
 function start(stageId=0){
  clearInput();mode='play';beat=0;$('home').hidden=true;closePanel();tone(240,.4,980)
- game={stageId,stage:stages[stageId],eventIndex:0,completed:0,mission:null,nextElite:stages[stageId].elite,nextBoss:stages[stageId].period-30,phase:0,bosses:0,x:0,y:0,dx:1,dy:0,hp:120,max:120,level:1,xp:0,need:5,radius:68,damage:14,rate:.44,num:1,speed:79,armor:0,ring:0,pulse:0,time:0,kills:0,spawn:0,fire:0,cd:0,buff:0,immune:0,id:saves[slot].id,enemies:[],shots:[],items:[],effects:[],rank:Array(7).fill(0),evo:[false,false,false],loot:[],opened:0,wave:1,marks:[],boost:0,notice:0,drop:18,fields:[],sequences:[],guards:0,beams:[],chime:0,chainCD:0,meteorCD:0}
- for(let i=0;i<9;i++)spawn(75+Math.random()*60)
+ game={stageId,stage:stages[stageId],eventIndex:0,completed:0,mission:null,nextElite:stages[stageId].elite,nextBoss:stages[stageId].period-30,phase:0,bosses:0,x:0,y:0,dx:1,dy:0,hp:120,max:120,minRatio:1,picks:0,pressure:false,ambushIndex:0,level:1,xp:0,need:5,radius:75,damage:14,rate:.44,num:1,speed:79,armor:0,ring:0,pulse:0,time:0,kills:0,spawn:0,fire:0,cd:0,buff:0,immune:0,id:saves[slot].id,enemies:[],shots:[],items:[],effects:[],rank:Array(upgrades.length).fill(0),evo:[false,false,false],loot:[],chestBoost:[],opened:0,wave:1,marks:[],boost:0,notice:0,drop:18,fields:[],sequences:[],guards:0,beams:[],chime:0,chainCD:0,meteorCD:0}
+ initSkills(game,saves[slot])
+ for(let i=0;i<14;i++)spawn(73+Math.random()*50)
  draw()
 }
 function pauseGame(){
@@ -587,20 +1121,77 @@ function pauseGame(){
  mode='pause';clearInput();pauseMenu()
 }
 function pauseMenu(){
- modal('PAUSE',game.stage.name+'　残り '+clock(remaining(game)),missionSummary(game)+'<p>'+powerOf(game)[0]+'　'+description(powerOf(game))+(game.ascended?'<br>'+awakenText:'')+'</p><button onclick="music=!music;pauseMenu()">BGM　'+(music?'ON':'OFF')+'</button> <button onclick="sound=!sound;speaker();tone();pauseMenu()">音声　'+(sound?'ON':'OFF')+'</button>'+recipeList(game)+'<p>撤退すると今回の強化は失われます。</p>'+buttons('再開','resume()','finish(false)','撤退'))
+ modal('PAUSE',game.stage.name+'　残り '+clock(remaining(game)),missionSummary(game)+'<p>'+powerOf(game)[0]+'　'+description(powerOf(game),game)+(game.ascended?'<br>'+awakenText:'')+'</p><button onclick="music=!music;pauseMenu()">BGM　'+(music?'ON':'OFF')+'</button> <button onclick="sound=!sound;speaker();tone();pauseMenu()">音声　'+(sound?'ON':'OFF')+'</button>'+tierInfo(game)+buildSummary(game)+chestSummary(game)+rankPanel(game)+recipeList(game)+'<p>撤退すると今回の強化は失われます。</p>'+buttons('再開','resume()','finish(false)','撤退'))
 }
 function resume(){mode='play';clearInput();closePanel()}
 window.onblur=pauseGame
 document.onvisibilitychange=()=>{if(document.hidden)pauseGame()}
 window.onkeydown=e=>{
- let k=e.code
+ if(e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey)return
+ const k=e.code,enter=k==='Enter'||k==='NumpadEnter'
+ if(mode==='chest'||mode==='defeat'||mode==='victory'){
+ e.preventDefault()
+ if(!e.repeat&&(enter||k==='Space'||k==='Escape'))finishScene()
+ return
+ }
  if(mode==='play'){
  if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k))e.preventDefault()
  keys.add(k)
  if(!e.repeat&&k==='Space')cast()
- if(k==='Escape')pauseGame()
- }else if(!e.repeat&&k==='Escape'&&mode==='pause')resume()
- else if(mode==='level'&&!e.repeat&&/^Digit[123]$/.test(k))$('panel').querySelectorAll('button')[+k.at(-1)-1].click()
+ if(!e.repeat&&k==='Escape')pauseGame()
+ return
+ }
+ const panel=$('panel'),open=!$('overlay').hidden
+ const number=/^(Digit|Numpad)[1-5]$/.test(k)&&!e.shiftKey?Number(k.slice(-1)):0
+ const arrows={ArrowUp:-1,ArrowLeft:-1,ArrowDown:1,ArrowRight:1}
+ const delta=arrows[k]
+ if(e.repeat&&(enter||number||delta||k==='Escape'||k==='Space')){e.preventDefault();return}
+ if(mode==='tree'){
+ if(k==='Escape'){e.preventDefault();info()}
+ else if(k==='KeyS'&&!e.repeat){e.preventDefault();$('saveBuild').click()}
+ else if(/^(Digit|Numpad)[1-4]$/.test(k)){
+ e.preventDefault()
+ const i=Number(k.slice(-1))-1
+ if(!e.repeat)branchStep(i,draft[i]-(e.shiftKey?1:0))
+ }
+ return
+ }
+ if(k==='KeyT'&&open&&panel.querySelector('.treeLink')&&!e.repeat){e.preventDefault();openTree();return}
+ if(mode==='level'&&k==='KeyR'&&!e.repeat){e.preventDefault();$('reroll')?.click();return}
+ if(revealTimer!==null){
+ if(enter||k==='Space'){e.preventDefault();revealAbility()}
+ return
+ }
+ if(k==='Escape'&&open){
+ e.preventDefault()
+ if(mode==='pause')resume()
+ else if(mode==='end')stageMenu()
+ else if(mode==='level')return
+ else if(panel.querySelector('.stage')||panel.querySelector('code')?.textContent==='DELETE')info()
+ else home()
+ return
+ }
+ if(e.target instanceof HTMLInputElement){
+ if(e.target.id==='name'&&enter){e.preventDefault();awaken()}
+ return
+ }
+ const opts=Array.from(open?panel.querySelectorAll('.choice'):$('slots').querySelectorAll('.slot'))
+ if(opts.length){
+ const idx=opts.indexOf(document.activeElement)
+ if(number&&opts[number-1]){e.preventDefault();opts[number-1].click();return}
+ if(delta){
+ e.preventDefault()
+ const next=idx===-1?(delta>0?0:opts.length-1):(idx+delta+opts.length)%opts.length
+ opts[next].focus();return
+ }
+ if(enter&&idx<0&&!(document.activeElement instanceof HTMLButtonElement)){e.preventDefault();opts[0].click()}
+ return
+ }
+ // Leave focused buttons to native activation. Never default to delete.
+ if(enter&&open&&!(document.activeElement instanceof HTMLButtonElement)&&panel.querySelector('code')?.textContent!=='DELETE'){
+ const primary=panel.querySelector('.primary')
+ if(primary){e.preventDefault();primary.click()}
+ }
 }
 window.onkeyup=e=>keys.delete(e.code)
 cv.onpointerdown=e=>{if(mode==='play'&&!stick){cv.setPointerCapture(e.pointerId);stick={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0}}}
@@ -615,47 +1206,126 @@ const upgrades=[
  ['結界','周囲に定期ダメージ +14',g=>g.ring+=14],
  ['身体強化','最大HP +20、HPを30回復',g=>{g.max+=20;g.hp=Math.min(g.max,g.hp+30)}],
  ['加速','移動速度 +10%、回収範囲 +18',g=>{g.speed*=1.1;g.radius+=18}],
- ['鋼の肉体','受けるダメージを2軽減',g=>g.armor+=2]]
+ ['鋼の肉体','受けるダメージを2軽減',g=>g.armor+=2],
+ ['貫通弾','魔弾がさらに1体を貫通',g=>{}],
+ ['弱点看破','魔弾の会心率 +8%（威力2倍）',g=>{}],
+ ['破城弾','重装・強敵・ボスへの魔弾 +20%',g=>{}],
+ ['追撃ドローン','1秒ごとにHPの高い敵へ追加射撃 +48',g=>{}],
+ ['救命装置','5秒ごとにHPを追加で2回復',g=>{}],
+ ['炸裂片','魔弾が倒した敵の周囲へ追加ダメージ +15',g=>{}],
+ ['電磁パルス','4秒ごとに近くの敵を減速、威力 +45',g=>{}]]
 const recipes=[
  [0,1,'連鎖雷撃','魔弾命中時、近くの1体に65%の雷撃（間隔0.5秒）'],
  [3,6,'紅蓮結界','結界が拡大し、発動間隔が半分に'],
  [2,5,'流星群','魔弾命中時、周囲で残りHPが最多の敵に追撃（間隔1.2秒）']]
+function rankPanel(g){
+ return '<details style="margin:12px 0"><summary style="cursor:pointer;color:#95edff">強化状況　'+g.rank.reduce((a,b)=>a+b,0)+' / '+(maxLevel-1)+'</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;text-align:left;font-size:13px;margin-top:8px">'+upgrades.map(([name,desc],i)=>'<span title="'+desc+'" style="color:'+(g.rank[i]===rankLimits[i]?'#ffd789':g.rank[i]?'#fff':'#9aa6bc')+'">'+badgeArt[i]+name+'　'+g.rank[i]+'/'+rankLimits[i]+'</span>').join('')+'</div></details>'
+}
 function recipeList(g){
- return recipes.map(([a,b,n,d],k)=>'<div class="recipe"><em>'+(g?.evo[k]?'◆ ':'◇ ')+n+'</em>　'+upgrades[a][0]+' '+(g?.rank[a]||0)+'/3 ＋ '+upgrades[b][0]+' '+(g?.rank[b]||0)+'/2<small>'+d+'</small></div>').join('')
+ return recipes.map(([a,b,n,d],k)=>'<div class="recipe">'+badgeArt[17+k]+'<em>'+(g?.evo[k]?'◆ ':'◇ ')+n+'</em>　'+upgrades[a][0]+' '+(g?.rank[a]||0)+'/3 ＋ '+upgrades[b][0]+' '+(g?.rank[b]||0)+'/2<small>'+d+'</small></div>').join('')
 }
 function notify(g,msg){g.message=msg;g.notice=2}
+const rankLimits=[6,5,5,6,4,4,4,3,5,5,5,4,4,4]
+const maxLevel=1+rankLimits.reduce((a,b)=>a+b,0)
+function gainLevel(g){
+ g.xp-=g.need
+ g.level++
+ if(g.level%10===0){
+ g.skillFlash=2.4
+ tone(880,.28,1760)
+ }
+ g.need=Math.round(5+g.level*g.level*(.38+.1*Math.min(1,g.level/35)+.125*Math.min(1,Math.max(0,(g.level-35)/29))))
+ heal(g,4)
+}
+const specials=[
+ ['火力支援','魔弾の攻撃力 +4、今すぐ火力2倍を12秒間',g=>{g.damage+=4;g.boost=Math.max(12,g.boost)}],
+ ['緊急防壁','HPを40回復し、次の被弾を3回無効化',g=>{heal(g,40);wards(g,3)}],
+ ['異能解放','固有能力を即再装填、20秒間連射速度2倍',g=>{g.cd=0;g.rapid=Math.max(20,g.rapid||0)}]
+]
 function choices(g){
- g.xp-=g.need;g.need+=4;g.level++;g.hp=Math.min(g.max,g.hp+4)
- let pool=upgrades.filter((u,i)=>g.rank[i]<[6,5,5,6,4,4,4][i])
- while(pool.length<3)pool.push([['応急手当','HP +25',g=>g.hp=Math.min(g.max,g.hp+25)],['魔力充填','再使用まで −5秒',g=>g.cd=Math.max(0,g.cd-5)],['限界突破','攻撃力 +3',g=>g.damage+=3]][pool.length])
- return Array.from({length:3},()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0])
+ g.picks++
+ gainLevel(g)
+ return rollChoices(g)
+}
+function rollChoices(g,previous=[]){
+ if(g.level>maxLevel)return specials.slice()
+ let pool=upgrades.filter((u,i)=>g.rank[i]<rankLimits[i])
+ const fresh=pool.filter(u=>!previous.includes(u))
+ if(previous.length&&fresh.length){
+ const ordered=[...fresh]
+ if(g.level<=12&&!ordered.some(u=>upgrades.indexOf(u)<4)){
+ const core=previous.find(u=>upgrades.indexOf(u)<4)
+ if(core)ordered.push(core)
+ }
+ for(const old of previous)if(ordered.length<3&&!ordered.includes(old))ordered.push(old)
+ pool=ordered
+ }
+ const picks=[]
+ // Keep a core attack option in early rolls as the pool grows.
+ if(g.level<=12){
+ const core=pool.filter(u=>upgrades.indexOf(u)<4)
+ if(core.length)picks.push(pool.splice(pool.indexOf(core[Math.floor(Math.random()*core.length)]),1)[0])
+ }
+ while(picks.length<3&&pool.length)picks.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])
+ if(previous.length&&fresh.length&&!picks.some(u=>fresh.includes(u)))picks[picks.length-1]=fresh[0]
+ return picks
 }
 function applyUpgrade(g,u){
  u[2](g)
  let i=upgrades.indexOf(u)
  if(i<0)return
- g.rank[i]++
+ g.lastRank=i;g.rank[i]++
  recipes.forEach(([a,b,n],k)=>{
  if(!g.evo[k]&&g.rank[a]>=3&&g.rank[b]>=2){
- g.evo[k]=true;notify(g,'進化 ◆ '+n);fanfare();blast(115,100,'#ffca53')
+ g.prize={label:'進化解放',name:n,icon:17+k,t:1.8};g.evo[k]=true;notify(g,'進化 ◆ '+n);fanfare();blast(115,100,'#ffca53')
  }
  })
 }
 function levelUp(g){
- mode='level';clearInput();tone(660,.4,1320)
- const opts=choices(g)
- modal('LEVEL UP　/　LV.'+g.level,'強化を選択',opts.map(([n,d],i)=>{
+ mode='level';clearInput();fx('level')
+ showChoices(g,choices(g))
+}
+function showChoices(g,opts){
+ const canRoll=g.reroll&&g.level<=maxLevel&&upgrades.some((u,i)=>g.rank[i]<rankLimits[i]&&!opts.includes(u))
+ modal('LEVEL UP　／　Lv.'+(g.level-1)+' → '+g.level,g.level>maxLevel?'レベルアップ！ 特別支援':'レベルアップ！ 強化を選択',opts.map(([n,d],i)=>{
  const idx=upgrades.indexOf(opts[i])
  const next=recipes.find(([a,b],k)=>!g.evo[k]&&g.rank[a]+(idx===a)>=3&&g.rank[b]+(idx===b)>=2)
- return '<button class="choice"><em>0'+(i+1)+'</em>　'+n+(idx>=0?' Lv.'+(g.rank[idx]+1):'')+'<small>'+d+(next?'　<em>進化 → '+next[2]+'</em>':'')+'</small></button>'
- }).join('')+recipeList(g))
- $('panel').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{applyUpgrade(g,opts[i]);resume()})
+ return '<button class="choice" style="--pos:'+i+'"><kbd>'+(i+1)+'</kbd>'+badgeArt[idx>=0?idx:14+specials.indexOf(opts[i])]+'<b>'+n+(idx>=0?'<span class="lv">Lv.'+(g.rank[idx]+1)+' / '+rankLimits[idx]+'</span>':'')+'</b><small>'+d+(next?'　<em>進化 → '+next[2]+'</em>':'')+'</small></button>'
+ }).join('')+(canRoll?'<button class="reroll" id="reroll"><kbd>R</kbd> 候補を引き直す　残り1回</button>':'')+recipeList(g))
+ if(canRoll)$('reroll').onclick=()=>{
+ if(mode!=='level'||game!==g||!g.reroll)return
+ g.reroll=false;tone(430,.18,950);showChoices(g,rollChoices(g,opts))
+ }
+ $('panel').querySelectorAll('.choice').forEach((b,i)=>b.onclick=()=>{
+ if(mode!=='level'||game!==g)return
+ g.prize={label:g.level>maxLevel?'特別支援':'強化獲得',name:opts[i][0],icon:upgrades.includes(opts[i])?upgrades.indexOf(opts[i]):14+specials.indexOf(opts[i]),t:1.35}
+ applyUpgrade(g,opts[i]);tone(760,.13,1120);resume()
+ })
 }
+// Temporary upgrade rolls are separate from XP ranks and evolution recipes.
+const chestPool=[
+ [0,'攻撃力 +4'],[1,'発射数 +1'],[2,'詠唱速度 +8%'],[5,'移動速度 +5%'],
+ [6,'被ダメージ −1'],[7,'貫通 +1'],[9,'重装特効 +10%'],[11,'毎秒 HP +0.5']
+]
+function boon(g,i){return g.chestBoost[i]>g.time?1:0}
 function treasure(g,final){
- g.opened++;fanfare()
- if(final){g.hp=g.max;g.cd=0;g.xp+=g.need;notify(g,'ボス宝箱 ◆ 全回復・能力再装填');return}
- g.hp=Math.min(g.max,g.hp+25);g.cd=0;g.xp+=g.need
- notify(g,'宝箱 ◆ Lv.UP・HP +25・能力再装填')
+ g.opened++
+ g.hp=final?g.max:Math.min(g.max,g.hp+25)
+ g.cd=0;g.xp+=Math.ceil(g.need*(final ? .5 : .2))
+ // Keep chest rolls independent of the next enemy or level-up draw.
+ let seed=(Math.imul(Math.floor(g.time*1000),2654435761)^Math.imul(g.kills,2246822519)^Math.imul(g.opened,3266489917))>>>0
+ function roll(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+ const draw=roll()
+ const luckBonus=g.skills[3]>=3 ? .05 : 0
+ const count=final?(draw<.35+luckBonus?5:3):(draw<.06+luckBonus?5:draw<.35+luckBonus?3:2)
+ const pool=chestPool.slice(),cards=[]
+ for(let j=0;j<count;j++){
+ const card=pool.splice(Math.floor(roll()*pool.length),1)[0]
+ const i=card[0]
+ g.chestBoost[i]=Math.max(g.time,g.chestBoost[i]||0)+15
+ cards.push(card)
+ }
+ g.chestRoll={cards,final}
 }
 const items=[null,
  ['救急キット','HP +24','#da385e','＋',g=>heal(g,24)],
@@ -685,8 +1355,10 @@ function finish(win){
  record.best=Math.max(record.best,Math.floor(g.time));record.kills=Math.max(record.kills,g.kills)
  if(win){record.wins++;g.reward=1+g.opened}
  p.best=Math.max(p.best,Math.floor(g.time));p.kills=Math.max(p.kills,g.kills);if(win){p.wins++;p.shards=(p.shards||0)+g.reward}save()
- tone(win?440:320,.6,win?1320:70)
- modal(win?'MISSION CLEAR':'RESULT',win?'異変鎮圧':g.hp<=0?'戦闘不能':'撤退','<p>'+g.stage.name+'　Lv.'+g.level+'</p><h2>残り '+clock(remaining(g))+'</h2><p>生存 '+clock(g.time)+'　撃破 '+g.kills+' 体　ボス '+g.bosses+' 体</p><p>宝箱 '+g.opened+' 個　進化 '+g.evo.filter(Boolean).length+' 種<br>イベント達成 '+g.completed+' / '+schedules[g.stageId].length+'</p>'+(win?'<p><em>生存報酬 ◆ 覚醒の欠片 +'+g.reward+'</em><br>累計 '+p.shards+' 個</p>':'')+''+buttons('再挑戦','start('+g.stageId+')','stageMenu()','ステージ選択')+'<br><button onclick="home()">キャラ選択</button>')
+ if(!win&&g.hp>0)tone(320,.6,70)
+ modal(win?'MISSION CLEAR':g.hp<=0?'GAME OVER':'RESULT',win?'異変鎮圧':g.hp<=0?'戦闘不能':'撤退','<p>'+g.stage.name+'　Lv.'+g.level+'　残り '+clock(remaining(g))+'</p><h2><em>'+(win&&g.minRatio<.35?'HP '+Math.ceil(g.minRatio*100)+'% から逆転！':'最低HP '+Math.ceil(g.minRatio*100)+'%')+'</em></h2><b>ボス撃破 '+g.bosses+' 体　イベント '+g.completed+' / '+schedules[g.stageId].length+'</b><p>生存 '+clock(g.time)+'　撃破 '+g.kills+' 体<br>宝箱 '+g.opened+' 個　進化 '+g.evo.filter(Boolean).length+' 種<br>強化 '+g.rank.reduce((a,b)=>a+b,0)+' / '+(maxLevel-1)+(win&&g.stageId>0&&g.level<maxLevel?'<br>さらに成長するなら '+stages[g.stageId-1].name+' へ':'')+'</p>'+(win?'<p><em>生存報酬 ◆ 覚醒の欠片 +'+g.reward+'</em><br>残り '+balance(p)+' 個 ／ 累計 '+p.shards+' 個</p>':'')+treeLink(p)+'<br>'+buttons('再挑戦','start('+g.stageId+')','stageMenu()','ステージ選択')+'<div class="keyHelp">Enter で再挑戦　／　Esc でステージ選択</div>'+'<br><button onclick="home()">キャラ選択</button>')
+ if(win)victoryScene(g)
+ else if(g.hp<=0)defeatScene(g)
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 function hit(e,n){e.hp-=n;e.flash=.1}
@@ -694,10 +1366,38 @@ function blast(r,n,color){
  let g=game;g.effects.push({x:g.x,y:g.y,r,color,t:.38})
  for(let e of g.enemies)if(dist(e,g)<r+e.r)hit(e,n)
 }
+function skillTier(g){return Math.floor(g.level/10)}
+function finisher(g,origin,tier){
+ const radius=80+18*tier+(g.skills[2]>=2?18:0)
+ const color=['#75efff','#ffce73','#b6a5ff','#ff8faf'][g.id%4]
+ g.effects.push({...origin,r:radius,color,t:.38})
+ let count=0
+ for(const e of g.enemies){
+ if(e.hp<=0||dist(origin,e)>radius+e.r)continue
+ const damage=e.boss?e.max*Math.min(.30,.03*tier):e.type===3||e.tank?160*tier*tier:e.hp
+ hit(e,damage)
+ if(e.hp<=0)count++
+ }
+ g.signature.burst={...origin,radius,color,count}
+ tone(155+20*tier,.28,42)
+}
 function cast(){
+ const g=game
+ if(mode!=='play'||g.cd>0)return
+ const tier=powerOf(g)[4]?0:skillTier(g)
+ const before=tier?Object.fromEntries(['buff',...Object.keys(durationNames)].map(k=>[k,g[k]||0])):null
+ performCast()
+ if(g.skills[2]>=3&&!powerOf(g)[4])g.immune=Math.max(g.immune,.8)
+ if(!tier)return
+ // Only extend buffs granted by this cast. Existing item timers keep their duration.
+ for(const k in before)if(g[k]>before[k])g[k]*=1+.04*tier
+ finisher(g,{x:g.x,y:g.y},tier)
+}
+function performCast(){
  let g=game;if(mode!=='play'||g.cd>0)return
  const ability=powerOf(g)
- g.cd=ability[2]
+ g.signature={kind:motifs[g.id],weak:!!powers[g.id][4]&&!g.ascended,at:g.time,x:g.x,y:g.y}
+ g.castFlash=.65;g.cd=cooldown(g,ability)
  if(powers[g.id][4]&&!g.ascended)tone(360+g.id*4,.09,230)
  else fx('cast',g.id)
  if(ability[3]){
@@ -711,16 +1411,21 @@ function cast(){
 
 function spawn(r,boss=false,elite=false){
  const g=game,a=Math.random()*6.283,stage=g.stage,p=g.phase
- const type=boss||elite?3:g.time>45&&Math.random()<(g.stageId===1 ? .30:.16)?2:g.time>15&&Math.random()<stage.bat?1:0
+ const type=boss||elite?3:g.time>30&&Math.random()<(g.stageId===1 ? .30:.16)?2:g.time>9&&Math.random()<stage.bat?1:0
  const ramp=Math.min(g.time,155)
- const hp=boss?Math.round((6200+18500*p)*stage.armor):elite?Math.round((240+5*ramp+3100*p)*stage.armor):Math.floor((12+ramp*.40+83*p)*stage.armor*[1,.67,2.3][type])
- g.enemies.push({x:g.x+r*Math.cos(a),y:g.y+r*Math.sin(a),hp,max:hp,type,elite,boss,charge:1.2,r:elite?15:[6,5,10,19][type],speed:[28,57,22,54][type]+Math.min(27,g.time*.17)+9*p,flash:0})
+ const late=Math.min(1,Math.max(0,(g.time-270)/480))
+ const tank=type===2&&g.time>70&&Math.random()<.075+.05*late
+ const hp=boss?3*Math.round((6200+18500*p)*stage.armor):elite?Math.round((240+5*ramp+3100*p)*stage.armor*1.32):Math.ceil((13+ramp*.43+92*p)*(1+late*.39)*stage.armor*[1,.67,tank?14:2.6][type])
+ const name=tank?'鉄壁・金剛鬼':boss?'異界の主':elite?'赤鬼':['夜鬼','飛行型・夜蝠','巨体・鎧鬼'][type]
+ g.enemies.push({name,tank,x:g.x+r*Math.cos(a),y:g.y+r*Math.sin(a),hp,max:hp,type,elite,boss,charge:1.2,r:tank?15:elite?15:[6,5,10,19][type],speed:tank?32+22*p+late*24:[33,64,28,64][type]+(type===0?6*Math.max(0,1-g.time/90):0)+Math.min(27,g.time*.17)+9*p+late*11,flash:0})
 }
 function hurt(g,n){
  if(g.immune||g.shield)return
  if(g.guards){g.guards--;g.immune=.65;fx("bolt");return}
  if(g.mirror){n*=.5;blast(115,350,'#ff82ba')}
- g.hp-=Math.max(0,Math.round(n*(g.time<90 ? .78:1))-g.armor-(g.paper||0)-(g.steel?12:0));g.paper=0;g.immune=.6;fx('hurt')
+ const damage=Math.max(0,Math.round(n*(g.time<15 ? .86:1.08))-g.armor-boon(g,6)-(g.paper||0)-(g.steel?12:0))
+ g.paper=0;g.immune=.6
+ if(damage){g.hp-=damage;g.impact={at:g.time,damage};fx('hurt')}
 }
 function aimShot(s){
  if(!s.target||s.target.hp<=0){s.target=null;return}
@@ -734,7 +1439,7 @@ function advanceShot(g,s,dt){
  // Intersect the entire step with enemy circles, in travel order.
  let first=Infinity,victim=null
  for(const e of g.enemies){
- if(e.hp<=0)continue
+ if(e.hp<=0||s.passed?.includes(e))continue
  const x=e.x-s.x,y=e.y-s.y,r=e.r+1.5
  if(Math.abs(x)>step+r||Math.abs(y)>step+r)continue
  const along=x*s.dx+y*s.dy,side=x*s.dy-y*s.dx
@@ -747,7 +1452,11 @@ function advanceShot(g,s,dt){
  s.x+=s.dx*step;s.y+=s.dy*step
  return s.t>0
  }
- hit(victim,s.damage*(g.ascended&&victim.type===3?1.35:1)*(g.hunt&&victim.hp<=victim.max/2?4:1))
+const crit=!s.special&&g.rank[8]&&Math.random()<.08*g.rank[8]
+ const heavy=victim.type>=2&&!s.special?1+.2*(g.rank[9]+.5*boon(g,9))+(g.skills[0]>=3 ? .15:0):1
+ hit(victim,(crit?2:1)*heavy*s.damage*(g.ascended&&victim.type===3?1.35:1)*(g.hunt&&victim.hp<=victim.max/2?4:1))
+ if(crit)g.effects.push({x:victim.x,y:victim.y,r:8,color:'#fff582',t:.38,spark:true})
+ if(victim.hp<=0&&!s.special&&g.rank[12])burstAt(g,victim,35,15*g.rank[12],'#ffaa58')
  if(!g.impactCD){fx('hit');g.impactCD=.1}
  if(g.boom){
  if(g.id===12)hit(victim,s.damage*.5)
@@ -779,6 +1488,11 @@ function advanceShot(g,s,dt){
  g.beams.push({x:to.x-25,y:to.y-90,to,t:.18,color:'#ffbc68'})
  }
  }
+ if(!s.special&&(s.passed?.length||0)<g.rank[7]+boon(g,7)){
+ (s.passed??=[]).push(victim)
+ s.target=null;s.x+=s.dx*step;s.y+=s.dy*step
+ return s.t>0
+ }
  return false
 }
 // Optional objectives. Times are elapsed game seconds, excluding pauses.
@@ -798,7 +1512,7 @@ const schedules=[
 ]
 function beginMission(g,id){
  const def=missions[id],m=g.mission={id,def,left:def[3],score:0,step:0,points:[],units:[],kills:g.kills}
- tone(540,.32,1080)
+ tone(540,.32,1080);g.banner={title:def[0],detail:def[1],t:2.2}
  function point(a,r){return {x:g.x+Math.cos(a)*r,y:g.y+Math.sin(a)*r}}
  if(id===0)for(let i=0;i<3;i++)m.points.push(point(i*2*Math.PI/3-.6,84))
  if(id===1)m.points.push(point(.8,65))
@@ -807,7 +1521,7 @@ function beginMission(g,id){
  for(let i=0;i<def[4];i++){
  spawn(95)
  const e=g.enemies.at(-1)
- Object.assign(e,point(.55+i*Math.PI,95),{objective:id,type:3,r:16,charge:Infinity,speed:id===2?46:0})
+ Object.assign(e,point(.55+i*Math.PI,95),{name:id===2?"黄金の魔獣":"異界門",objective:id,tank:false,type:3,r:16,charge:Infinity,speed:id===2?46:0})
  e.hp=e.max=Math.floor((id===2?1650:1250)*(1+g.phase*4))
  m.units.push(e)
  }
@@ -818,6 +1532,7 @@ function endMission(g,won){
  g.enemies=g.enemies.filter(e=>e.objective===undefined)
  g.marks=g.marks.filter(o=>!o.meteor)
  g.mission=null
+ g.banner={title:m.def[0]+(won?'　達成！':'　未達成'),detail:won?m.def[2]:'生存を続けよう',t:2}
  g.eventResult={text:won?'達成 ◆ '+m.def[2]:m.def[0]+'　未達成',won,t:3}
  if(!won)return
  g.completed++;fanfare()
@@ -877,7 +1592,7 @@ function updateMission(g,dt){
  m.score=g.kills-m.kills
  if(m.step<=0){
  m.step=2.5
- for(let i=0;i<9&&g.enemies.length<245;i++){
+ for(let i=0;i<9&&g.enemies.length<290;i++){
  spawn(148)
  const e=g.enemies.at(-1)
  e.speed+=15;e.hp=e.max=Math.ceil(e.max*.72)
@@ -897,22 +1612,84 @@ function missionSummary(g){
 }
 
 
+// The orange arc stays at its announced position, so moving away is a valid dodge.
+const openingWaves=[[10,7],[27,10],[53,13],[75,16]]
+function openingAttack(g,dt,power){
+ const wave=openingWaves[g.ambushIndex]
+ if(!wave)return
+ if(!g.ambush&&g.time>=wave[0]){
+ const facing=Math.atan2(g.dy,g.dx)+(g.ambushIndex%2?-.7:.7)
+ const points=Array.from({length:wave[1]},(_,i)=>{
+ const angle=facing+(i/(wave[1]-1)-.5)*2.35
+ return {x:g.x+Math.cos(angle)*108,y:g.y+Math.sin(angle)*108}
+ })
+ g.ambush={points,t:1.45}
+ notify(g,'急襲 ◆ オレンジの弧から離れろ')
+ tone(250,.24,490)
+ }
+ if(!g.ambush||power===0||g.ice)return
+ g.ambush.t-=dt
+ if(g.ambush.t>0)return
+ for(const point of g.ambush.points){
+ if(g.enemies.length>=290)break
+ spawn(108)
+ const e=g.enemies.at(-1)
+ e.x=point.x;e.y=point.y;e.siege=true
+ e.speed+=27+6*g.ambushIndex;e.hp=e.max=Math.round(e.max*(1.08+.46*g.ambushIndex))
+ }
+ g.ambush=null;g.ambushIndex++
+}
 function tick(dt){
  let g=game;g.time+=dt
+ if(g.banner)g.banner.t-=dt
+ if(g.skillFlash>0)g.skillFlash-=dt
+ if(g.castFlash>0)g.castFlash-=dt
+ if(g.prize&&!(g.castFlash>0||g.announcement>0||g.banner?.t>0))g.prize.t-=dt
  if(g.time+1e-7>=g.stage.duration){g.time=g.stage.duration;return finish(true)}
  g.phase=Math.max(0,(g.time-150)/(g.stage.duration-150))
  // Work backwards from the deadline: surround the player before each late boss.
  const left=g.stage.duration-g.time
+ // Start a shorter surge in the middle of long five-minute blocks.
+ const within=g.time%300
+ g.pressure=g.stageId!==2&&g.time>300&&within>=110&&within<150
+ if(g.pressure&&g.time>=(g.nextBreach||0)){
+ g.nextBreach=g.time+10
+ const axis=g.time*1.3
+ for(let j=0;j<20&&g.enemies.length<240;j++){
+ spawn(144)
+ const e=g.enemies.at(-1),a=axis+Math.PI*(j%2)+(j%10-4.5)*.15
+ e.x=g.x+140*Math.cos(a);e.y=g.y+140*Math.sin(a)
+ e.speed=98+32*g.phase;e.hp=e.max=495+Math.round(710*g.phase);e.siege=true
+ }
+ if(within<111)notify(g,'警報 ◆ 40秒間の挟撃')
+ }
+ if(g.pressure&&g.time>=(g.nextStrike||0)&&!g.ice&&!(g.id===0&&g.buff)){
+ g.nextStrike=g.time+3
+ const a=g.time*.7
+ for(let j=-1;j<=1;j++)g.marks.push({x:g.x+j*67*Math.cos(a),y:g.y+j*67*Math.sin(a),r:42,t:1.05,duration:1.05})
+ }
+ // The last minute of long stages brings a staggered armored vanguard.
+ if(left<(g.stageId===2?40:65)&&g.time>=(g.nextGuard||0)){
+ g.nextGuard=g.time+(g.stageId===0?6:7)
+ const guardHP=g.stageId===0?12800:g.stageId===1?7800:2250
+ const gap=g.time*.83
+ for(let j=0;j<(g.stageId===2?7:12)&&g.enemies.length<285;j++){
+ spawn(171)
+ const e=g.enemies.at(-1),a=gap+(j+1)*2*Math.PI/(g.stageId===2?10:15)
+ Object.assign(e,{type:2,tank:true,siege:true,name:'金剛鬼・近衛',r:15,hp:guardHP,max:guardHP,speed:(g.stageId===0?145:g.stageId===1?133:105)+j%4*5,x:g.x+Math.cos(a)*171,y:g.y+Math.sin(a)*171})
+ }
+ notify(g,'最終防衛線 ◆ 金剛鬼の隙間を抜けろ')
+ }
  const siege=g.time>300&&left%300<=55&&left%300>15
  if(siege&&g.time>=(g.nextSiege||0)){
- g.nextSiege=g.time+12
- const size=14+Math.floor(20*g.phase),gap=g.time*1.4
- for(let i=0;i<size&&g.enemies.length<245;i++){
+ g.nextSiege=g.time+(left<=55?12:24)
+ const size=(left<=55?14:21)+Math.floor(20*g.phase),gap=g.time*1.4
+ for(let i=0;i<size&&g.enemies.length<290;i++){
  const angle=gap+(i+1)*Math.PI*2/(size+3)
  spawn(156)
  const e=g.enemies.at(-1)
  e.x=g.x+Math.cos(angle)*156;e.y=g.y+Math.sin(angle)*156
- e.hp=e.max=Math.floor(125+530*g.phase);e.speed=50+g.phase*36;e.siege=true
+ e.hp=e.max=Math.floor((125+530*g.phase)*(left<=55?1:1.28));e.speed=68+g.phase*46;e.siege=true
  }
  notify(g,'包囲網 ◆ 隙間を抜けろ')
  }
@@ -922,8 +1699,10 @@ function tick(dt){
  let down=(a,b)=>+(keys.has(a)||keys.has(b))
  let x=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),y=down('KeyS','ArrowDown')-down('KeyW','ArrowUp')
  if(stick&&Math.hypot(stick.dx,stick.dy)>6){x=stick.dx;y=stick.dy}
- let l=Math.hypot(x,y),v=g.speed*dt*(power===3?2:g.dash?1.6:1)
+ let l=Math.hypot(x,y),v=g.speed*dt*(1+.05*boon(g,5))*(power===3?2:g.dash?1.6:1)
  if(l){g.dx=x/l;g.dy=y/l;g.x+=g.dx*v;g.y+=g.dy*v}
+ openingAttack(g,dt,power)
+ if(boon(g,11))heal(g,dt*.5)
  if(power===4)g.hp=Math.min(g.max,g.hp+15*dt)
  if(g.time>=g.nextBoss){
  g.nextBoss+=g.stage.period
@@ -945,18 +1724,18 @@ function tick(dt){
  return false})
  }
  if(g.time>95&&g.time>=(g.nextRush||95)&&!g.boss){
- g.nextRush=g.time+46-18*g.phase
- for(let i=0;i<16+14*g.phase&&g.enemies.length<245;i++){spawn(145);let e=g.enemies.at(-1);e.speed+=32;e.hp=e.max=Math.ceil(e.max*(1.4+.7*g.phase))}
+ g.nextRush=g.time+40-15*g.phase
+ for(let i=0;i<16+14*g.phase&&g.enemies.length<290;i++){spawn(145);let e=g.enemies.at(-1);e.speed+=32;e.hp=e.max=Math.ceil(e.max*(1.52+.7*g.phase))}
  notify(g,'警戒 ◆ 群れが接近中')
  }
  g.spawn-=dt
- if(g.spawn<=0){g.spawn=1/(2.55+Math.min(155,g.time)*.059+4*g.phase);if(g.enemies.length<245)spawn(Math.min(W,H)*.64+Math.random()*70)}
+ if(g.spawn<=0){g.spawn=1/(3.25+Math.min(155,g.time)*.071+5.5*g.phase);if(g.enemies.length<290)spawn(Math.min(W,H)*.64+Math.random()*70)}
  let strongest=null
  for(let e of g.enemies){
  let d=dist(g,e)||.01;e.flash-=dt
  if(e.type===3&&power!==0&&!g.ice&&(e.charge-=dt)<=0){
- e.charge=e.boss?1.6:2.6
- g.marks.push({x:g.x,y:g.y,r:e.boss?52:38,t:.95})
+ e.charge=e.boss?1.25:2.4
+ g.marks.push({x:g.x,y:g.y,r:e.boss?59:38,t:.95})
  if(e.boss&&g.phase>.28){
  const a=g.time*1.4
  for(let j=0;j<3;j++)g.marks.push({x:g.x+78*Math.cos(a+j*2.0944),y:g.y+78*Math.sin(a+j*2.0944),r:27,t:1.08,duration:1.08})
@@ -965,7 +1744,7 @@ function tick(dt){
  }
  if(e.hp>0&&d<280&&(!strongest||strongest.hp<e.hp))strongest=e
  e.distance=d
- if(power!==0&&!g.ice&&d>1){let step=Math.min(d,e.speed*dt*(g.slow ? .5 : 1));e.x+=(g.x-e.x)*step/d;e.y+=(g.y-e.y)*step/d}
+ if(power!==0&&!g.ice&&d>1){let step=Math.min(d,e.speed*dt*(g.slow||g.time<e.stunUntil ? .5 : 1));e.x+=(g.x-e.x)*step/d;e.y+=(g.y-e.y)*step/d}
  if(e.hp>0&&d<e.r+6){
  if(power===2)hit(e,dt*480)
  else if(power<0||power===4)hurt(g,[15,13,24,34][e.type])
@@ -974,15 +1753,27 @@ function tick(dt){
  }
  if(g.hp<=0&&g.rewind)g.hp=1
  if(g.hp<=0&&g.phoenix){g.hp=g.max;g.phoenix=0;g.shield=3;blast(190,850,'#ff6743');fanfare();notify(g,'不死鳥 ◆ 復活')}
+ g.minRatio=Math.min(g.minRatio,Math.max(0,g.hp/g.max))
+ if(g.hp<=0&&g.lastStand){g.lastStand=false;g.hp=1;g.immune=1.5;notify(g,'覚醒スキル ◆ 踏みとどまり');fx('bolt')}
  if(g.hp<=0){g.hp=0;return finish(false)}
+ if(g.rank[10]&&strongest&&g.time>=(g.droneAt||0)){
+ g.droneAt=g.time+1
+ hit(strongest,48*g.rank[10])
+ g.beams.push({x:g.x+15,y:g.y-14,to:strongest,t:.16,color:'#7effce'})
+ }
+ if(g.rank[11]&&g.time>=(g.medicAt||0)){heal(g,2*g.rank[11]);g.medicAt=g.time+5}
+ if(g.rank[13]&&g.time>=(g.empAt||0)){
+ g.empAt=g.time+4;blast(92,45*g.rank[13],'#4ec5ff')
+ for(const e of g.enemies)if(e.distance<92)e.stunUntil=g.time+1.25
+ }
  if(g.ring&&!g.pulse){blast(g.evo[1]?74:56,g.ring*(g.rage?3:g.boost?2:1),g.evo[1]?'#ff7744':'#95aaff');g.pulse=g.evo[1] ? .36 : .72}
  if(!g.fire){
- g.fire=g.rate/(power===0||g.rapid?2:1);fx('fire')
+ g.fire=g.rate/(1+.08*boon(g,2))/(power===0||g.rapid?2:1);fx('fire')
  const targets=g.enemies.filter(e=>e.hp>0&&e.distance<300).sort((a,b)=>a.distance-b.distance)
- const count=g.num+(g.clone?3:0)+(g.tiny?1:0)+(g.army?6:0)
+ const count=g.num+boon(g,1)+(g.clone?3:0)+(g.tiny?1:0)+(g.army?6:0)
  for(let i=0;i<count;i++){
  const target=i===1&&strongest?.type===3&&strongest.hp>0?strongest:targets.length?targets[i%targets.length]:null
- const shot={x:g.x,y:g.y,target,dx:g.dx,dy:g.dy,t:1.3,damage:g.damage*(power===3?2:1)*(g.rage?3:g.boost?2:1)}
+ const shot={x:g.x,y:g.y,target,dx:g.dx,dy:g.dy,t:1.3,damage:(g.damage+4*boon(g,0))*(power===3?2:1)*(g.rage?3:g.boost?2:1)}
  // Capture direction before any other projectile can kill this target.
  aimShot(shot)
  g.shots.push(shot)
@@ -993,8 +1784,11 @@ function tick(dt){
  g.enemies=g.enemies.filter(e=>{
  if(e.hp>0)return true
  if(e.type===3&&e.objective===undefined){g.loot.push({x:e.x,y:e.y,final:e.boss});if(e.boss){g.boss=false;g.bosses++;notify(g,'ボス撃破 ◆ 金の宝箱を回収しよう')}tone(740,.3,1200)}
- if(g.kills>=g.drop){g.drop+=26+Math.floor(Math.random()*20)+Math.floor(42*g.phase);g.items.push({x:e.x,y:e.y,kind:1+Math.floor(Math.random()*(items.length-1))})}
- if(g.ghost)burstAt(g,e,44,75,"#9c78ff")
+ if(g.kills>=g.drop){g.drop+=26+Math.floor(Math.random()*20)+Math.floor(42*g.phase+Math.min(75,Math.max(0,g.time-240)*.17));g.items.push({x:e.x,y:e.y,kind:1+Math.floor(Math.random()*(items.length-1))})}
+ if(g.ghost){
+ if(g.id===45){(g.souls??=[]).push({x:e.x,y:e.y,at:g.time});if(g.souls.length>18)g.souls.shift()}
+ burstAt(g,e,44,75,"#9c78ff")
+ }
  if(g.drain)heal(g,3);else if(g.ghost&&g.id===45)heal(g,1);g.kills++;g.effects.push({x:e.x,y:e.y,r:10,color:"#ffcd88",t:.38,spark:true});g.items.push({x:e.x,y:e.y,value:e.type===2?3:1})
  return false})
  // Limit abandoned pickups on long runs. Merge excess crystals without losing XP.
@@ -1017,12 +1811,27 @@ function tick(dt){
  return d<1100})
  updateMission(g,dt)
  g.effects=g.effects.filter(f=>(f.t-=dt)>0)
+ if(g.chestRoll){
+ const roll=g.chestRoll;g.chestRoll=null
+ if(typeof showChest==='function'){showChest(g,roll);return}
+ }
+ checkLevel(g)
+}
+function checkLevel(g){
  if(g.xp>=g.need){
- if(g.level<35)levelUp(g)
+ if(g.level>=maxLevel||g.level<5||g.level%2===0)levelUp(g)
  else{
- g.xp-=g.need;g.need=Math.min(550,g.need+12);g.level++;heal(g,14)
- if(g.level<=58)g.damage+=1
- notify(g,g.level<=58?'自動強化 ◆ 攻撃 +1・HP +14':'自動回復 ◆ HP +14')
+ gainLevel(g)
+ const i=g.lastRank
+ const auto=g.rank[i]<rankLimits[i]?i:g.rank.findIndex((r,k)=>r<rankLimits[k])
+ if(auto>=0){
+ const evolved=g.evo.filter(Boolean).length
+ applyUpgrade(g,upgrades[auto])
+ if(evolved===g.evo.filter(Boolean).length){
+ g.prize={label:'Lv.'+g.level+'　自動強化',name:upgrades[auto][0]+' Lv.'+g.rank[auto],auto:true,icon:auto,t:1.55}
+ fx('auto')
+ }
+ }
  }
  }
 }
@@ -1039,8 +1848,175 @@ const brute=sprite([' p       p',' pp     pp',' phhhhhhhp',' khppppphk',' khrwww
 function box(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 function circle(x,y,r,col){ctx.strokeStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke()}
 function label(s,x,y,size=9,color='white',align='left'){ctx.fillStyle=color;ctx.textAlign=align;ctx.font='bold '+size+'px monospace';ctx.fillText(s,x,y)}
+function setReadout(id,value){
+ const el=$(id)
+ if(el.textContent!==value)el.textContent=value
+}
+function updateHud(g,active){
+ const hud=$('hud')
+ const fxBox=$('rewardFX'),prize=g.prize
+ fxBox.hidden=mode!=='play'||!(prize?.t>0)||g.castFlash>0||g.announcement>0||!!g.banner&&g.banner.t>0
+ if(!fxBox.hidden&&fxBox.dataset.key!==prize.label+prize.name){
+ fxBox.dataset.key=prize.label+prize.name
+ fxBox.classList.toggle('gold',prize.label==='進化解放'||prize.label==='特別支援')
+ fxBox.classList.toggle('auto',!!prize.auto)
+ fxBox.innerHTML='<small>'+prize.label+'</small>'+badgeArt[prize.icon]+prize.name
+ }
+ if(mode!=='play'){hud.hidden=true;return}
+ if(hud.hidden)hud.hidden=false
+ paintFeedback(g)
+ const ratio=Math.max(0,Math.min(1,g.hp/g.max)),secs=remaining(g)
+ const danger=ratio<.35?'low':ratio<.6?'warn':'ok'
+ if(hud.dataset.danger!==danger)hud.dataset.danger=danger
+ setReadout('hpNow',String(Math.ceil(g.hp)));setReadout('hpMax','/ '+g.max)
+ setReadout('rank','Lv.'+g.level)
+ $('hpFill').style.transform='scaleX('+ratio+')'
+ $('xpFill').style.transform='scaleX('+Math.min(1,g.xp/g.need)+')'
+ setReadout('xpNumber',g.xp+' / '+g.need)
+ setReadout('clockRead',clock(secs));$('clockRead').style.color=secs<=30?'#ff8175':''
+ setReadout('stageRead',g.stage.name)
+ setReadout('killRead',g.kills.toLocaleString('ja-JP'))
+ if(g.buff)active.unshift(powers[g.id][0]+' '+Math.ceil(g.buff)+'秒')
+ const key=active.join('|')
+ if($('buffList').dataset.key!==key){
+ $('buffList').dataset.key=key
+ $('buffList').replaceChildren(...active.map(text=>{const b=document.createElement('span');b.textContent=text;return b}))
+ }
+ const pop=g.banner?.t>0&&secs>30?g.banner:g.announcement>0?{title:'覚醒 EX ◆ '+powerOf(g)[0],detail:''}:null
+ $('popTitle').hidden=!pop
+ if(pop){setReadout('popName',pop.title);setReadout('popDetail',pop.detail)}
+ let text=''
+ if(secs<=10)text='残り '+secs+' 秒'
+ else if(!pop){
+ if(g.skillFlash>0)text='固有能力 +'+skillTier(g)+' ◆ '+(powerOf(g)[4]?'覚醒後に解放':powerOf(g)[0]+' 強化')
+ else if(g.notice)text=g.message
+ else if($('missionBar').hidden){
+ if(g.pressure)text='挟撃警報　あと '+Math.ceil(150-g.time%300)+' 秒'
+ else if(g.boss)text='BOSS　／　残り時間を耐え抜け'
+ else if(g.time<4)text='時間切れまで生き残れ'
+ }
+ }
+ $('ribbon').hidden=!text
+ $('ribbon').classList.toggle('urgent',secs<=10)
+ setReadout('ribbon',text)
+ $('castRead').hidden=!(g.castFlash>0)
+ if(g.castFlash>0){setReadout('castRead','◆ '+powerOf(g)[0]+(g.signature?.burst?' +'+skillTier(g)+(g.signature.burst.count?'　'+g.signature.burst.count+'体撃破':''):'')+' ◆');$('castRead').style.opacity=Math.min(1,g.castFlash*3)}
+}
+const wisp=sprite([
+'   bbbb   ','  bwwwwb  ',' bwwwwwwb ',' bwpwwpwb ',' bwpwwpwb ',' bwwwwwwb ','bwcwwwwcwb','bbcwwwwcbb','  cwccwc  ','  cc  cc  ',' c    c   '
+],{b:'#563ba5',p:'#321051',w:'#e6fdff',c:'#a58cff'})
+function drawSignature(g){
+ const v=g.signature
+ if(!v)return
+ const age=g.time-v.at,id=g.id,k=v.kind,life=v.weak ? .52:1.42
+ const X=g.x,Y=g.y,t=age/life,turn=Math.PI*2
+ const line=(x,y,u,w,c)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,w);ctx.strokeStyle=c;ctx.stroke()}
+ ctx.save()
+ if(v.burst&&age<.36){
+ const {x,y,radius,color}=v.burst
+ const p=age/.36
+ ctx.globalAlpha=.8*(1-p)
+ const radiusNow=radius*Math.sqrt(p)
+ circle(x,y,radiusNow,color)
+ for(let j=0;j<24;j++){
+ const a=j*turn/24,dx=Math.cos(a),dy=Math.sin(a),l=radiusNow*(.7+j%3*.06)
+ line(x+dx*l,y+dy*l,x+dx*radiusNow,y+dy*radiusNow,j%2?color:'#fff')
+ }
+ ctx.globalAlpha=1
+ }
+ if(k==='ghost'&&g.ghost){
+ for(let j=0;j<7;j++){
+ const x=X-92+((age*48+j*27)%189),y=Y+28+(j%2)*12+4*Math.sin(age*6+j)
+ ctx.globalAlpha=.78
+ ctx.drawImage(wisp,Math.round(x)-7,Math.round(y)-9,15,17)
+ box(x-10,y+5,4,1,'#c794ff')
+ }
+ for(const p of g.souls||[]){
+ const a=g.time-p.at
+ if(a>=.85)continue
+ ctx.globalAlpha=1-a/.85
+ ctx.drawImage(wisp,Math.round(p.x+6*Math.sin(a*8))-6,Math.round(p.y-a*42)-8,13,15)
+ }
+ }
+ if(k==='frost'&&!v.weak&&g.ice){
+ const ice=(x,y,h)=>{
+ ctx.beginPath();ctx.moveTo(x-4,y);ctx.lineTo(x-5,y-h*.46);ctx.lineTo(x+2,y-h);ctx.lineTo(x+5,y-h*.28);ctx.lineTo(x+3,y);ctx.closePath()
+ ctx.fillStyle='#36aef1aa';ctx.fill();ctx.strokeStyle='#98faff';ctx.stroke()
+ line(x-3,y-h*.5,x+2,y-h,'#fff');line(x+2,y-h,x,y,'#ceffff')
+ }
+ ctx.globalAlpha=Math.min(1,g.ice*3)
+ for(let i=0;i<24;i++){
+ const a=i*2.4,r=31+i*4,p=(age-i*.031)
+ if(p<0||p>1.35)continue
+ const x=v.x+r*Math.cos(a),y=v.y+r*Math.sin(a)
+ ice(x,y,(16+i%4*6)*Math.min(1,p*14,(1.35-p)*3))
+ }
+ for(const e of g.enemies){
+ if(Math.abs(e.x-X)>W/2||Math.abs(e.y-Y)>H/2)continue
+ ice(e.x+e.r*.55,e.y+e.r*.8,10+e.r)
+ }
+ for(let j=0;j<36;j++){
+ const x=X-W/2+((j*83+age*13)%W),y=Y-H/2+((j*43+age*32)%H)
+ box(x,y,2,2,'#dfffff')
+ }
+ }
+ if(t>=1){ctx.restore();return}
+ const color='hsl('+((id*47+186)%360)+' 95% 75%)'
+ const col=({blood:'#ff3872',heal:'#5affa5',leaf:'#88ff8e',coin:'#ffd760',frost:'#9bffff',fire:'#ff8033',petal:'#ff98d5',wave:'#49ccff',ghost:'#bc87ff',bolt:'#ffff75',shadow:'#a88bff',sun:'#ffdb7a',void:'#bf75ff'})[k]||color
+ const n=v.weak?3:9+id%6
+ ctx.globalAlpha=Math.min(.9,(1-t)*2)
+ if(k==='clock'&&!v.weak){
+ const r=48+id%9
+ circle(X,Y,r,col);circle(X,Y,r+3,col)
+ for(let i=0;i<12;i++)line(X+Math.cos(i*turn/12)*r,Y+Math.sin(i*turn/12)*r,X+Math.cos(i*turn/12)*(r-5),Y+Math.sin(i*turn/12)*(r-5),'white')
+ line(X,Y,X+Math.cos(-t*turn)*36,Y+Math.sin(-t*turn)*36,'white');line(X,Y,X,Y-21,col)
+ }
+ if(k==='gate'&&!v.weak){
+ for(const p of [v,g]){ctx.beginPath();ctx.ellipse(p.x,p.y,13,28,0,0,turn);ctx.strokeStyle=col;ctx.stroke()}
+ line(v.x,v.y,X,Y,col)
+ }
+ for(let i=0;i<n;i++){
+ const a=turn*i/n+id*.1+t*(id%2?1:-1)*(k==='wind'?5:1)
+ const f=(t+i*.23)%1,r=v.weak?12+15*t:20+(k==='void'||k==='gem'||k==='coin'?1-t:t)*(44+id%25)
+ const dx=Math.cos(a),dy=Math.sin(a),x=X+r*dx,y=Y+r*dy
+ if(k==='shadow'){
+ if(i%3===0){ctx.globalAlpha=.44*(1-t);ctx.drawImage(heroes[saves[slot].skin],Math.round(x)-12,Math.round(y)-12,24,24)}
+ }else if(k==='bolt'||k==='quake'){
+ const h=k==='bolt'?90:0
+ if(i%3===0){
+ line(x,y-h-28,x-5,y-h/2-15,col);line(x-5,y-h/2-15,x+4,y-h/2-18,'#fff');line(x+4,y-h/2-18,x,y,col)
+ }
+ }else if(k==='petal'||k==='leaf'||k==='wing'){
+ const u=k==='wing'?X+(i%2?1:-1)*(14+f*57):x,w=k==='wing'?Y-32*f+Math.sin(f*6)*8:y+15*t
+ box(u,w,5,3,col);box(u+2,w-2,3,3,'#fff')
+ }else if(k==='heal'||k==='star'||k==='sun'){
+ box(x-4,y-1,9,2,col);box(x-1,y-4,2,9,col);box(x,y,1,1,'white')
+ }else if(k==='blood'||k==='fire'||k==='meteor'){
+ box(x-2,y-3,5,6,col);box(x-1,y-2,2,3,'#fff')
+ line(x,y,x+(k==='meteor'?14:0),y-14,col)
+ }else if(k==='ward'||k==='rune'||k==='thread'){
+ const b=a+turn*(k==='rune'?3:1)/n
+ line(x,y,X+r*Math.cos(b),Y+r*Math.sin(b),col);box(x-1,y-1,3,3,'white')
+ }else if(k==='coin'||k==='eye'||k==='gem'){
+ circle(x,y,4,col);box(x-1,y-2,2,4,'#fff')
+ }else if(k==='claw'||k==='blade'||k==='beam'){
+ line(x,y,x+dx*24,y+dy*24,col)
+ line(x+1,y,x+dx*16+1,y+dy*16,'white')
+ }else{
+ ctx.beginPath();ctx.arc(X,Y,r,a,a+.28);ctx.strokeStyle=col;ctx.stroke()
+ box(x-1,y-1,3,3,'#fff')
+ }
+ }
+ ctx.restore()
+}
+
+
 function draw(){
  let g=game,ox=Math.round(W/2-g.x),oy=Math.round(H/2-g.y)
+ if(!reducedFX.matches&&g.impact&&g.time-g.impact.at<.2){
+ const d=(g.time-g.impact.at)*5
+ ox+=Math.round(3*Math.cos(d*18)*(1-d));oy+=Math.round(2*Math.sin(d*17)*(1-d))
+ }
  box(0,0,W,H,['#242840','#172e3a','#322c3c'][g.stageId])
  ctx.save();ctx.translate(ox,oy)
  for(let x=Math.floor(-ox/240)*240;x<W-ox;x+=240)for(let y=Math.floor(-oy/240)*240;y<H-oy;y+=240){
@@ -1087,13 +2063,23 @@ function draw(){
  }
  }
  }
+ if(g.ambush){
+ const pts=g.ambush.points
+ ctx.strokeStyle='#ff8a42';ctx.beginPath()
+ for(let i=0;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y)
+ ctx.stroke()
+ for(const p of pts){
+ circle(p.x,p.y,5+5*g.ambush.t,'#ff9651')
+ box(p.x-2,p.y-2,4,4,'#ffe396')
+ }
+ }
  for(let m of g.marks){
  ctx.fillStyle='#ff392c4d';ctx.beginPath();ctx.arc(m.x,m.y,m.r,0,7);ctx.fill()
  circle(m.x,m.y,m.r,'#ff8068');circle(m.x,m.y,m.r*Math.max(0,1-m.t/(m.duration||.95)),'#fff0ab')
  }
  for(let i of g.items){if(i.kind)continue;let col=i.value===3?'#ff9aed':'#42eaff';box(i.x-2,i.y-2,5,5,'#136998');box(i.x-1,i.y-3,3,7,col);box(i.x,i.y-1,1,2,'white')}
  for(let e of g.enemies){
- let a=[monster,bat,brute,brute][e.type],s=e.elite?3:[1,1,2,4][e.type],x=Math.round(e.x),y=Math.round(e.y)+Math.round(Math.sin(g.time*8+e.x)*1.2)
+ let a=[monster,bat,brute,brute][e.type],s=e.elite||e.tank?3:[1,1,2,4][e.type],x=Math.round(e.x),y=Math.round(e.y)+Math.round(Math.sin(g.time*8+e.x)*1.2)
  box(x-e.r,y+e.r-2,e.r*2,4,'#080c2266')
  ctx.globalAlpha=e.flash>0 ? .48 : 1
  ctx.drawImage(a,x-6*s,y-5*s,a.width*s,a.height*s);ctx.globalAlpha=1
@@ -1105,6 +2091,11 @@ function draw(){
  if(e.objective!==undefined){
  const c=e.objective===2?'#ffdb4f':'#ed97ff'
  circle(x,y,23,c);circle(x,y,21,c);label('◆',x,y-28,10,c,'center')
+ }
+ if(e.tank){
+ box(x-14,y-11,28,6,'#384979');box(x-12,y-11,24,2,'#9aeaff')
+ for(let j of [-1,1]){box(x+j*13-3,y-6,7,15,'#517492');box(x+j*13-2,y-6,5,3,'#acecff')}
+ box(x-12,y-20,24,2,'#101628');box(x-12,y-20,24*e.hp/e.max,2,'#6deafa')
  }
  if(e.siege)circle(x,y,e.r+1,"#ff8861")
  if(e.type===3){if(e.elite)circle(x,y,20,'#ffc740');box(x-23,y-25,46,3,'#14112e');box(x-23,y-25,46*e.hp/e.max,3,'#ff5749')}
@@ -1124,6 +2115,7 @@ function draw(){
  }
  for(let s of g.shots){box(s.x-3,s.y-3,7,7,s.special?'#ff779aaf':'#50aaff80');box(s.x-1,s.y-1,3,3,'#fff')}
  for(let f of g.effects){if(f.spark){for(let j=0;j<5;j++){let r=12*(1-f.t/.38);box(f.x+r*Math.cos(j*5),f.y+r*Math.sin(j*5),2,2,f.t>.22?f.color:"#cb6069")}continue}circle(f.x,f.y,f.r*(1-f.t/.38),f.color);circle(f.x,f.y,f.r*(1-f.t/.42),f.color)}
+ drawSignature(g)
  if(g.ice)box(-ox,-oy,W,H,'#5ecaff33')
  for(const f of g.fields){circle(f.x,f.y,f.r,f.color);circle(f.x,f.y,f.r-4,f.color)}
  if(g.shield||g.guards){circle(g.x,g.y,16,'#ffffa2');circle(g.x,g.y,18,'#79f9ff')}
@@ -1133,10 +2125,13 @@ function draw(){
  }
  if(g.buff){circle(g.x,g.y,17,'#67faff');circle(g.x,g.y,19,'#fff');if(g.id===0)box(-ox,-oy,W,H,'#42dfff35')}
  if(g.ring)circle(g.x,g.y,g.evo[1]?74:56,g.evo[1]?'#ff8568':'#96aaff70')
+ if(g.rank[10]){box(g.x+11,g.y-16,9,5,'#172446');box(g.x+12,g.y-15,7,2,'#6fffc1')}
  if(g.boost)circle(g.x,g.y,14,'#ffdb57')
+ if(g.hp>0){
  ctx.globalAlpha=g.immune ? .55 : 1
  ctx.drawImage(heroes[saves[slot].skin],Math.round(g.x)-12,Math.round(g.y)-12,24,24);ctx.globalAlpha=1
  box(g.x-12,g.y+15,24,2,'#081127');box(g.x-12,g.y+15,24*g.hp/g.max,2,'#6bffab')
+ }
  ctx.restore()
  if(g.mission){
  const m=g.mission
@@ -1151,47 +2146,39 @@ function draw(){
  }
  }
  }
- if(g.immune>.5)box(0,0,W,H,'#ff304535')
- box(0,0,W,25,'#080e23e8');box(0,0,W*Math.min(1,g.xp/g.need),3,'#49caff')
- label('Lv.'+g.level,6,17);label('HP '+Math.ceil(g.hp),42,17,9,'#83ffaf')
- label(clock(remaining(g)),W/2,18,13,remaining(g)<=30?'#ff8863':'white','center');label('× '+g.kills,W-37,17,10,'#ffbd85','right')
+ if(g.impact&&g.time-g.impact.at<.1)box(0,0,W,H,'#ff304535')
  for(let l of g.loot){
  let x=l.x+ox,y=l.y+oy
  if(x<10||y<35||x>W-10||y>H-10)ctx.drawImage(chestIcon,Math.round(Math.max(9,Math.min(W-9,x)))-6,Math.round(Math.max(36,Math.min(H-12,y)))-5)
  }
  refreshMission(g);refreshAbilityTip(g)
- const active=Object.keys(durationNames).filter(k=>g[k]>0).map(k=>durationNames[k]+' '+Math.ceil(g[k]))
+ const active=Object.keys(durationNames).filter(k=>g[k]>0).map(k=>durationNames[k]+' '+Math.ceil(g[k])+'秒')
  if(g.guards)active.unshift('防御 '+g.guards+'回')
- if(g.boost&&!g.rage)active.unshift('火力×2 '+Math.ceil(g.boost))
+ if(g.boost&&!g.rage)active.unshift('火力×2 '+Math.ceil(g.boost)+'秒')
  if(powers[g.id][4]&&!g.ascended)active.unshift('覚醒まで '+Math.ceil(90-g.time)+'秒')
- const statusY=innerWidth<=600&&H>W&& !$('missionBar').hidden?78:47
- active.forEach((a,i)=>{box(3,statusY+i*11,64,11,'#0e122ac9');label(a,6,statusY+8+i*11,8,'#ffd36a')})
- if(g.announcement>0){
- box(W/2-88,H/2-54,176,21,'#24132bea')
- label('覚醒 EX ◆ '+powerOf(g)[0],W/2,H/2-40,12,'#ffe78a','center')
+ updateHud(g,active)
+ if(g.castFlash>0){
+ const a=1-g.castFlash/.65
+ ctx.globalAlpha=1-a
+ for(let i=0;i<12;i++){
+ const t=i*Math.PI/6+a*.35,r=22+42*a
+ box(W/2+Math.cos(t)*r,H/2+Math.sin(t)*r,3,3,'#a9ffff')
  }
- 
- if(!$('missionBar').hidden){
- if(g.notice){const y=H-Math.ceil(82*H/innerHeight)-17;box(W/2-99,y,198,16,'#0c102eea');label(g.message,W/2,y+12,9,'#ffdb70','center')}
+ circle(W/2,H/2,22+a*45,'#89edff')
+ ctx.globalAlpha=1
  }
- else if(remaining(g)<=10){box(W/2-45,29,90,17,'#140d21db');label('残り '+remaining(g)+' 秒',W/2,42,12,'#ff996d','center')}
- else if(g.notice){box(W/2-94,29,188,17,'#0c102eea');label(g.message,W/2,41,9,'#ffdb70','center')}
- else if(g.boss||g.time<4)label(g.boss?'BOSS　／　残り時間を耐え抜け':g.stage.name+'　／　生き残れ',W/2,42,10,'#ffd4ae','center')
- if(g.buff)label(powers[g.id][0]+' '+g.buff.toFixed(1)+'s',W/2,H/2-24,10,'#94ffff','center')
  if(stick){let x=stick.x*W/innerWidth,y=stick.y*H/innerHeight,k=18/Math.max(42,Math.hypot(stick.dx,stick.dy));circle(x,y,22,'#fff9');circle(x+stick.dx*k,y+stick.dy*k,7,'white')}
- let title=powerOf(g)[0]+'　'+(g.cd?Math.ceil(g.cd)+'秒':'発動')
+ let title=powerOf(g)[0]+(skillTier(g)?' +'+skillTier(g):'')+'　'+(g.cd?Math.ceil(g.cd)+'秒':'発動')
  if($('cast').textContent!==title){$('cast').textContent=title;$('cast').dataset.cooling=String(g.cd>0)}
 }
 let last=performance.now()
 function loop(t){
  soundtrack()
  let dt=Math.min((t-last)/1000,.06);last=t
- if(mode==='play'){while(dt>0&&mode==='play'){let d=Math.min(.016,dt);tick(d);dt-=d}draw()}
+ if(mode==='chest'||mode==='defeat'||mode==='victory')sceneFrame(dt)
+ else if(mode==='play'){while(dt>0&&mode==='play'){let d=Math.min(.016,dt);tick(d);dt-=d}draw()}
  requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)
 </script>
 <script>/* AI 用の画面（?ai=1）: 手元（127.0.0.1・localhost）で開いた時だけ、AI のつなぎ（pilot.js・ai-link.js）を読む。人が遊ぶ時は何もしない */if(/[?&]ai=1(&|$)/.test(location.search)&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname))for(const f of['pilot.js','ai-link.js']){const s=document.createElement('script');s.src=f;s.async=false;document.body.append(s)}</script></html>
-
-
-
