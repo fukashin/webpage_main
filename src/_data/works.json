@@ -499,6 +499,56 @@
     "videos": []
   },
   {
+    "slug": "voice-tact",
+    "title": "ボイスタクト",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web"
+    ],
+    "year": "2026",
+    "group": "play",
+    "genre": "together",
+    "play": "/play/voice-tact/",
+    "tagline": "しゃべれば、駒が動く。声で指揮する合戦ゲーム",
+    "statusLabel": "試作",
+    "image": "/img/games/voice-tact/thumb.jpg",
+    "shots": [
+      "/img/games/voice-tact/shot1.jpg",
+      "/img/games/voice-tact/shot2.jpg",
+      "/img/games/voice-tact/shot3.jpg",
+      "/img/games/voice-tact/shot4.jpg"
+    ],
+    "clips": [
+      "/img/games/voice-tact/clip1.mp4",
+      "/img/games/voice-tact/clip2.mp4"
+    ],
+    "summary": "声で駒を指揮する、ターンのない合戦ゲーム。AI の相棒と組んで、どんどん命令を出し、相手の大将か基地をねらう。全 10 ステージ。",
+    "description": [
+      "「弓、C4！」と話すと、駒がそのマスへ歩きます。ターンはなく、駒は止まらずに動きます。命令を次々に出して、相手の大将をたおすか、基地をこわしたら勝ちです。",
+      "話した声は、相手にも聞こえています。聞かれたくない作戦は、試合の前の作戦会議（30 秒）で「りんごは、前衛で攻撃」のように合言葉にします。試合で「りんご！」と言えば、相棒だけが分かって動きます。同じ合言葉を使いすぎると見破られます。",
+      "相棒は 5 つの性格から選べます。目は見えないかわりに耳がよく、霧の中の敵を足音で教えてくれます。駒は 8 種類、ステージは 10。見通しのきかない夜の戦、時間まで守りきる戦、時間内に攻め落とす戦もあります。使った合言葉と、相棒との息の合いは、このブラウザに残ります。"
+    ],
+    "tech": [
+      "JavaScript",
+      "Web Speech API",
+      "Canvas 2D",
+      "Web Audio API",
+      "localStorage",
+      "ElevenLabs（相棒の声）"
+    ],
+    "links": [
+      {
+        "label": "遊ぶ",
+        "url": "/play/voice-tact/",
+        "icon": "link",
+        "internal": true
+      }
+    ],
+    "linkNote": "登録なし・無料の試作です。PC の Chrome・Edge でマイクを使って遊びます（マイクが無くても文字で遊べます）。マイクの声を文字にするとき、ブラウザの会社（Chrome は Google、Edge は Microsoft）へ音声が送られることがあります。このサイトには送らず、残しません。音が鳴ります。スマホは画面はくずれませんが、声ではまだ確かめていません。",
+    "videos": []
+  },
+  {
     "slug": "shivtool",
     "title": "シヴツール",
     "kind": "mobile",

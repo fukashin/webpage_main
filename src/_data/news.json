@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-12-24",
+    "kind": "new",
+    "game": "voice-tact",
+    "title": "新作「ボイスタクト」",
+    "text": "しゃべれば駒が動く、声で指揮する合戦ゲーム。AI の相棒と組んで、合言葉で作戦を隠しながら 10 のステージに挑む試作です。",
+    "url": "/works/voice-tact/"
+  },
+  {
     "date": "2026-12-19",
     "kind": "update",
     "game": "tokyo-rift",

@@ -10,6 +10,7 @@
 //   static/play/rasuichi/ ← G:\開発\create2\dotchan-cards    の web/ と rules/            → civildot.dev/play/rasuichi/
 //   static/play/nurikae/  ← G:\開発\create2\dotchan-othello  の web/ と rules/   → civildot.dev/play/nurikae/
 //   static/play/tokyo-rift/ ← G:\開発\create2\dotchan-rift    の web/index.html だけ   → civildot.dev/play/tokyo-rift/
+//   static/play/voice-tact/ ← G:\開発\create2\dotchan-duel の書き出し site/web（node tools/build_site.mjs で作る） → civildot.dev/play/voice-tact/
 //   src/img/games/<作品名>/     ← 各ゲームの media/（サムネ・画面の絵・プレイ動画）
 //
 // 公開版で変えるのは:
@@ -49,6 +50,9 @@ const GAMES = [
       css: ".backSite{padding:9px 13px;border:1px solid #7383aa;border-radius:4px;background:#0a1026ac;color:inherit;font-size:13px;line-height:1.3;text-decoration:none;white-space:nowrap}.backSite:hover,.backSite:focus-visible{border-color:#ffb078;color:#ffc193;background:#382437;outline:none}@media(max-width:670px) and (orientation:portrait){.logo i,.backSite span{display:none}.backSite{padding:8px 9px}}@media(max-width:350px){.backSite{padding:8px 5px;font-size:11px}}",
     },
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "phone1.jpg", "clip1.mp4", "clip2.mp4", "clip3.mp4"] },
+  // ボイスタクト（2026-12-24）。dotchan-duel の site/ は書き出し（サーバーなし・SITE = true）。戻る入口は元に入っている。相棒の声 voice/ は 5 人で約 17 MB
+  { slug: "voice-tact", dir: "dotchan-duel/site", rules: [],
+    media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "shot4.jpg", "clip1.mp4", "clip2.mp4"] },
 ];
 const MEDIA = ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "clip1.mp4", "clip2.mp4", "clip3.mp4"];
 const MEDIA_OPT = ["title.jpg"]; // あれば写す（トップ画面の絵）

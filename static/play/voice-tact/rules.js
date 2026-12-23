@@ -1,0 +1,186 @@
+// 盤と駒の決まり（画面にも声にもよらない部分）。リアルタイム: 駒は命令の場所へ 1 マスずつ歩き、見えている敵が届けば自分で攻める
+// 盤の大きさ・地形はステージ（stages.mjs）で決まる。勝ち: 相手の大将をたおす、か、相手の基地をこわす
+import { stageOf } from "./stages.js";
+
+/** いまの盤の大きさ（newGame で決まる。1 度に 1 試合だけ動かす前提） */
+export let W = 9, H = 9;
+export const COLS = "ABCDEFGHIJK";
+export const at = (x, y) => y * W + x;
+export const X = (i) => i % W, Y = (i) => Math.floor(i / W);
+export const inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+export const cellName = (i) => COLS[X(i)] + (Y(i) + 1);
+export const dist = (a, b) => Math.max(Math.abs(X(a) - X(b)), Math.abs(Y(a) - Y(b)));
+
+/**
+ * step: 1 マス歩く秒（平地）、cool: 攻めてから次まで、range: 届く距離、sight: 見える距離、aim: 歩いたあと撃てない秒
+ * front: 前に並べる駒。trait: 編成の画面に出す特徴
+ */
+export const KINDS = {
+  sho: { name: "大将", hp: 10, step: 3.8, cool: 4.8, dmg: 1, range: [1, 1], sight: 2, front: false, trait: "たおされたら負け。まわり 2 マスの味方は、攻めが 2 割速くなる（号令）" },
+  tate: { name: "盾", hp: 12, step: 3.6, cool: 4.6, dmg: 1, range: [1, 1], sight: 2, front: true, trait: "前 3 マスに入った敵は、下がることしかできない（攻撃はできる）。となりの味方は、弓・鉄砲の傷が 1 へる" },
+  yari: { name: "槍", hp: 8, step: 2.4, cool: 4.2, dmg: 2, range: [1, 1], sight: 2, front: true, trait: "強い一突き。騎兵には 2 倍きく" },
+  yumi: { name: "弓", hp: 6, step: 3.2, cool: 5.5, dmg: 1, range: [2, 2], sight: 3, aim: 2.5, front: false, trait: "2 マス先を撃つ（丘の上なら 3）。歩いたあとは少し構えなおす" },
+  hohei: { name: "歩兵", hp: 9, step: 2.8, cool: 4.0, dmg: 1, range: [1, 1], sight: 2, front: true, trait: "森でも遅くならない。止まっていると、見張りで 1 マス遠くまで見える" },
+  kihei: { name: "騎兵", hp: 8, step: 1.4, cool: 4.5, dmg: 2, range: [1, 1], sight: 3, front: true, trait: "とても速い。走ってきた最初の一撃は +1（突撃）。森・川はとても遅い。槍に弱い" },
+  kenshi: { name: "剣士", hp: 7, step: 2.6, cool: 2.8, dmg: 2, range: [1, 1], sight: 2, front: true, trait: "攻めが速い（連撃）。体力は少なめ" },
+  teppo: { name: "鉄砲", hp: 5, step: 3.4, cool: 9, dmg: 3, range: [2, 4], sight: 3, aim: 3.5, front: false, trait: "2〜4 マス先に大きな一撃。たまこめが遅い。撃つと音で場所が知られる" },
+};
+export const KIND_LIST = Object.keys(KINDS);
+export const BASE_HP = 20;
+export const TERRAIN = {
+  plain: { name: "平地", cost: 1 },
+  rock: { name: "岩", cost: Infinity },
+  forest: { name: "森", cost: 1.5 },
+  water: { name: "川", cost: 2.2 },
+  hill: { name: "丘", cost: 1.3 },
+};
+const CH = { ".": "plain", "#": "rock", f: "forest", "~": "water", "^": "hill", B: "plain", R: "plain" };
+/** 駒と地形で変わる歩きにくさ */
+export const walkCost = (G, p, c) => { const t = G.terrain[c]; if (p.kind === "hohei" && t === "forest") return 1; if (p.kind === "kihei" && t === "forest") return 2.5; if (p.kind === "kihei" && t === "water") return 3; return TERRAIN[t].cost; };
+
+export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/** 基地のまわりの並び（大将はまん前、前に出る駒は 2 段目、うしろの駒は 1 段目のよこ） */
+function slots(G, base, team) {
+  const bx = X(base), by = Y(base), dy = team ? -1 : 1, ok = (x, y) => inside(x, y) && G.terrain[at(x, y)] !== "rock" && !G.bases.some((b) => b.at === at(x, y));
+  const row = (k, D) => D.filter((dx) => ok(bx + dx, by + dy * k)).map((dx) => at(bx + dx, by + dy * k));
+  return { king: at(bx, by + dy), front: row(2, [0, -1, 1, -2, 2, -3, 3]), back: [...row(1, [-1, 1, -2, 2]), ...row(3, [-1, 1])] };
+}
+
+/** lineup: 青の編成（大将は必ず入る）。stage: stages.mjs の id */
+export function newGame({ seed = Date.now(), stage = 3, lineup = null } = {}) {
+  const S = stageOf(stage);
+  H = S.map.length; W = S.map[0].length;
+  const terrain = [], bases = [];
+  S.map.forEach((row, r) => [...row].forEach((ch, x) => { const y = H - 1 - r; terrain[at(x, y)] = CH[ch]; if (ch === "B") bases[0] = { team: 0, at: at(x, y), hp: S.base ?? BASE_HP, max: S.base ?? BASE_HP }; if (ch === "R") bases[1] = { team: 1, at: at(x, y), hp: S.base ?? BASE_HP, max: S.base ?? BASE_HP }; }));
+  const G = { seed, R: rng(seed), time: 0, stage: S.id, W, H, pieces: [], bases, terrain, winner: null, why: "", over: false, limit: S.time ?? 600, night: !!S.night, goal: S.goal ?? null };
+  G.rocks = new Set(terrain.map((t, i) => (t === "rock" ? i : -1)).filter((i) => i >= 0));
+  const mine = ["sho", ...(lineup ?? S.roster).filter((k) => k !== "sho" && KINDS[k])].slice(0, S.limit);
+  for (const [team, list] of [[0, mine], [1, ["sho", ...S.foe.filter((k) => k !== "sho")]]]) {
+    const sl = slots(G, bases[team].at, team);
+    for (const kind of list) { const c = kind === "sho" ? sl.king : KINDS[kind].front ? sl.front.shift() ?? sl.back.shift() : sl.back.shift() ?? sl.front.shift(); G.pieces.push({ id: `${team}${kind}`, team, kind, at: c, hp: KINDS[kind].hp, order: null, walk: 0, cool: 0, still: 0, charge: false }); }
+  }
+  return G;
+}
+
+export const alive = (G) => G.pieces.filter((p) => p.hp > 0);
+export const byId = (G, id) => G.pieces.find((p) => p.id === id);
+export const pieceOf = (G, team, kind) => G.pieces.find((p) => p.team === team && p.kind === kind && p.hp > 0);
+export const baseOf = (G, team) => G.bases[team];
+export const terrainAt = (G, c) => G.terrain[c];
+const isBase = (G, c) => G.bases.some((b) => b.at === c);
+export const isRanged = (k) => KINDS[k].range[1] > 1;
+/** 届く距離（丘の上の弓・鉄砲は 1 マス遠くまで） */
+export const reach = (G, p) => { const r = KINDS[p.kind].range; return [r[0], r[1] + (isRanged(p.kind) && G.terrain[p.at] === "hill" ? 1 : 0)]; };
+export const inRange = (G, p, c) => { const d = dist(p.at, c), r = reach(G, p); return d >= r[0] && d <= r[1]; };
+
+// ---------- 視界 ----------
+const sightOf = (G, p) => KINDS[p.kind].sight - (G.night ? 1 : 0) + (G.terrain[p.at] === "hill" ? 1 : 0) + (p.kind === "hohei" && p.still >= 3 ? 1 : 0);
+/** そのチームに見えるマス（駒の視界・丘で +1・歩兵の見張り +1・自分の基地のまわり） */
+export function sight(G, team) {
+  const S = new Set();
+  const add = (c, r) => { for (let x = X(c) - r; x <= X(c) + r; x++) for (let y = Y(c) - r; y <= Y(c) + r; y++) if (inside(x, y)) S.add(at(x, y)); };
+  for (const p of alive(G)) if (p.team === team) add(p.at, sightOf(G, p));
+  add(G.bases[team].at, 1);
+  return S;
+}
+/** 敵の駒が見えるか。森の中は、となりからしか見えない */
+export function canSee(G, team, e, S = sight(G, team)) {
+  if (e.team === team) return true;
+  if (!S.has(e.at)) return false;
+  if (G.terrain[e.at] === "forest") return alive(G).some((p) => p.team === team && dist(p.at, e.at) <= 1);
+  return true;
+}
+export const visibleFoes = (G, team, S = sight(G, team)) => alive(G).filter((e) => e.team !== team && canSee(G, team, e, S));
+
+// ---------- 盾のおさえ ----------
+/** 盾がおさえるマス（相手の陣の側の、ななめをふくむ前 3 マス。向きはいつも前） */
+export const guardCells = (p) => { const y = Y(p.at) + (p.team ? -1 : 1); return [-1, 0, 1].map((d) => X(p.at) + d).filter((x) => inside(x, y)).map((x) => at(x, y)); };
+/** この駒をおさえている敵の盾（いなければ undefined） */
+export const heldBy = (G, p) => alive(G).find((q) => q.team !== p.team && q.kind === "tate" && guardCells(q).includes(p.at));
+
+// ---------- 歩く ----------
+/** 次の 1 歩（地形の重さで遠回りも考える）。ほかの駒・基地はよける。盾におさえられたマスからは、下がる 1 歩だけ。進めないなら null */
+export function nextStep(G, p, to) {
+  if (to == null || p.at === to) return null;
+  const busy = new Set(alive(G).filter((q) => q !== p).map((q) => q.at)), N = W * H, cost = Array(N).fill(Infinity), done = Array(N).fill(false);
+  const pass = (c) => !G.rocks.has(c) && !isBase(G, c);
+  // おさえられたマス → 下がる向きと、よけて通るか。見えている盾だけで考える（となりの盾は必ず見える）
+  // 行き先が盾の守る 3 列のうしろなら、よけずにまっすぐ行って盾で止まる。3 列の外なら、回って行く（回りこむには、よこのマスを言う）
+  const back = new Map(); for (const q of visibleFoes(G, p.team)) if (q.kind === "tate") { const dy = q.team ? -1 : 1, wall = Math.abs(X(to) - X(q.at)) <= 1 && (Y(to) - Y(q.at)) * dy <= 0; for (const c of guardCells(q)) back.set(c, { dy, avoid: !wall }); }
+  const barred = (from, dest) => back.has(from) && Y(dest) - Y(from) !== back.get(from).dy;
+  cost[to] = 0;
+  for (;;) { // 行き先から逆にたどる（121 マスまでなので単純な形で十分）
+    let u = -1, b = Infinity; for (let i = 0; i < N; i++) if (!done[i] && cost[i] < b) { b = cost[i]; u = i; } if (u < 0) break; done[u] = true;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { if (!dx && !dy) continue; const x = X(u) + dx, y = Y(u) + dy; if (!inside(x, y)) continue; const v = at(x, y); if (!pass(v) && v !== p.at) continue;
+      const w = walkCost(G, p, u) * (dx && dy ? 1.01 : 1) + (busy.has(u) && u !== to ? 3 : 0) + (!pass(u) ? 99 : 0) + (barred(v, u) && back.get(v).avoid ? 30 : 0); if (cost[u] + w < cost[v]) cost[v] = cost[u] + w; }
+  }
+  let best = null, bc = Infinity;
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { if (!dx && !dy) continue; const x = X(p.at) + dx, y = Y(p.at) + dy; if (!inside(x, y)) continue; const c = at(x, y); if (!pass(c) || busy.has(c) || barred(p.at, c)) continue; const v = cost[c] + walkCost(G, p, c); if (v < bc) { bc = v; best = c; } }
+  return best != null && cost[best] < cost[p.at] + 0.5 ? best : null;
+}
+
+/** 命令: move{to} | attack{at}（そのマスを攻める・見えなくても撃てる） | chase{id}（見えている敵を追う） | base（相手の基地へ。hunt: 途中で敵が見えたら追う） | hold */
+export function setOrder(G, id, order) { const p = byId(G, id); if (!p || p.hp <= 0) return false; p.order = order; if (!order || order.type === "hold" || order.type === "attack") p.walk = 0; return true; }
+
+/** 与える傷（槍は騎兵に 2 倍・騎兵の突撃 +1・盾のとなりは弓/鉄砲の傷 -1） */
+function damage(G, p, target) {
+  let d = KINDS[p.kind].dmg;
+  if (target.kind && p.kind === "yari" && target.kind === "kihei") d *= 2;
+  if (p.kind === "kihei" && p.charge) d += 1;
+  if (target.kind && isRanged(p.kind) && alive(G).some((q) => q.team === target.team && q.kind === "tate" && q !== target && dist(q.at, target.at) <= 1)) d = Math.max(0, d - 1);
+  return d;
+}
+
+/** 時間を dt 秒すすめる。起きたことを返す（画面の動き・声のきっかけ） */
+export function tick(G, dt) {
+  const ev = [];
+  if (G.over) return ev;
+  G.time += dt;
+  const S = [sight(G, 0), sight(G, 1)];
+  for (const p of alive(G)) {
+    const k = KINDS[p.kind], o = p.order, foeBase = G.bases[1 - p.team];
+    const king = pieceOf(G, p.team, "sho"), rally = king && king !== p && dist(king.at, p.at) <= 2 ? 1.25 : 1; // 号令: 間かくが 2 割短い
+    p.cool = Math.max(0, p.cool - dt * rally);
+    // 追っている敵が見えなくなったら、最後に見えた所へ向かう
+    if (o?.type === "chase") { const e = byId(G, o.id); if (!(e?.hp > 0)) p.order = null; else if (!canSee(G, p.team, e, S[p.team])) p.order = { type: "move", to: e.at, lost: true }; }
+    // 「攻撃」で敵を探しているとき: 近くに見えたら追う
+    if (o?.type === "base" && o.hunt) { const e = visibleFoes(G, p.team, S[p.team]).filter((e) => dist(e.at, p.at) <= 4).sort((a, b) => dist(a.at, p.at) - dist(b.at, p.at) || a.hp - b.hp)[0]; if (e) p.order = { type: "chase", id: e.id }; }
+    const q = p.order;
+    const to = q?.type === "move" ? q.to : q?.type === "chase" ? byId(G, q.id).at : q?.type === "base" ? foeBase.at : null;
+    const held = heldBy(G, p); if (held && p.held !== held.id) ev.push({ type: "held", id: p.id, by: held.id, at: p.at }); p.held = held?.id ?? null;
+    const there = to == null || to === p.at || (q.type === "chase" && inRange(G, p, to)) || (q.type === "base" && inRange(G, p, to));
+    if (!there) {
+      p.walk += dt; p.still = 0;
+      // 次の 1 歩は、平地 1 マスぶん歩いてから調べる（毎回調べると重い）
+      const ready = p.walk >= k.step, step = ready ? nextStep(G, p, to) : null, need = ready ? k.step * walkCost(G, p, step ?? p.at) : Infinity;
+      if (p.walk >= need) {
+        p.walk = 0;
+        if (step == null) ev.push({ type: "blocked", id: p.id });
+        else { ev.push({ type: "move", id: p.id, from: p.at, to: step }); p.at = step; if (k.aim) p.cool = Math.max(p.cool, k.aim); if (p.kind === "kihei") p.charge = true; if (q.type === "move" && step === to) { p.order = null; ev.push({ type: "arrive", id: p.id, at: step }); } }
+      }
+    } else { p.walk = 0; p.still += dt; if (p.still > 2) p.charge = false; }
+    if (p.cool > 0) continue;
+    // 攻める順: 「ここを撃て」 → 追っている敵 → 見えている敵（大将・体力の少ない順）→ 基地
+    let target = null;
+    const cur = p.order;
+    if (cur?.type === "attack") { if (inRange(G, p, cur.at)) target = alive(G).find((e) => e.team !== p.team && e.at === cur.at) ?? (foeBase.at === cur.at ? foeBase : { miss: cur.at }); }
+    else if (cur?.type === "chase" && inRange(G, p, byId(G, cur.id).at)) target = byId(G, cur.id);
+    if (!target) { const C = visibleFoes(G, p.team, S[p.team]).filter((e) => inRange(G, p, e.at)); C.sort((a, b) => (b.kind === "sho") - (a.kind === "sho") || a.hp - b.hp); target = C[0] ?? null; }
+    if (!target && inRange(G, p, foeBase.at) && foeBase.hp > 0) target = foeBase;
+    if (!target) continue;
+    p.cool = k.cool;
+    if (target.miss != null) { ev.push({ type: "miss", id: p.id, at: target.miss, loud: p.kind === "teppo" }); continue; }
+    const d = damage(G, p, target); p.charge = false;
+    target.hp = Math.max(0, target.hp - d);
+    if (target === foeBase) { ev.push({ type: "hitBase", id: p.id, team: foeBase.team, from: p.at, at: foeBase.at, dmg: d, hp: foeBase.hp, loud: p.kind === "teppo" }); if (foeBase.hp <= 0) ev.push({ type: "baseDown", team: foeBase.team }); continue; }
+    ev.push({ type: "hit", id: p.id, target: target.id, from: p.at, at: target.at, dmg: d, loud: p.kind === "teppo" });
+    if (target.hp <= 0) { target.order = null; ev.push({ type: "down", id: target.id, at: target.at }); }
+  }
+  const lost = [0, 1].map((t) => !pieceOf(G, t, "sho") || G.bases[t].hp <= 0);
+  if (lost[0] || lost[1]) { G.over = true; G.winner = lost[0] && lost[1] ? -1 : lost[0] ? 1 : 0; G.why = G.winner < 0 ? "同時" : G.bases[1 - G.winner].hp <= 0 ? "基地をこわした" : "大将をたおした"; }
+  if (!G.over && G.goal && G.time >= G.limit) { G.over = true; G.winner = G.goal === "hold" ? 0 : 1; G.why = G.goal === "hold" ? "守りきった" : "時間切れ（攻め落とせなかった）"; }
+  if (!G.over && G.time >= G.limit) { const hp = [0, 1].map((t) => G.bases[t].hp + (pieceOf(G, t, "sho")?.hp ?? 0)); G.over = true; G.winner = hp[0] === hp[1] ? -1 : hp[0] > hp[1] ? 0 : 1; G.why = "時間切れ（基地と大将の体力）"; }
+  if (G.over) ev.push({ type: "over", winner: G.winner, why: G.why });
+  return ev;
+}
