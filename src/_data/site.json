@@ -30,7 +30,10 @@
   "genres": [
     { "key": "action", "en": "ACTION", "label": "アクション", "note": "反射神経とタイミングで" },
     { "key": "slow", "en": "SLOW", "label": "のんびり・コツコツ", "note": "放置や手作業で、少しずつ" },
-    { "key": "together", "en": "TOGETHER", "label": "だれかと遊ぶ", "note": "AI や、ほかの人といっしょに" }
+    { "key": "sim", "en": "SIMULATION", "label": "シミュレーション", "note": "作戦を立てて、指揮する" },
+    { "key": "board", "en": "BOARD", "label": "ボードゲーム", "note": "盤とカードで、CPU と勝負" },
+    { "key": "ai", "en": "WITH AI", "label": "AI と遊ぶ", "note": "AI が描いたり、進めたり、くらべたり" },
+    { "key": "together", "en": "TOGETHER", "label": "だれかと遊ぶ", "note": "ほかの人といっしょに" }
   ],
   "authors": {
     "Caocao_Lo": { "url": "https://games.aitrpglorenest.uk/", "label": "Caocao_Lo ゲーム集" }
