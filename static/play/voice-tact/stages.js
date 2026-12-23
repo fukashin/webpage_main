@@ -24,7 +24,7 @@ export const STAGES = [
   },
   {
     id: 5, name: "決戦の平原", limit: 7, time: 600, level: "hard", roster: ["tate", "yari", "yumi", "hohei", "kihei", "kenshi", "teppo"], foe: ["sho", "kihei", "kenshi", "teppo", "yumi", "tate", "yari"],
-    tip: "全部の駒で戦う広い平原。合言葉で、まとめて動かそう。",
+    tip: "全部の駒で戦う広い平原。「前衛、E5」のように、まとめて動かそう。",
     map: [".....R.....", "...........", ".ff.....#..", "..f..^...f.", "...~~...f..", "#.~~.^.~~.#", "..f...~~...", ".f...^..f..", "..#.....ff.", "...........", ".....B....."],
   },
   {
@@ -48,8 +48,8 @@ export const STAGES = [
     map: ["....R....", ".........", "..#...f..", ".f..^....", "....#..f.", "~~~...~~~", ".f..#....", "....^..f.", "..f...#..", ".........", "....B...."],
   },
   {
-    id: 10, name: "天下分け目", limit: 8, time: 600, level: "hard", roster: ["tate", "yari", "yumi", "hohei", "kihei", "kenshi", "teppo"], foe: ["sho", "tate", "yari", "yumi", "hohei", "kihei", "kenshi", "teppo"],
-    tip: "全部の駒どうしの大合戦。ここまでの指揮を、全部ぶつけよう。",
+    id: 10, name: "天下分け目", limit: 7, time: 600, level: "hard", roster: ["tate", "yari", "yumi", "hohei", "kihei", "kenshi", "teppo"], foe: ["sho", "tate", "yari", "yumi", "hohei", "kihei", "kenshi", "teppo"],
+    tip: "相手は全部の駒。こちらは 1 つ少ない。ここまでの指揮を、全部ぶつけよう。",
     map: [".....R.....", "..#.....#..", ".f..^.^..f.", "...f...#...", "~~..f..#.~~", ".^.~...~.^.", "~~.#..f..~~", "...#...f...", ".f..^.^..f.", "..#.....#..", ".....B....."],
   },
 ];

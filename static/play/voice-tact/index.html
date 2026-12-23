@@ -31,7 +31,7 @@
   </section>
   <section id="right">
     <div id="buddy"><canvas id="buddy-face" class="px" aria-hidden="true"></canvas><div><b id="buddy-name"></b><p id="buddy-line">…</p></div></div>
-    <div id="words">
+    <div id="words" hidden>
       <h2>こちらの合言葉 <small>（相手には秘密）</small></h2>
       <ul id="my-words"><li class="none">まだありません</li></ul>
       <h2>見破った相手の合言葉</h2>
@@ -39,7 +39,7 @@
     </div>
     <div id="log" aria-live="polite"></div>
     <button id="talk" type="button">押して話す（スペース）</button>
-    <div id="heard-now"><b id="read"></b><span id="half"></span><span id="eg">「槍、D4」「弓で攻撃」「大将さがって」「みんな攻撃」</span></div>
+    <div id="heard-now"><b id="read"></b><span id="half"></span><span id="eg">「槍、D4」「弓で攻撃」「騎兵、回りこめ」「大将さがって」</span></div>
     <form id="say">
       <input id="say-text" autocomplete="off" placeholder="声のかわりに、ここに打っても話せます（Enter）" aria-label="文字で話す">
       <label class="small" title="1 試合 2 回まで"><input type="checkbox" id="say-radio"> 無線で</label>
@@ -57,9 +57,9 @@
       <div class="side us"><div class="bubble" id="us-say"></div><div class="faces" id="us-faces"></div></div>
       <div class="side them"><div class="bubble" id="them-say"></div><div class="faces" id="them-faces"></div></div>
     </div>
-    <p class="lead">「弓、C4！」と<b>声</b>で言えば、駒がすぐ動く。順番を待つターンはありません。<br>AI の相棒と組んで、どんどん命令を出そう。聞かれたくない作戦は<b>合言葉</b>で。</p>
+    <div class="low"><p class="lead">「弓、C4！」と<b>声</b>で言えば、駒がすぐ動く。ただし、声は<b>相手にも聞こえている</b>！</p>
     <div class="row mid"><button id="go" type="button" class="big">はじめる</button><button id="go-rules" type="button" class="big plain">遊び方</button></div>
-    <p class="small" id="need">マイクのある PC の Chrome か Edge で遊べます。マイクが無くても、文字を打って遊べます。<br>声を文字にするとき、ブラウザーの会社へ音声が送られることがあります。</p>
+    <p class="small" id="need">PC の Chrome か Edge とマイクで遊べます（文字を打っても遊べます）。声を文字にするとき、ブラウザーの会社へ音声が送られることがあります。</p></div>
   </div>
 </div>
 
@@ -80,6 +80,7 @@
     </div>
     <details class="small"><summary>聞き方・声の設定</summary>
       <label><input type="checkbox" id="use-hold"> 押して話す（外すと、いつも聞く）</label><br>
+      <label><input type="checkbox" id="use-code"> 上級ルール: 合言葉（試合の前に 30 秒の作戦会議。相手も合言葉で話す）</label><br>
       <div class="local">
       <label><input type="checkbox" id="use-ai"> 読めなかった文を、AI（Claude Haiku）に直してもらう</label><br>
       <label><input type="checkbox" id="use-cloud"> 相棒の声に ElevenLabs を使う（外すと、パソコンの読み上げ）</label><br>
@@ -90,7 +91,7 @@
     <details class="small"><summary>聞きまちがいの辞書（<span id="dict-size">0</span> 語）</summary><p>聞きまちがえた言葉と、正しい言葉の組です。試合のあとに教えると増えます。</p><ul id="dict-list"></ul></details>
     <div class="row foot">
       <span class="small"><button id="forget" type="button" class="link">相棒の記憶を消す</button> <span id="mem-note"></span></span>
-      <button id="start" type="button" class="big">作戦会議をはじめる</button>
+      <button id="start" type="button" class="big">出陣</button>
     </div>
   </div>
 </div>
@@ -109,18 +110,19 @@
     <div class="row"><h2 id="rules-h">遊び方</h2><button type="button" class="close">とじる（Esc）</button></div>
     <div class="how">
       <section><h3>勝ち方</h3><p>相手の <b>大将</b> をたおすか、相手の <b>基地</b> をこわしたら勝ち。自分の大将か基地がやられたら負けです。時間切れなら、基地と大将の体力の合計が多い方の勝ち（特別なステージは下を見てください）。</p></section>
-      <section><h3>流れ</h3><p><b>① 作戦会議（30 秒）</b> 相手に聞こえません。相棒と合言葉を決めます。<br><b>② 試合</b> 駒は止まらずに動きます。ここからの声は、<b>全部相手に聞こえます</b>。</p></section>
+      <section><h3>試合</h3><p>ターンはありません。駒は止まらずに動くので、<b>どんどん声で命令</b>します。</p><p>あなたの声は、<b>相手にも聞こえます</b>。ねらわれた駒は逃げ、行き先で待ちぶせされることも。でも、<b>相手の声も聞こえます</b>。「騎兵、E4 攻撃！」と聞こえたら、先に守りましょう。</p><p><kbd>R</kbd> を押しながら話すと <b>秘密の無線</b>。相手に聞こえません（1 試合 2 回）。</p></section>
       <section><h3>話し方</h3><p><kbd>スペース</kbd> を押しながら話して、はなすと決まります。</p>
-        <table><tr><td>「槍、D4」</td><td>その駒がマスへ歩く</td></tr><tr><td>「弓で E5 を攻撃」</td><td>そのマスの敵をねらう</td></tr><tr><td>「騎兵で攻撃」</td><td>近くの敵を追う。いなければ探しに行く</td></tr><tr><td>「大将さがって」</td><td>自分の陣へ 2 マス下がる</td></tr><tr><td>「前衛、D5」「後衛、D3」「みんな攻撃」</td><td>まとめて動かす（攻めるとき、大将は残る）</td></tr><tr><td>「みんな基地」</td><td>相手の基地へ</td></tr><tr><td>「盾、待て」</td><td>その場で待つ</td></tr><tr><td>「ちがう」</td><td>いまの命令を取り消す</td></tr></table>
+        <table><tr><td>「槍、D4」</td><td>その駒がマスへ歩く</td></tr><tr><td>「弓で E5 を攻撃」</td><td>そのマスの敵をねらう</td></tr><tr><td>「騎兵で攻撃」</td><td>近くの敵を追う。いなければ探しに行く</td></tr><tr><td>「大将さがって」</td><td>自分の陣へ 2 マス下がる</td></tr><tr><td>「前衛、D5」「後衛、D3」「みんな攻撃」</td><td>まとめて動かす（攻めるとき、大将は残る）</td></tr><tr><td>「みんな基地」</td><td>相手の基地へ</td></tr><tr><td>「騎兵、回りこめ」</td><td>敵の横・うしろへ回ってから攻める</td></tr><tr><td>「盾、右を向け」「盾、E5 を向け」</td><td>その方を向いたまま守る</td></tr><tr><td>「盾、待て」</td><td>その場で待つ</td></tr><tr><td>「ちがう」</td><td>いまの命令を取り消す</td></tr></table>
         <p>届く敵がいれば、駒は自分で攻撃します。</p></section>
-      <section><h3>合言葉</h3><p>作戦会議で「<b>りんごは、弓で C4</b>」「<b>みかんは、前衛で攻撃</b>」のように決めます。試合で「りんご！」と言えば、相棒だけが分かって動きます。</p><p>ふつうの命令は、相手も聞いて、逃げたり待ちぶせしたりします。合言葉も、同じ物を何度も使うと <b>見破られます</b>。</p><p><kbd>R</kbd> を押しながら話すと <b>秘密の無線</b>。相手に聞こえません（1 試合 2 回）。</p></section>
       <section><h3>見える所・聞こえる所</h3><p>暗いマスは見えていません。相棒は目が見えないかわりに耳がよく、<b>足音</b> で敵の場所を教えてくれます。見えた敵は「敵の弓が F6」と教えると、相棒もおぼえます。</p>
         <table id="lands"></table></section>
-      <section><h3>盾の止め方</h3><div class="shield"><div id="shield-fig" aria-hidden="true"></div><p>盾の <b>前 3 マス</b>（しま模様）に入った敵は、<b>下がることしかできません</b>。攻撃はできます。止めるのは大将もふくめて全部の駒です。</p></div><p>守るときは、大将や弓を盾の <b>うしろ</b> に。抜くときは、いちど下がって、しま模様の外のマスを通ります。よこと、うしろは止められません。</p></section>
+      <section><h3>向き</h3><div class="shield"><div id="side-fig" aria-hidden="true"></div><p>駒のふちの <b>白い三角</b> が、向いている方です。<b>横から打つと 1.5 倍、うしろからは 2 倍</b> 痛い。打てるのも、前とななめ前の敵だけです。</p></div><p>歩くと、歩いた方を向きます。止まっていると、近くの敵の方へ自分で向きなおりますが、少し時間がかかります（盾がいちばん遅い）。1 つが前で引きつけて、もう 1 つが横から打つのが強い形です。</p></section>
+      <section><h3>盾の止め方</h3><div class="shield"><div id="shield-fig" aria-hidden="true"></div><p>盾が向いている方の <b>前 3 マス</b>（しま模様）に入った敵は、<b>下がることしかできません</b>。攻撃はできます。止めるのは大将もふくめて全部の駒です。</p></div><p>守るときは、大将や弓を盾の <b>うしろ</b> に。抜くときは、いちど下がって、しま模様の外のマスを通ります。よこと、うしろは止められません。</p></section>
       <section class="full"><h3>駒</h3><table id="units"></table></section>
       <section><h3>特別なステージ</h3><table><tr><td>夜</td><td>どの駒も、見える距離が 1 マスみじかい。相棒の耳がたより</td></tr><tr><td>守りの戦</td><td>時間まで大将と基地を守りきれば勝ち（相手の大将をたおしても勝ち）</td></tr><tr><td>攻めの戦</td><td>時間切れは負け。それまでに大将か基地を落とす</td></tr></table></section>
       <section><h3>息の合い</h3><p>命令が当たると上がり、命令のせいでやられると下がります。高いほど、相棒が迷わず早く動きます。次の試合にも持ちこします。</p></section>
       <section><h3>うまく聞き取られないとき</h3><p>「弓、C の 4」のように、駒とマスを少しはなして言うと通りやすくなります。「弓」だけ言えば、相棒が「どこ？」と聞き返します。試合のあとに、読めなかった文の正しい言い方を教えることもできます。</p></section>
+      <section class="full"><h3>上級ルール: 合言葉</h3><p>「出陣のしたく」の「聞き方・声の設定」で入れられます。試合の前に 30 秒の作戦会議があり、「<b>りんごは、弓で C4</b>」のように決めると、試合で「りんご！」と言うだけで相棒が動きます。相手には言葉しか聞こえません。相手も合言葉で話します。同じ物を何度も使うと見破られます。</p></section>
     </div>
     <div class="row mid"><button type="button" class="close big">とじる</button></div>
   </div>

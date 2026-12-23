@@ -1,6 +1,6 @@
 // 読み取った命令（speech.mjs の cmds）を、駒の動き（rules.mjs の order）にする。人の側・練習の相手で共通。
 // 敵の場所は「そのチームに見えている物」だけを使う（霧の中の敵は、マスを撃つ命令で当てる）
-import { alive, at, dist, inRange, pieceOf, setOrder, X, Y, H, W, cellName, KINDS, visibleFoes, baseOf, terrainAt, isRanged, reach } from "./rules.js";
+import { alive, at, dist, inRange, pieceOf, setOrder, X, Y, H, W, cellName, KINDS, visibleFoes, baseOf, terrainAt, isRanged, reach, dirTo, ahead } from "./rules.js";
 
 const nearestFoe = (G, p) => visibleFoes(G, p.team).sort((a, b) => dist(p.at, a.at) - dist(p.at, b.at) || a.hp - b.hp)[0];
 /** 自分の陣の方へ 2 マス */
@@ -11,6 +11,12 @@ export function orderOne(G, p, cmd) {
   if (!p || p.hp <= 0) return null;
   const c = cmd.cell, name = KINDS[p.kind].name, foeBase = baseOf(G, 1 - p.team);
   const e = c != null ? visibleFoes(G, p.team).find((f) => f.at === c) : null;
+  if (cmd.act === "face") { const dir = c != null ? dirTo(p.at, c) : (ahead(p.team) + { front: 0, right: 2, back: 4, left: 6 }[cmd.dir]) % 8; if (c === p.at) return null; setOrder(G, p.id, { type: "face", dir }); return `${name}は${c != null ? ` ${cellName(c)} ` : { front: "前", right: "右", back: "後ろ", left: "左" }[cmd.dir]}を向く`; }
+  if (cmd.act === "flank") {
+    const t = e ?? (c != null ? visibleFoes(G, p.team).filter((f) => dist(f.at, c) <= 1).sort((a, b) => dist(a.at, c) - dist(b.at, c))[0] : nearestFoe(G, p));
+    if (t) { setOrder(G, p.id, { type: "chase", id: t.id, flank: true }); return `${name}で${KINDS[t.kind].name}の横・うしろへ回りこむ`; }
+    if (c == null) { setOrder(G, p.id, { type: "base", hunt: true }); return `${name}は敵を探して前へ`; }
+  }
   if (cmd.act === "hold") { setOrder(G, p.id, { type: "hold" }); return `${name}は待機`; }
   if (cmd.act === "back") { const b = backCell(p); setOrder(G, p.id, { type: "move", to: b }); return `${name}は ${cellName(b)} へ下がる`; }
   if (cmd.act === "base" || c === foeBase.at) { setOrder(G, p.id, { type: "base" }); return `${name}は相手の基地へ`; }

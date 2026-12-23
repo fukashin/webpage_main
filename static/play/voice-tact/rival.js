@@ -1,6 +1,6 @@
 // 練習の相手のペア（相手の人＋相手の AI。どちらもお金のかからないプログラム）。
 // 自分たちの合言葉で話し、こちらの「じかの命令」を聞いて逃げる・迎えうつ。こちらの合言葉も、何回も使うと見破る
-import { alive, at, byId, cellName, dist, inRange, KINDS, pieceOf, setOrder, X, Y, W, H, visibleFoes, baseOf, isRanged, heldBy, inside } from "./rules.js";
+import { alive, at, byId, cellName, dist, inRange, KINDS, pieceOf, setOrder, X, Y, W, H, visibleFoes, baseOf, isRanged, heldBy } from "./rules.js";
 import { apply, backCell, bowSpot } from "./orders.js";
 import { Ears } from "./ears.js";
 import { kindName } from "./speech.js";
@@ -12,12 +12,12 @@ export const LEVELS = {
   normal: { name: "ふつう", every: [8, 12], react: 2.0, decode: 3, dodge: 0.8, flank: 0.35, look: 2.8 },
   hard: { name: "つよい", every: [6, 9], react: 1.5, decode: 3, dodge: 0.9, flank: 0.5, look: 2.2 },
 };
-const sig = (cmds) => cmds.map((c) => `${c.kind}:${c.act}:${c.cell ?? ""}`).join(",");
+const sig = (cmds) => cmds.map((c) => `${c.kind}:${c.act}:${c.cell ?? c.dir ?? ""}`).join(",");
 
 export class Rival {
   /** talk({ who: "rh"|"ra", text, code }): 相手が話す（こちらに全部聞こえる） */
-  constructor({ G, team = 1, level = "normal", talk }) {
-    Object.assign(this, { G, team, talk, L: LEVELS[level] ?? LEVELS.normal });
+  constructor({ G, team = 1, level = "normal", talk, code = true }) { // code: 合言葉で話すか（false なら、作戦を全部じかに言う）
+    Object.assign(this, { G, team, talk, code, L: LEVELS[level] ?? LEVELS.normal });
     const R = G.R, w = WORDS.slice().sort(() => R() - 0.5);
     this.codes = { rush: w[0], snipe: w[1], guard: w[2], push: w[3], back: w[4], raid: w[5] };
     this.ears = new Ears(G, team); // 相手も、見えない物は足音でしか分からない
@@ -41,9 +41,7 @@ export class Rival {
   }
   flank(p, shield) {
     const G = this.G; if (p.hp <= 0 || shield.hp <= 0 || heldBy(G, p) !== shield) return;
-    const dy = this.team ? -1 : 1, L = [-2, 2].map((d) => [X(shield.at) + d, Y(shield.at) + dy]).filter(([x, y]) => inside(x, y)).map(([x, y]) => at(x, y)).filter((c) => !G.rocks.has(c) && !G.bases.some((b) => b.at === c)).sort((a, b) => dist(a, p.at) - dist(b, p.at));
-    if (!L.length) return;
-    this.talk({ who: "rh", text: `${kindName(p.kind)}、${cellName(L[0])} から回って！` }); setOrder(G, p.id, { type: "move", to: L[0] });
+    this.talk({ who: "rh", text: `${kindName(p.kind)}、${cellName(shield.at)} 回りこめ！` }); setOrder(G, p.id, { type: "chase", id: shield.id, flank: true });
   }
 
   tick() {
@@ -79,13 +77,13 @@ export class Rival {
     const home = baseOf(G, this.team).at, close = foes.filter((e) => dist(e.at, king.at) <= 2 || dist(e.at, home) <= 2).length;
     const R = this.R(), plan = G.goal === "hold" ? (R < 0.3 ? "raid" : R < 0.6 ? "rush" : R < 0.8 ? "push" : "snipe") : G.goal === "rush" && R < 0.35 ? "guard" : close ? (R < 0.6 ? "guard" : R < 0.8 ? "back" : "rush") : !foes.length ? (R < 0.5 ? "push" : "raid") : R < 0.3 ? "rush" : R < 0.55 ? "snipe" : R < 0.85 ? "push" : R < 0.93 ? "raid" : "guard";
     const cmds = this.plan(plan); if (!cmds.length) return;
-    const direct = this.R() < 0.25;
-    if (direct) this.talk({ who: "rh", text: this.spell(cmds) });
+    const direct = this.R() < 0.25 || !this.code;
+    if (direct) this.talk({ who: "rh", text: !this.code && cmds.length > 2 ? `みんなで ${cellName(cmds.find((c) => c.cell != null)?.cell ?? home)} へ！` : this.spell(cmds) });
     else this.talk({ who: "rh", text: `「${this.codes[plan]}」！`, code: this.codes[plan] });
     if (this.R() < 0.4) this.later(0.6, () => this.talk({ who: "ra", text: ["了解", "はーい", "いくよ"][Math.floor(this.R() * 3)] }));
     this.later(this.L.react, () => apply(G, this.team, cmds));
   }
-  spell(cmds) { return cmds.map((c) => `${kindName(c.kind)}${c.cell != null ? "、" + cellName(c.cell) : ""}${c.act === "attack" ? " 攻撃" : c.act === "back" ? " さがれ" : c.act === "hold" ? " 待て" : c.act === "base" ? "、基地" : ""}`).join("、") + "！"; }
+  spell(cmds) { return cmds.map((c) => `${kindName(c.kind)}${c.cell != null ? "、" + cellName(c.cell) : ""}${c.act === "attack" ? " 攻撃" : c.act === "flank" ? " 回りこめ" : c.act === "back" ? " さがれ" : c.act === "hold" ? " 待て" : c.act === "base" ? "、基地" : ""}`).join("、") + "！"; }
 
   /** 作戦 → 命令（speech.mjs の cmds と同じ形） */
   plan(name) {
@@ -99,7 +97,7 @@ export class Rival {
       if (!S.length) return this.plan("push");
       const k = foes.find((f) => f.kind === "sho" && S.some((y) => dist(f.at, y.at) <= 5)), y = S.slice().sort((a, b) => (k ? dist(a.at, k.at) - dist(b.at, k.at) : 0))[0];
       const t = k ?? foes.filter((f) => dist(f.at, y.at) <= 5).sort((a, b) => hp(a) - hp(b))[0]; if (!t) return this.plan("push");
-      out.push({ kind: y.kind, cell: t.at, act: "attack" }); if (S.length > 2) out.push({ kind: S.find((s) => s !== y).kind, cell: t.at, act: "attack" });
+      out.push({ kind: y.kind, cell: t.at, act: this.R() < this.L.flank ? "flank" : "attack" }); if (S.length > 2) out.push({ kind: S.find((s) => s !== y).kind, cell: t.at, act: "attack" });
     }
     if (name === "snipe" && weakest) for (const y of this.shooters()) { const t = foes.find((e) => inRange(G, y, e.at)); out.push(t ? { kind: y.kind, cell: t.at, act: "attack" } : { kind: y.kind, cell: bowSpot(G, y, weakest.at), act: "go" }); }
     if (name === "guard" && nearKing) { if (tank) { const c = this.between(king, nearKing); if (c != null) out.push({ kind: tank.kind, cell: c, act: "go" }); } if (dist(nearKing.at, king.at) <= 1) out.push({ kind: "sho", cell: null, act: "back" }); }

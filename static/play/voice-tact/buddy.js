@@ -9,15 +9,15 @@ import { Ears, STEP_SOUND } from "./ears.js";
 export const TERRAIN_TIP = { plain: "ふつうの地面", rock: "岩。通れないよ", forest: "森。中の駒は、となりからしか見えない。歩くのは遅め", water: "川。歩くのがとても遅い", hill: "丘。遠くまで見えて、弓がひとつ遠くまで届く" };
 
 const KN = kindName;
-const sig = (cmds) => cmds.map((c) => `${c.kind}:${c.act}:${c.cell ?? ""}`).join(",");
+const sig = (cmds) => cmds.map((c) => `${c.kind}:${c.act}:${c.cell ?? c.dir ?? ""}`).join(",");
 
 export class Buddy {
   /** say(text, {mood}): バディが話す。note(text): 字幕に小さく出す（声なし） */
-  constructor({ G, team = 0, mem, say, note, persona = "genki" }) {
-    Object.assign(this, { G, team, mem, say, note }); this.persona = personaOf(persona); this.P = this.persona.lines; this.T = this.persona.trait;
+  constructor({ G, team = 0, mem, say, note, persona = "genki", code = true }) { // code: 合言葉を使うか（ふだんは使わない）
+    Object.assign(this, { G, team, mem, say, note, code }); this.persona = personaOf(persona); this.P = this.persona.lines; this.T = this.persona.trait;
     this.last = null; // 直前に話に出た駒 { kind, t, asked }（「C4」だけ言われたときに使う）
     this.trust = mem.data.trust ?? 50;
-    this.words = [...(mem.data.codewords ?? [])]; // { word, say, cmds }
+    this.words = code ? [...(mem.data.codewords ?? [])] : []; // { word, say, cmds }
     this.pending = []; // ためらい中の命令 { at, cmds, text }
     this.ask = null; // 確かめ中（もう一回言われたら動かす）
     this.given = new Map(); // 駒 id → 人が命令した時刻
@@ -37,6 +37,7 @@ export class Buddy {
   // ---------- 作戦会議（相手には聞こえない） ----------
   greet() {
     const d = this.mem.data, P = this.P;
+    if (!this.code) return d.games ? P.back(d.games + 1) : P.hi;
     if (!d.games) return P.hello;
     const w = this.words.slice(0, 2).map((x) => `『${x.word}』は${x.say}`).join("、");
     return `${P.back(d.games + 1)}${w ? P.keep(w) : P.noWords}${d.decoded?.length ? `『${d.decoded.at(-1)}』は、前に見破られたよ。` : ""}`;
@@ -115,6 +116,8 @@ export class Buddy {
     }
     const p = parse(text);
     const c = p.cmds.find((x) => x.cell != null || x.act === "attack");
+    // 合言葉なしのときは、相手の命令はじかに聞こえている。大将・基地のそばへ来る物だけ、念をおす
+    if (!this.code && !(c?.cell != null && KINDS[c.kind] && [baseOf(this.G, this.team).at, pieceOf(this.G, this.team, "sho")?.at].some((h) => h != null && dist(h, c.cell) <= 2))) return;
     if (c && this.once("rd" + c.kind, 5)) this.say(`相手の${KN(c.kind)}${c.cell != null ? `、${cellName(c.cell)}` : "が来る"}！`, { urgent: true });
   }
   once(k, sec) { if ((this.quiet[k] ?? -1e9) > this.G.time) return false; this.quiet[k] = this.G.time + sec; return true; }
@@ -153,6 +156,7 @@ export class Buddy {
       if (e.type === "move" && p && p.team !== this.team) for (const w of this.watch) w.moves.push({ kind: p.kind, from: e.from, to: e.to });
       if (e.type === "hit" && p && p.team !== this.team) for (const w of this.watch) w.hits.push(p.kind);
       if (e.type === "hit" && p?.team === this.team && G.time - (this.given.get(p.id) ?? -1e9) < 10) this.bump(1.5, "命令が当たった");
+      if (e.type === "hit" && e.side && e.side !== "front" && e.dmg > 0) { const t = byId(G, e.target); if (t.hp > 0 && t.team === this.team && this.once("flanked" + t.kind, 14)) this.say(this.P.flanked(KN(t.kind)), { short: true }); if (t.hp > 0 && t.team !== this.team && this.once("flank", 18)) this.say(this.P.flank, { short: true }); }
       if (e.type === "down") {
         const t = byId(G, e.id), by = ev.find((x) => x.type === "hit" && x.target === e.id), killer = by && byId(G, by.id);
         if (t.team !== this.team) { this.say(this.P.kill(KN(t.kind))); if (killer && G.time - (this.given.get(killer.id) ?? -1e9) < 12) this.bump(6, "命令でたおせた"); }
@@ -181,7 +185,7 @@ export class Buddy {
   save(won, decodedByRival = []) {
     const d = this.mem.data;
     d.games = (d.games ?? 0) + 1; d.wins = (d.wins ?? 0) + (won ? 1 : 0);
-    d.trust = Math.round(this.trust * 0.85 + 50 * 0.15); d.codewords = this.words;
+    d.trust = Math.round(this.trust * 0.85 + 50 * 0.15); if (this.code) d.codewords = this.words;
     d.decoded = [...new Set([...(d.decoded ?? []).filter((w) => this.words.some((x) => x.word === w)), ...decodedByRival])];
     d.style = { code: (d.style?.code ?? 0) + this.used.code, direct: (d.style?.direct ?? 0) + this.used.direct };
     this.mem.save();
