@@ -359,6 +359,56 @@
     "videos": []
   },
   {
+    "slug": "futari-daruma",
+    "title": "ふたりでだるまさん",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web"
+    ],
+    "year": "2026",
+    "group": "play",
+    "genre": "ai",
+    "play": "/play/futari-daruma/",
+    "tagline": "見えているものが、ふたりで違う。声をかけ合って抜ける 2 つの部屋",
+    "statusLabel": "試作",
+    "image": "/img/games/futari-daruma/thumb.jpg",
+    "shots": [
+      "/img/games/futari-daruma/shot1.jpg",
+      "/img/games/futari-daruma/shot2.jpg",
+      "/img/games/futari-daruma/shot3.jpg",
+      "/img/games/futari-daruma/shot4.jpg"
+    ],
+    "clips": [
+      "/img/games/futari-daruma/clip1.mp4",
+      "/img/games/futari-daruma/clip2.mp4"
+    ],
+    "summary": "AI の相棒と声をかけ合って進む、3D の協力ゲーム。1面は「だるまさんがころんだ」の中で番号のボタン探し、2面は見えない相棒の絵とくらべっこする旗揚げ。",
+    "description": [
+      "相棒の朝顔・すみれ・蓮から 1 人を選んで、2 つの部屋を続けて抜けます。面ごとに点数が出ます。",
+      "1面では、相棒は近くの番号しか見えません。青いボタンがどこにあるかを「右の奥だよ」のように声で教えながら、自分は赤いボタンを探します。奥の機械が振り向いたら、ふたりとも止まります。",
+      "2面では、ふたりの画面にヘンな生き物が 1 匹ずつ出ます。相棒の子は見えません。色や目の数、しっぽの形を話してくらべ、同じなら赤、ちがうなら白、1 か所だけちがうなら両方の旗を上げます。"
+    ],
+    "tech": [
+      "JavaScript",
+      "Three.js",
+      "WebXR",
+      "Web Speech API",
+      "VRM",
+      "AivisSpeech（声）"
+    ],
+    "links": [
+      {
+        "label": "遊ぶ",
+        "url": "/play/futari-daruma/",
+        "icon": "link",
+        "internal": true
+      }
+    ],
+    "linkNote": "登録なし・無料の試作です。PC の Chrome・Edge で遊びます（マイクが無くても文字で遊べます）。マイクの声を文字にするとき、ブラウザの会社（Chrome は Google、Edge は Microsoft）へ音声が送られることがあります。このサイトには送らず、残しません。音が鳴ります。相棒は決まった言葉を聞き取って答えます。自分の API キー（Claude など）をつなぐと自由な会話もできます。キーはブラウザから選んだ AI の会社へ直接送られ、このサイトには送られず、残りません（料金はご自身の API の分としてかかります）。Quest のブラウザ（VR）はお試しで、実機ではまだ確かめていません。スマホには対応していません。",
+    "videos": []
+  },
+  {
     "slug": "magire",
     "title": "まぎれっ子さがし",
     "kind": "web",

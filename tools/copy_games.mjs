@@ -11,6 +11,7 @@
 //   static/play/nurikae/  ← G:\開発\create2\dotchan-othello  の web/ と rules/   → civildot.dev/play/nurikae/
 //   static/play/tokyo-rift/ ← G:\開発\create2\dotchan-rift    の web/index.html だけ   → civildot.dev/play/tokyo-rift/
 //   static/play/voice-tact/ ← G:\開発\create2\dotchan-duel の書き出し site/web（node tools/build_site.mjs で作る） → civildot.dev/play/voice-tact/
+//   static/play/futari-daruma/ ← G:\開発\create2\dotchan-avatar-vrm の書き出し out/site/futari-daruma（node tools/site-futari.mjs で作る） → civildot.dev/play/futari-daruma/
 //   src/img/games/<作品名>/     ← 各ゲームの media/（サムネ・画面の絵・プレイ動画）
 //
 // 公開版で変えるのは:
@@ -52,6 +53,9 @@ const GAMES = [
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "phone1.jpg", "clip1.mp4", "clip2.mp4", "clip3.mp4"] },
   // ボイスタクト（2026-12-24）。dotchan-duel の site/ は書き出し（サーバーなし・SITE = true）。戻る入口は元に入っている。相棒の声 voice/ は 5 人で約 17 MB
   { slug: "voice-tact", dir: "dotchan-duel/site", rules: [],
+    media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "shot4.jpg", "clip1.mp4", "clip2.mp4"] },
+  // ふたりでだるまさん（2026-12-24）。dotchan-avatar-vrm の公開用の書き出し。相棒は VRoid のサンプル 3 人、声は AivisSpeech の mp3（約 2,600 本）。API キーの欄は任意（たたんである。キーは保存せず、選んだ会社へ直接送る）。戻る入口・クレジットは元に入っている
+  { slug: "futari-daruma", dir: "dotchan-avatar-vrm/out/site/futari-daruma", rules: [],
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "shot4.jpg", "clip1.mp4", "clip2.mp4"] },
 ];
 const MEDIA = ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "clip1.mp4", "clip2.mp4", "clip3.mp4"];

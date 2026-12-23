@@ -1,0 +1,28 @@
+// 声を文字にする: 選んだマイクを開き、ブラウザーの音声認識に渡して、ひと区切りごとに返す（だるまさん・ふたり用で共通）
+const NOTE = "声を文字にするとき、ブラウザーの会社（Google や Microsoft など）へ音声が送られることがあります。", QUEST = /oculus|quest|headset microphone/i;
+const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) ?? ""; localStorage.setItem(k, v); } catch {} return ""; };
+/** on(文): ひと区切り、half(文): 話している途中、say(文): 知らせ、show(true/false): 聞いているか、skip(文): true なら捨てる（AI 自身の声など）、vr(): Quest のマイクを先に選ぶか */
+export function makeMic({ on, half = () => {}, say = () => {}, show = () => {}, skip = () => false, vr = () => false }) {
+  let rec = null, st = null, ctx = null, an = null, buf = null, list = [], want = keep("mic.name"), bad = 0, busy = false; const eyes = new Set(), S = { text: "", at: -1e9, final: false, err: "", name: "" }, SR = () => window.SpeechRecognition || window.webkitSpeechRecognition, tell = () => eyes.forEach((f) => f());
+  const close = () => { st?.getTracks().forEach((t) => t.stop()); st = null; an = null; }, grab = (id) => navigator.mediaDevices.getUserMedia({ audio: { ...(id && { deviceId: { exact: id } }), echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  async function openMic() { close(); st = await grab(""); list = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput" && d.deviceId !== "communications"); const cur = st.getAudioTracks()[0].getSettings().deviceId, hit = list.find((d) => d.label === want) ?? (vr() ? list.find((d) => QUEST.test(d.label) && d.deviceId !== "default") : null); if (hit && hit.deviceId !== cur) { const old = st; try { st = await grab(hit.deviceId); old.getTracks().forEach((t) => t.stop()); } catch {} } S.name = st.getAudioTracks()[0].label;
+    ctx ??= new AudioContext(); ctx.resume(); an = ctx.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(1024); ctx.createMediaStreamSource(st).connect(an); }
+  function stop() { const r = rec; rec = null; r?.abort?.(); close(); show(false); tell(); }
+  const fail = (t) => { S.err = t; stop(); say(t); return false; };
+  function listen() { const r = (rec = new (SR())()), track = st.getAudioTracks()[0], go = () => { try { r.start(track); } catch (e) { if (e.name === "InvalidStateError") return; r.start(); } }; r.lang = "ja-JP"; r.continuous = true; r.interimResults = true;
+    r.onresult = (e) => { bad = 0; for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i], t = x[0].transcript.trim(); if (!t || skip(t)) continue; Object.assign(S, { text: t, at: performance.now(), final: x.isFinal, err: "" }); tell(); if (x.isFinal) on(t); else half(t); } };
+    r.onerror = (e) => { if (rec !== r) return; if (["not-allowed", "service-not-allowed"].includes(e.error)) fail("マイクが許可されていません。アドレスの左の印から、マイクを許可してください"); else if (e.error === "audio-capture") fail("マイクの音を受け取れませんでした。ほかのマイクを選んでください"); else if (e.error === "network") { bad++; S.err = "声を文字にするサービスにつながりません"; tell(); } };
+    r.onend = () => { if (rec === r) setTimeout(() => { if (rec === r) go(); }, Math.min(5000, 200 + bad * 800)); }; track.onended = () => { if (rec === r) fail("マイクがはずれました"); }; go(); }
+  async function start({ asked = false } = {}) { if (rec) return true; if (busy) return false; if (!SR() || !navigator.mediaDevices) return fail("このブラウザーでは、声が使えません。Chrome か Edge で開いてください"); let ok = asked; try { ok ||= !!sessionStorage.mic; } catch {} if (!ok && !confirm(NOTE + "使いますか？")) return false; try { sessionStorage.mic = 1; } catch {}
+    busy = true; S.err = ""; try { await openMic(); listen(); show(true); tell(); return true; } catch (e) { return fail(e.name === "NotAllowedError" ? "マイクが許可されていません。アドレスの左の印から、マイクを許可してください" : "マイクが見つからないか、使えませんでした"); } finally { busy = false; } }
+  return { S, start, stop, toggle: () => (rec ? stop() : start()), get on() { return !!rec; }, get list() { return list; }, watch: (f) => eyes.add(f), wake: () => ctx?.resume(),
+    /** 前に「使う」と答えていて、もう許可もあるときだけ、だまって始める */ async again() { try { if (sessionStorage.mic && (await navigator.permissions.query({ name: "microphone" })).state === "granted") return await start(); } catch {} return false; },
+    async use(name) { want = name; keep("mic.name", name); if (rec) { stop(); await start(); } },
+    /** いまの音の大きさ（0〜1） */ level() { if (!an) return 0; an.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) s += x * x; return Math.min(1, Math.max(0, (20 * Math.log10(Math.sqrt(s / buf.length) + 1e-6) + 58) / 40)); } };
+}
+/** 設定の画面の「マイク」の欄。el の中に作る */
+export function micBox(el, M) {
+  el.innerHTML = `<style>.mb-bar{height:12px;background:#0a0e20;border:1px solid #3a4676;margin-top:8px}.mb-bar i{display:block;height:100%;width:0;background:#5fe39a}</style><label for="mb-go">声で話す</label><button type="button" id="mb-go">マイクを使う</button><div id="mb-in" hidden><label for="mb-dev">マイク</label><select id="mb-dev"></select><div class="mb-bar"><i id="mb-lv"></i></div></div><small id="mb-t" role="status"></small>`; const $ = (i) => el.querySelector("#" + i); let t = 0;
+  const draw = () => { $("mb-go").textContent = M.on ? "マイクを止める" : "マイクを使う"; $("mb-in").hidden = !M.on; if (M.on && $("mb-dev").options.length !== M.list.length) $("mb-dev").replaceChildren(...M.list.map((d) => new Option(d.label || "マイク", d.label))); if (M.on) $("mb-dev").value = M.S.name; $("mb-t").textContent = M.S.err || (!M.on ? NOTE : M.S.text ? `聞こえた: 「${M.S.text}」` : "ためしに「右の奥だよ」と話してみてください。棒が動かなければ、ほかのマイクを選んでください。"); };
+  $("mb-go").onclick = () => { if (M.on) M.stop(); else M.start({ asked: true }); }; $("mb-dev").onchange = (e) => { M.S.text = ""; M.use(e.target.value); }; M.watch(draw); draw(); const loop = () => { clearTimeout(t); if (el.offsetParent) $("mb-lv").style.width = M.level() * 100 + "%"; t = setTimeout(loop, 60); }; loop();
+}
