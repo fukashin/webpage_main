@@ -1,6 +1,6 @@
 // 押したまま続けて話しても、1 つ言い終わるごとに動かす。
 // 途中の文（あとで変わることがある）から、言い終わったと言える命令だけを、1 回ずつ出す: 次の命令が始まっていて 2 回続けて同じか、STILL 秒 変わらないか、文が決まった（sure）なら「言い終わった」
-import { parse } from "./speech.js?v=d6dbbd23";
+import { parse } from "./speech.js?v=0b9411da";
 const STILL = 350, GUN = 700; // ミリ秒。大砲は取り消せないので、長めに待つ
 const sig = (c) => [c.kind, c.act, c.cell ?? "", c.dir ?? "", c.foe ?? "", c.n ?? ""].join(":");
 export function makeFlow({ fire, read = (t) => t }) {

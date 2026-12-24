@@ -1,21 +1,21 @@
 // 画面と進み方: ステージと編成 → 作戦会議（30 秒・相手に聞こえない）→ 試合（リアルタイム・全部聞こえる）→ 結果
-import { dist, KIAI, kiaiWait, isGiant, inside, canPlace, newGame, tick, alive, byId, KINDS, GUN, TOWER, gunWait, W, H, at, X, Y, COLS, cellName, sight, canSee, guardCells, TERRAIN } from "./rules.js?v=d6dbbd23";
-import { STAGES, stageOf, ruleOf } from "./stages.js?v=d6dbbd23";
-import { PERSONAS, VOICES, personaOf } from "./personas.js?v=d6dbbd23";
-import { tidy, parse, partsOf, canon, key } from "./speech.js?v=d6dbbd23";
-import { makeDict, askFix, logHeard, cut, guess, aimed } from "./dict.js?v=d6dbbd23";
-import { targets, canDo } from "./orders.js?v=d6dbbd23";
-import { Buddy } from "./buddy.js?v=d6dbbd23";
-import { LEVELS } from "./rival.js?v=d6dbbd23";
-import { makeRival } from "./oni.js?v=d6dbbd23";
-import { makeNet } from "./net.js?v=d6dbbd23";
-import { makeMemory } from "./memory.js?v=d6dbbd23";
-import { makeAvatar, still } from "./avatar.js?v=d6dbbd23";
-import { SITE } from "./site.js?v=d6dbbd23";
-import { makeEar, makeHold, makeMouth, canListen } from "./voice.js?v=d6dbbd23";
-import { makeScribe } from "./scribe.js?v=d6dbbd23";
-import { makeFlow } from "./flow.js?v=d6dbbd23";
-import { makeLevel } from "./level.js?v=d6dbbd23";
+import { dist, KIAI, kiaiWait, isGiant, inside, canPlace, newGame, tick, alive, byId, KINDS, GUN, TOWER, gunWait, W, H, at, X, Y, COLS, cellName, sight, canSee, guardCells, TERRAIN } from "./rules.js?v=0b9411da";
+import { STAGES, stageOf, ruleOf } from "./stages.js?v=0b9411da";
+import { PERSONAS, VOICES, personaOf } from "./personas.js?v=0b9411da";
+import { tidy, parse, partsOf, canon, key } from "./speech.js?v=0b9411da";
+import { makeDict, askFix, logHeard, cut, guess, aimed } from "./dict.js?v=0b9411da";
+import { targets, canDo } from "./orders.js?v=0b9411da";
+import { Buddy } from "./buddy.js?v=0b9411da";
+import { LEVELS } from "./rival.js?v=0b9411da";
+import { makeRival } from "./oni.js?v=0b9411da";
+import { makeNet } from "./net.js?v=0b9411da";
+import { makeMemory } from "./memory.js?v=0b9411da";
+import { makeAvatar, still } from "./avatar.js?v=0b9411da";
+import { SITE } from "./site.js?v=0b9411da";
+import { makeEar, makeHold, makeMouth, canListen } from "./voice.js?v=0b9411da";
+import { makeScribe } from "./scribe.js?v=0b9411da";
+import { makeFlow } from "./flow.js?v=0b9411da";
+import { makeLevel } from "./level.js?v=0b9411da";
 
 const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search);
 const MEET = Number(Q.get("meet")) || 30, RADIO = 2, RADIO_TAIL = 1500;
@@ -292,9 +292,11 @@ function startBattle() {
   if (phase !== "meeting" && phase !== "ready") return; document.getElementById("meeting-bar")?.remove(); mouth.hush(); /* 作戦会議の声は、試合に持ちこまない */ pickUp(null); phase = "battle"; zone(); $("phase").textContent = "試合中"; last = performance.now(); acc = 0;
   note("試合開始！ あなたの声は、相手にも聞こえます。"); buddySay(B.words.length ? B.P.start : B.P.startNone); panels();
 }
+/** サイトの記録（みんなのスコア）へ、ひとりで勝った回数と、面 1 に勝つまでの時間だけを送る。送るのはサイトの c.js（手元では無いので、何も起きない）。友だちとの対戦と、トップの後ろの試合は、ここを通らない */
+function sendScore() { try { const s = window.civildotCount?.score; if (!s) return; s("wins", mem.data.wins); if (G.stage === 1) s("fast1", Math.round(G.time * 1000)); } catch {} }
 function end() {
   mouth.hush(); /* 試合中の声を止めてから、結果を言う */ hold.cancel(); talkOff(); preview(""); phase = "over"; const won = G.winner === 0;
-  if (won) { const c = (mem.data.cleared ??= {}); c[G.stage] = Math.min(c[G.stage] ?? 1e9, Math.round(G.time)); } B.save(won, [...R.decoded.keys()]);
+  if (won) { const c = (mem.data.cleared ??= {}); c[G.stage] = Math.min(c[G.stage] ?? 1e9, Math.round(G.time)); } B.save(won, [...R.decoded.keys()]); if (won) sendScore();
   $("over-title").textContent = (G.winner === 0 ? "勝ち！" : G.winner === 1 ? "負け…" : "引き分け") + `（${G.why}）`;
   const used = B.used, dec = [...R.decoded.keys()];
   $("over-text").innerHTML = `${Math.round(G.time)} 秒。${SET.code ? `合言葉で ${used.code} 回、じかに ${used.direct} 回` : `${used.direct} 回`} 命令しました。<br>` + (dec.length ? `相手に見破られた合言葉: ${dec.map((w) => `『${esc(w)}』`).join("")}。次は変えてみよう。<br>` : "") + (B.known.size ? `相棒が見破った相手の合言葉: ${[...B.known.keys()].map((w) => `『${esc(w)}』`).join("")}<br>` : "") + `息の合い: ${Math.round(B.trust)}（次の試合へ持ちこします）<br>` + (!SET.code || R.plain ? "" : `<br><small>相手の合言葉の答え: ${Object.entries(R.codes).map(([k, w]) => `${w}＝${{ rush: "突撃", snipe: "弓・鉄砲の攻め", guard: "守り", push: "総がかり", back: "下がる", raid: "基地へ" }[k]}`).join("、")}</small>`);

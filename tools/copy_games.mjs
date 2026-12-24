@@ -101,7 +101,7 @@ function addCount(dst, slug) {
     if (h.includes(COUNT)) return;
     const m = h.match(/<meta name="robots" content="noindex"\s*\/?>/i);
     if (!m) throw new Error(`数える1行を足す場所が見つからない: ${p}`);
-    fs.writeFileSync(p, h.replace(m[0], () => `${m[0]}\n<script src="${COUNT}" data-game="${slug}" defer></script>`));
+    fs.writeFileSync(p, h.replace(m[0], () => `${m[0]}\n<script src="${COUNT}" data-game="${slug}" async></script>`));
   });
 }
 function fixText(dst, g) {

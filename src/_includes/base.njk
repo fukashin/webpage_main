@@ -156,7 +156,7 @@ gtag('config', '{{ site.ga4 }}');
 {%- endif %}
 {%- if site.countApi %}
 {#- 訪問者を数える（作品名 site。同じブラウザは1日1回・いま開いているタブの数。名前・IP・Cookie は扱わない。http や手元では数えない） #}
-<script src="{{ site.countApi }}/v1/c.js" data-game="site" defer></script>
+<script src="{{ site.countApi }}/v1/c.js" data-game="site" async></script>
 {%- endif %}
 
 </body>

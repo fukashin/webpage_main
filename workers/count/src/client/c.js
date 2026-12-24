@@ -2,7 +2,7 @@
    遊ばれた回数（同じブラウザ・同じゲームは1日1回）と「いま◯人」を数える。
    送るのは作品名と、このタブだけの使い捨ての番号だけ。名前・IP・Cookie は扱わない。
    記録（スコア）が出たゲームでは、板の名前・値・ブラウザの番号（でたらめな16けた）・自動のあだ名の番号も送り、今週の順位を少しのあいだ出す。
-   使い方: <script src="https://count.civildot.dev/v1/c.js" data-game="作品名" [data-auto="off"] defer></script>
+   使い方: <script src="https://count.civildot.dev/v1/c.js" data-game="作品名" [data-auto="off"] async></script>
            window.civildotCount.play() / .leave() / .score("板の名前", 整数)（何度呼んでもよい）
            順位を出したくないゲームは data-toast="off" */
 (function () {

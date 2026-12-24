@@ -1,6 +1,6 @@
 // 読み取った命令（speech.mjs の cmds）を、駒の動き（rules.mjs の order）にする。人の側・練習の相手で共通。
 // 敵の場所は「そのチームに見えている物」だけを使う（霧の中の敵は、マスを撃つ命令で当てる）
-import { KIAI, fireWave, makeGiant, clear, DIRS, inside, alive, at, dist, inRange, pieceOf, setOrder, X, Y, H, W, cellName, KINDS, visibleFoes, baseOf, terrainAt, isRanged, reach, dirTo, ahead, GUN, fireGun, escapeCell } from "./rules.js?v=d6dbbd23";
+import { KIAI, fireWave, makeGiant, clear, DIRS, inside, alive, at, dist, inRange, pieceOf, setOrder, X, Y, H, W, cellName, KINDS, visibleFoes, baseOf, terrainAt, isRanged, reach, dirTo, ahead, GUN, fireGun, escapeCell } from "./rules.js?v=0b9411da";
 
 const nearestFoe = (G, p) => visibleFoes(G, p.team).sort((a, b) => dist(p.at, a.at) - dist(p.at, b.at) || a.hp - b.hp)[0];
 /** 声で言うのにかかる時間。この秒数だけ、動く前のマスで言っても通じる */

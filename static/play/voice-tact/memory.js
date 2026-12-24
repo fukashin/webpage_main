@@ -1,4 +1,4 @@
-// 試合をまたいでおぼえる物（この PC のブラウザーの中だけ。外へは送らない）
+// 試合をまたいでおぼえる物（この PC のブラウザーの中だけ。外へ出るのは、ひとりで勝った回数だけ: game.mjs の sendScore）
 const KEY = "dotchan-duel.v1";
 export function makeMemory() {
   let data = {};

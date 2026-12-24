@@ -1,10 +1,10 @@
 // 自分の AI バディ（お金のかからないプログラム）。人の声を全部聞き、自分あての話かを自分で決めて、駒を動かす。
 // 合言葉をおぼえる・相手の合言葉を見破る・人との息の合い（信頼）で、ためらう時間が変わる
-import { parse, parseCodeword, findCodeword, isGreeting, isQuestion, norm, cellsIn, partsOf, kindName } from "./speech.js?v=d6dbbd23";
-import { apply, targets, canDo } from "./orders.js?v=d6dbbd23";
-import { personaOf } from "./personas.js?v=d6dbbd23";
-import { kiaiWait, alive, byId, cellName, dist, KINDS, pieceOf, baseOf, terrainAt, gunWait } from "./rules.js?v=d6dbbd23";
-import { Ears, STEP_SOUND } from "./ears.js?v=d6dbbd23";
+import { parse, parseCodeword, findCodeword, isGreeting, isQuestion, norm, cellsIn, partsOf, kindName } from "./speech.js?v=0b9411da";
+import { apply, targets, canDo } from "./orders.js?v=0b9411da";
+import { personaOf } from "./personas.js?v=0b9411da";
+import { kiaiWait, alive, byId, cellName, dist, KINDS, pieceOf, baseOf, terrainAt, gunWait } from "./rules.js?v=0b9411da";
+import { Ears, STEP_SOUND } from "./ears.js?v=0b9411da";
 
 export const TERRAIN_TIP = { plain: "ふつうの地面", rock: "岩。通れないよ", forest: "森。中の駒は、となりからしか見えない。歩くのは遅め", water: "川。歩くのがとても遅い", hill: "丘。遠くまで見えて、弓がひとつ遠くまで届く" };
 
