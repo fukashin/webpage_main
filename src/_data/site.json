@@ -32,7 +32,8 @@
     { "key": "slow", "en": "SLOW", "label": "のんびり・コツコツ", "note": "放置や手作業で、少しずつ" },
     { "key": "sim", "en": "SIMULATION", "label": "シミュレーション", "note": "作戦を立てて、指揮する" },
     { "key": "board", "en": "BOARD", "label": "ボードゲーム", "note": "盤とカードで、CPU と勝負" },
-    { "key": "ai", "en": "WITH AI", "label": "AI と遊ぶ", "note": "AI が描いたり、進めたり、くらべたり" },
+    { "key": "ai", "en": "WITH AI", "label": "AI と遊ぶ", "note": "AI が進行役や、相棒になって" },
+    { "key": "dot", "en": "DOT-CHAN", "label": "ドットちゃん", "note": "マスコットの AI が描いた絵や、作った番付で" },
     { "key": "together", "en": "TOGETHER", "label": "だれかと遊ぶ", "note": "ほかの人といっしょに" }
   ],
   "authors": {
