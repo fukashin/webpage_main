@@ -1,6 +1,6 @@
 // 耳: 霧の中で動いた敵の足音を聞き、最後に分かった場所をおぼえる（AI の側の知りかた）。
 // 見えている敵は目で分かる。見えない敵は、自分の駒か基地から range マス以内で動いたときだけ聞こえる
-import { alive, byId, dist, sight, canSee, visibleFoes, baseOf } from "./rules.js";
+import { alive, byId, dist, sight, canSee, visibleFoes, baseOf } from "./rules.js?v=ba472f39";
 
 export const STEP_SOUND = { tate: "重い足音", yari: "速い足音", yumi: "軽い足音", sho: "鎧の音", hohei: "そろった足音", kihei: "ひづめの音", kenshi: "すり足の音", teppo: "金具の音" };
 

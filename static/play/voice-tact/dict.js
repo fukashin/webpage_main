@@ -1,7 +1,7 @@
 // 聞きまちがいの辞書（サーバーの data/dictionary.json にたまる）。読めなかった文だけに使い、もともと読める文は変えない
 //   phrases: 文まるごと（「湯見しーよん」→「弓 C4」）、words: 言葉ひとつ（「湯見」→「弓」）
-import { key, norm, parse, partsOf, canon } from "./speech.js";
-import { SITE } from "./site.js";
+import { key, norm, parse, partsOf, canon } from "./speech.js?v=ba472f39";
+import { SITE } from "./site.js?v=ba472f39";
 
 const post = (p, b) => fetch(p, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
 const WORD = /^(攻撃|基地|待て|下がれ|みんな|前衛|後衛)$/;

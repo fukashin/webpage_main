@@ -1,16 +1,16 @@
 // 練習の相手のペア（相手の人＋相手の AI。どちらもお金のかからないプログラム）。
 // 自分たちの合言葉で話し、こちらの「じかの命令」を聞いて逃げる・迎えうつ。こちらの合言葉も、何回も使うと見破る
-import { alive, at, byId, cellName, dist, inRange, KINDS, pieceOf, setOrder, X, Y, W, H, visibleFoes, baseOf, isRanged, heldBy } from "./rules.js";
-import { apply, backCell, bowSpot } from "./orders.js";
-import { Ears } from "./ears.js";
-import { kindName } from "./speech.js";
+import { alive, at, byId, cellName, dist, inRange, KINDS, pieceOf, setOrder, X, Y, W, H, visibleFoes, baseOf, isRanged, heldBy, gunWait, fireGun, escapeCell } from "./rules.js?v=ba472f39";
+import { apply, backCell, bowSpot } from "./orders.js?v=ba472f39";
+import { Ears } from "./ears.js?v=ba472f39";
+import { kindName } from "./speech.js?v=ba472f39";
 
 export const WORDS = ["あらし", "こおり", "いなずま", "かげろう", "つむじかぜ", "なだれ", "ほたる", "すずめ", "かざぐるま", "たつまき"];
-export const LEVELS = {
-  easy: { name: "やさしい", every: [11, 16], react: 3.0, decode: 4, dodge: 0.5, flank: 0, look: 4.5 },
-  mid: { name: "すこし手ごわい", every: [9, 14], react: 2.5, decode: 4, dodge: 0.6, flank: 0.2, look: 3.6 },
-  normal: { name: "ふつう", every: [8, 12], react: 2.0, decode: 3, dodge: 0.8, flank: 0.35, look: 2.8 },
-  hard: { name: "つよい", every: [6, 9], react: 1.5, decode: 3, dodge: 0.9, flank: 0.5, look: 2.2 },
+export const LEVELS = { // gun: 大砲が撃てるようになってから、ねらい始めるまでの秒
+  easy: { name: "やさしい", every: [11, 16], react: 3.0, decode: 4, dodge: 0.5, gun: 30, flank: 0, look: 4.5 },
+  mid: { name: "すこし手ごわい", every: [9, 14], react: 2.5, decode: 4, dodge: 0.6, gun: 20, flank: 0.2, look: 3.6 },
+  normal: { name: "ふつう", every: [8, 12], react: 2.0, decode: 3, dodge: 0.8, gun: 10, flank: 0.35, look: 2.8 },
+  hard: { name: "つよい", every: [6, 9], react: 1.5, decode: 3, dodge: 0.9, gun: 4, flank: 0.5, look: 2.2 },
 };
 const sig = (cmds) => cmds.map((c) => `${c.kind}:${c.act}:${c.cell ?? c.dir ?? ""}`).join(",");
 
@@ -49,7 +49,18 @@ export class Rival {
     const due = this.todo.filter((t) => t.at <= G.time); this.todo = this.todo.filter((t) => t.at > G.time);
     for (const t of due) t.run();
     if (G.time >= this.next) { this.next = G.time + this.L.every[0] + this.R() * (this.L.every[1] - this.L.every[0]); this.decide(); }
+    if (G.guns && G.time >= (this.nextAim ?? 0)) { this.nextAim = G.time + 1.5; this.aimGun(); }
     if (G.time >= (this.nextLook ?? 0)) { this.nextLook = G.time + this.L.look; this.reflex(); }
+  }
+
+  /** 大砲: 固まっている所か、同じ所に 12 秒いる駒（出待ち）をねらう。落とす場所は必ず声に出すので、こちらはよけられる */
+  aimGun() {
+    const G = this.G, foes = this.ears.known(3); this.stay ??= new Map();
+    for (const f of foes) { const s = this.stay.get(f.id); if (!s || s.at !== f.at) this.stay.set(f.id, { at: f.at, t: G.time }); }
+    if (gunWait(G, this.team) > 0 || G.time < G.guns[this.team] + this.L.gun) return;
+    let best = null, bs = 1.9;
+    for (const f of foes) { const n = foes.filter((e) => dist(e.at, f.at) <= 1), own = this.mine().filter((p) => dist(p.at, f.at) <= 1).length, camp = n.filter((e) => G.time - this.stay.get(e.id).t >= 12).length, v = n.length + camp * 1.2 + (n.some((e) => e.kind === "sho") ? 0.8 : 0) - own * 1.5; if (v > bs) { bs = v; best = f; } }
+    if (best && fireGun(G, this.team, best.at)) this.talk({ who: "rh", text: `大砲、${cellName(best.at)}！` });
   }
 
   /** 命令の無い駒の、とっさの動き（話さなくても見ていれば分かる事だけ）: 近づいた敵を迎えうつ・弓は離れる・大将は逃げる */
@@ -131,6 +142,8 @@ export class Rival {
   counter(cmds) {
     const G = this.G;
     for (const c of cmds) {
+      if (c.act === "gun") { for (const p of this.mine()) if (dist(p.at, c.cell) <= 1) { const to = escapeCell(G, p, c.cell); if (to != null) setOrder(G, p.id, { type: "move", to, run: true }); } continue; } // 大砲の声が聞こえたら、散る
+      if (["face", "dodge"].includes(c.act)) continue;
       if (["all", "front", "rear"].includes(c.kind)) { if (c.act === "attack" || c.act === "go" || c.act === "base") {
         // 「みんなで来る」なら、大将も前に出てくる。見つけていれば、みんなで大将をねらう
         const k = this.theirs().find((f) => f.kind === "sho"); if (k) { apply(G, this.team, this.mine().filter((p) => p.kind !== "sho").map((p) => ({ kind: p.kind, cell: k.at, act: "attack" }))); continue; }
@@ -144,7 +157,7 @@ export class Rival {
       else if (c.cell != null && dist(y.at, c.cell) <= 4) setOrder(G, y.id, { type: "move", to: c.cell });
       else if (c.act === "base") { const g = this.tank(); if (g) setOrder(G, g.id, { type: "move", to: this.between({ at: baseOf(G, this.team).at }, { at: at(W >> 1, H >> 1) }) ?? baseOf(G, this.team).at }); }
     }
-    if (this.R() < 0.5) this.talk({ who: "ra", text: ["聞こえてるよー", "そっち行くね", "読めた！"][Math.floor(this.R() * 3)] });
+    if (this.R() < 0.5) this.talk({ who: "ra", text: cmds.some((c) => c.act === "gun") ? "大砲だ、散って！" : ["聞こえてるよー", "そっち行くね", "読めた！"][Math.floor(this.R() * 3)] });
   }
 }
 export { byId };

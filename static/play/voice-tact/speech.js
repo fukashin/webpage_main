@@ -1,5 +1,5 @@
 // 聞こえた文を読む（AI を通さない、決まった言い方の読み取り）。「弓、C4」「槍で E5 を攻撃」「大将さがって」など
-import { at, COLS, inside, cellName, KINDS } from "./rules.js";
+import { at, COLS, inside, cellName, KINDS } from "./rules.js?v=ba472f39";
 
 const K2H = (s) => s.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 export const norm = (t) => K2H(String(t).normalize("NFKC").toLowerCase()).replace(/[、。,.!?！？「」『』…・〜~]/g, " ").replace(/\s+/g, " ").trim();
@@ -8,7 +8,7 @@ export const key = (t) => norm(t).replace(/[\sー]/g, "");
 
 // 聞きまちがいの辞書: 音声認識が出しがちな字も、同じ駒・同じマスとして読む（遊んで集めた物を、ここに足していく）
 const PIECES = { tate: "盾|たて|縦|楯|立て|建て|しーるど|たで", yari: "槍|やり(?!直|なお|た|方|かた|と)|鑓|遣り|やーり", yumi: "弓|ゆみ|由美|有美|優美|友美|裕美|祐美|弓矢|ゆーみ", sho: "大将|たいしょう|たいしょ|大正|大賞|大勝|大笑|対象|対称|隊長|たいちょう|体調|将軍|王様|おうさま|王|きんぐ|将(?!棋)|(?<![まさでしろよきちに])しょう(?!ぶ|が|ひ|じ)",
-  hohei: "歩兵|ほへい|保兵|歩平|砲兵|ほうへい|ほへー", kihei: "騎兵|きへい|きへー|奇兵|紀平|騎馬|きば|馬(?!鹿)|うま(?![いくかれ])", kenshi: "剣士|けんし|検視|犬歯|剣志|県史|(?<!真)剣|武士|ぶし|侍|さむらい", teppo: "鉄砲|てっぽう|てっぽー|鉄棒|てつぼう|銃" }; // 盤の上は「大将」。「将」「しょう」「王様」でもよい
+  hohei: "歩兵|ほへい|保兵|歩平|砲兵|ほうへい|ほへー", kihei: "騎兵|きへい|きへー|奇兵|紀平|騎馬|きば|馬(?!鹿)|うま(?![いくかれ])", kenshi: "剣士|けんし|検視|犬歯|剣志|県史|(?<!真)剣|武士|ぶし|侍|さむらい", taiho: "支援砲撃|大砲|たいほう|たいほ(?!う)|大法|大方|逮捕|砲撃|ほうげき", teppo: "鉄砲|てっぽう|てっぽー|鉄棒|てつぼう|銃" }; // 盤の上は「大将」。「将」「しょう」「王様」でもよい
 const LET = { a: "a|えー|えい|ええ", b: "b|びー|びい|v|ぶい|p|ぴー", c: "c|しー|しい", d: "d|でぃー|でぃ|でー|でい|t|てぃー", e: "e|いー|いい", f: "f|えふ", g: "g|じー|じい|z|ぜっと", h: "h|えいちー|えいち|えっち", i: "i|あい|愛", j: "j|じぇー|じぇい", k: "k|けー|けい" };
 const DIG = { 1: "1|一|いち|わん", 2: "2|二|つー", 3: "3|三|さん|すりー", 4: "4|四|よん|ふぉー", 5: "5|五|ふぁいぶ", 6: "6|六|ろく|しっくす", 7: "7|七|なな|しち|せぶん", 8: "8|八|はち|えいと", 9: "9|九|きゅう|ないん", 10: "10|十|じゅう|てん", 11: "11|十一|じゅういち" };
 const alt = (o) => Object.values(o).join("|").split("|").sort((a, b) => b.length - a.length).join("|"); // 長い言い方から先に当てる（「十一」を「十」と読まない）
@@ -24,6 +24,7 @@ const BACK = /下が|さが|戻|もど|逃げ|にげ|退/;
 const FLANK = /回り込|回りこ|まわりこ|回れ|まわれ|回って|まわって|横から|よこから|横を|よこを|側面|裏(を|から|へ|に)|うら(を|から)|(後ろ|うしろ)(から|を(?!向|む)|をと)/;
 const FACE = /(向け(?!て)|向い|向く|向き|むけ(?!て)|むい|むき)/;
 const WAY = { right: /右|みぎ/, left: /左|ひだり/, back: /後ろ|うしろ|後方/, front: /前|まえ|正面/ };
+const DODGE = /よけ|避け|散れ|ちれ|散らば|ちらば|散開|さんかい|離れ|はなれ/;
 const GROUP = { front: /前衛|ぜんえい|前の(駒|みんな|やつ)/, rear: /後衛|こうえい|後ろの(駒|みんな|やつ)/ };
 const ALL = /全員|ぜんいん|みんな|全部|ぜんぶ|総|そう(こうげき|がかり)/;
 
@@ -32,6 +33,7 @@ const spot = (x, y) => (inside(x, y) ? at(x, y) : null); // 盤の外は、マ�
 function actOf(seg, cell) {
   if (FACE.test(seg)) { const dir = Object.keys(WAY).find((k) => WAY[k].test(seg)); if (dir || cell) return { act: "face", dir: cell ? undefined : dir }; }
   if (FLANK.test(seg) && !(cell && /から\s*(回|まわ)/.test(seg))) return { act: "flank" };
+  if (!cell && DODGE.test(seg)) return { act: "dodge" };
   const act = BASE.test(seg) && !cell ? "base" : ATTACK.test(seg) ? "attack" : cell ? "go" : HOLD.test(seg) ? "hold" : BACK.test(seg) ? "back" : null;
   return act && { act };
 }
@@ -46,17 +48,17 @@ function marks(t) {
 
 /**
  * 命令を読む。返り値: { cmds: [{ kind, cell, act }], reports: [{ cell, kind }] }
- * act: "flank"（横・うしろへ回りこんで攻める）| "face"（向く。dir: front/back/left/right か、マス）| "go"（そこへ・敵がいれば攻める）| "attack" | "hold" | "back" | "base"（相手の基地へ）。kind が "all" は全員
+ * act: "gun"（大砲。kind は "taiho"）| "dodge"（大砲の弾からはなれる）| "flank"（横・うしろへ回りこんで攻める）| "face"（向く。dir: front/back/left/right か、マス）| "go"（そこへ・敵がいれば攻める）| "attack" | "hold" | "back" | "base"（相手の基地へ）。kind が "all" は全員
  */
 export function parse(text) {
   const t = norm(text), M = marks(t), cmds = [], reports = [];
   const own = M.filter((m) => m.type === "piece" && !m.enemy);
   own.forEach((m, n) => {
-    const end = own[n + 1]?.i ?? t.length, seg = t.slice(m.end, end), cell = M.find((c) => c.type === "cell" && c.i >= m.end && c.i < end && !c.used);
+    const end = own[n + 1]?.i ?? t.length, seg = t.slice(m.end, end), cell = M.find((c) => c.type === "cell" && c.i >= m.end && c.i < end && !c.used) ?? (m.kind === "taiho" ? M.filter((c) => c.type === "cell" && c.end <= m.i && !c.used).at(-1) : undefined); // 「E5 に大砲」
     if (cell) cell.used = true;
-    const a = actOf(seg, cell); if (a) cmds.push({ kind: m.kind, cell: cell?.cell ?? null, ...a });
+    const a = m.kind === "taiho" ? (cell ? { act: "gun" } : null) : actOf(seg, cell); if (a) cmds.push({ kind: m.kind, cell: cell?.cell ?? null, ...a });
   });
-  const group = GROUP.front.test(t) ? "front" : GROUP.rear.test(t) ? "rear" : ALL.test(t) ? "all" : null;
+  const group = GROUP.front.test(t) ? "front" : GROUP.rear.test(t) ? "rear" : ALL.test(t) || (DODGE.test(t) && !M.length) ? "all" : null; // 「よけろ！」だけなら、みんな
   if (!own.length && group) { const cell = M.find((c) => c.type === "cell"); if (cell) cell.used = true; const a = actOf(t.replace(GROUP.front, "").replace(GROUP.rear, ""), cell); if (a) cmds.push({ kind: group, cell: cell?.cell ?? null, ...a }); }
   // 「敵の弓が E5」「E5 に敵」
   M.forEach((m, n) => {
@@ -70,9 +72,9 @@ export function parse(text) {
 
 /** 文の中の、自分の駒とマス（「弓」だけ・「C4」だけを、前後の話とつなぐため） */
 export const partsOf = (text) => { const t = norm(text), M = marks(t); let rest = "", i = 0; for (const m of M) { rest += t.slice(i, Math.max(i, m.i)); i = Math.max(i, m.end); } rest = key(rest + t.slice(i)).replace(/^(えっと|えーと|あの|じゃあ|つぎ|次)|(に|へ|を|は|の|で)?(移動|いどう|行って|いって|行け|いけ|進め|すすめ|動け|お願い|おねがい|して|に|へ|を|は|の|で)*$/g, ""); return { rest, /* 駒・マスのほかに残った字。空なら、それだけを言っている */ kinds: M.filter((m) => m.type === "piece" && !m.enemy).map((m) => m.kind), cells: M.filter((m) => m.type === "cell").map((m) => m.cell), size: key(text).length }; };
-export const kindName = (k) => ({ all: "みんな", front: "前衛", rear: "後衛" })[k] ?? KINDS[k]?.name ?? "";
+export const kindName = (k) => ({ all: "みんな", front: "前衛", rear: "後衛", taiho: "大砲" })[k] ?? KINDS[k]?.name ?? "";
 /** 命令を、決まった言い方の文に直す（辞書に入れる形・字幕） */
-export const canon = (cmds) => cmds.map((c) => `${kindName(c.kind)}${c.cell != null ? " " + cellName(c.cell) : ""}${{ attack: " 攻撃", hold: " 待て", back: " 下がれ", base: " 基地", go: "", flank: " 回りこめ", face: ` ${{ right: "右", left: "左", back: "後ろ", front: "前" }[c.dir] ?? ""}を向け` }[c.act]}`).join("、");
+export const canon = (cmds) => cmds.map((c) => `${kindName(c.kind)}${c.cell != null ? " " + cellName(c.cell) : ""}${{ attack: " 攻撃", hold: " 待て", back: " 下がれ", base: " 基地", go: "", gun: "", dodge: " よけろ", flank: " 回りこめ", face: ` ${{ right: "右", left: "左", back: "後ろ", front: "前" }[c.dir] ?? ""}を向け` }[c.act]}`).join("、");
 
 /** 文の中のマス（「C4 は何？」の答えなど） */
 export const cellsIn = (text) => marks(norm(text)).filter((m) => m.type === "cell").map((m) => m.cell);

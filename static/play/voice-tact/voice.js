@@ -1,7 +1,7 @@
 // 声を文字にする（ブラウザーの音声認識）と、声を出す（パソコンの読み上げ）。どちらもお金はかからない。
 // 音声認識は、ブラウザーの会社（Google・Microsoft など）へ音声が送られることがある
-import { speakable } from "./personas.js";
-import { loadPack, playClips } from "./voicepack.js";
+import { speakable } from "./personas.js?v=ba472f39";
+import { loadPack, playClips } from "./voicepack.js?v=ba472f39";
 const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 export const canListen = () => !!SR();
 

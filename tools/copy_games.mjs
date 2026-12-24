@@ -51,7 +51,7 @@ const GAMES = [
       css: ".backSite{padding:9px 13px;border:1px solid #7383aa;border-radius:4px;background:#0a1026ac;color:inherit;font-size:13px;line-height:1.3;text-decoration:none;white-space:nowrap}.backSite:hover,.backSite:focus-visible{border-color:#ffb078;color:#ffc193;background:#382437;outline:none}@media(max-width:670px) and (orientation:portrait){.logo i,.backSite span{display:none}.backSite{padding:8px 9px}}@media(max-width:350px){.backSite{padding:8px 5px;font-size:11px}}",
     },
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "phone1.jpg", "clip1.mp4", "clip2.mp4", "clip3.mp4"] },
-  // ボイスタクト（2026-12-24）。dotchan-duel の site/ は書き出し（サーバーなし・SITE = true）。戻る入口は元に入っている。相棒の声 voice/ は 5 人で約 17 MB
+  // ボイスタクト（2026-12-24）。dotchan-duel の site/ は書き出し（SITE = true。ひとりで遊ぶ分はサーバーなし、友だちとの対戦だけ voice-tact.civildot.dev につなぐ）。戻る入口は元に入っている。相棒の声 voice/ は 5 人で約 17 MB
   { slug: "voice-tact", dir: "dotchan-duel/site", rules: [],
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "shot4.jpg", "clip1.mp4", "clip2.mp4"] },
   // ふたりでだるまさん（2026-12-24）。dotchan-avatar-vrm の公開用の書き出し。相棒は VRoid のサンプル 3 人、声は AivisSpeech の mp3（約 2,600 本）。API キーの欄は任意（たたんである。キーは保存せず、選んだ会社へ直接送る）。戻る入口・クレジットは元に入っている

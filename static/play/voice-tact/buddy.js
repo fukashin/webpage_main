@@ -1,10 +1,10 @@
 // 自分の AI バディ（お金のかからないプログラム）。人の声を全部聞き、自分あての話かを自分で決めて、駒を動かす。
 // 合言葉をおぼえる・相手の合言葉を見破る・人との息の合い（信頼）で、ためらう時間が変わる
-import { parse, parseCodeword, findCodeword, isGreeting, isQuestion, norm, cellsIn, partsOf, kindName } from "./speech.js";
-import { apply, targets } from "./orders.js";
-import { personaOf } from "./personas.js";
-import { alive, byId, cellName, dist, KINDS, pieceOf, baseOf, terrainAt } from "./rules.js";
-import { Ears, STEP_SOUND } from "./ears.js";
+import { parse, parseCodeword, findCodeword, isGreeting, isQuestion, norm, cellsIn, partsOf, kindName } from "./speech.js?v=ba472f39";
+import { apply, targets, canDo } from "./orders.js?v=ba472f39";
+import { personaOf } from "./personas.js?v=ba472f39";
+import { alive, byId, cellName, dist, KINDS, pieceOf, baseOf, terrainAt, gunWait } from "./rules.js?v=ba472f39";
+import { Ears, STEP_SOUND } from "./ears.js?v=ba472f39";
 
 export const TERRAIN_TIP = { plain: "ふつうの地面", rock: "岩。通れないよ", forest: "森。中の駒は、となりからしか見えない。歩くのは遅め", water: "川。歩くのがとても遅い", hill: "丘。遠くまで見えて、弓がひとつ遠くまで届く" };
 
@@ -61,7 +61,10 @@ export class Buddy {
   hear(text) {
     const code = findCodeword(text, this.words), p = parse(text);
     if (code) { this.used.code++; this.queue(code.cmds, text, `合言葉『${code.word}』`); this.speakShort(this.P.code); return { took: true, kind: "code", word: code.word, cmds: code.cmds }; }
-    if (p.cmds.length && !p.cmds.some((c) => targets(this.G, this.team, c).length)) { this.say(this.P.none(KN(p.cmds[0].kind)), { short: true }); return { took: true, kind: "talk" }; }
+    // 大砲: 無い面・まだ撃てないとき・どこへか言っていないとき
+    if (!p.cmds.length && partsOf(text).kinds.includes("taiho")) { if (this.G.guns) this.last = { kind: "taiho", t: this.G.time, asked: true }; this.say(!this.G.guns ? this.P.gunNone : gunWait(this.G, this.team) > 0 ? this.P.gunWait : this.P.gunWhere, { short: true }); return { took: true, kind: "talk" }; }
+    if (p.cmds.some((c) => c.act === "gun") && gunWait(this.G, this.team) > 0) { this.say(this.G.guns ? this.P.gunWait : this.P.gunNone, { short: true }); p.cmds = p.cmds.filter((c) => c.act !== "gun"); if (!p.cmds.length) return { took: true, kind: "talk" }; }
+    if (p.cmds.length && !p.cmds.some((c) => canDo(this.G, this.team, c))) { this.say(this.P.none(KN(p.cmds[0].kind)), { short: true }); return { took: true, kind: "talk" }; }
     if (p.cmds.length) {
       // 危ない命令（大将を敵のそばへ）は、息が合っていないと、もう一回たのまれるまで待つ
       const risky = p.cmds.find((c) => c.kind === "sho" && c.cell != null && this.ears.known(8).some((e) => dist(e.at, c.cell) <= 1));
@@ -86,7 +89,7 @@ export class Buddy {
   peek(text) { const c = findCodeword(text, this.words); if (c) return "code:" + c.word; const p = parse(text); return p.cmds.length ? "cmd:" + sig(p.cmds) : null; }
   speakShort(L) { this.say(L[Math.floor(Math.random() * L.length)], { short: true }); }
 
-  queue(cmds, text, why) { this.pending.push({ at: this.G.time + this.delay, cmds, why }); }
+  queue(cmds, text, why) { this.pending.push({ at: this.G.time + this.delay, cmds, why, secret: !!this.secret }); } // secret: 無線で言った（人どうしの対戦で、弾を相手に見せないため）
 
   /** いま分かっている足音のまとめ */
   stepsNow() {
@@ -116,6 +119,7 @@ export class Buddy {
     }
     const p = parse(text);
     const c = p.cmds.find((x) => x.cell != null || x.act === "attack");
+    const shot = p.cmds.find((x) => x.act === "gun"); if (shot) { if (alive(this.G).some((q) => q.team === this.team && dist(q.at, shot.cell) <= 1)) this.say(this.P.gunIn(cellName(shot.cell)), { urgent: true }); return; }
     // 合言葉なしのときは、相手の命令はじかに聞こえている。大将・基地のそばへ来る物だけ、念をおす
     if (!this.code && !(c?.cell != null && KINDS[c.kind] && [baseOf(this.G, this.team).at, pieceOf(this.G, this.team, "sho")?.at].some((h) => h != null && dist(h, c.cell) <= 2))) return;
     if (c && this.once("rd" + c.kind, 5)) this.say(`相手の${KN(c.kind)}${c.cell != null ? `、${cellName(c.cell)}` : "が来る"}！`, { urgent: true });
@@ -128,7 +132,7 @@ export class Buddy {
     const due = this.pending.filter((q) => q.at <= G.time);
     this.pending = this.pending.filter((q) => q.at > G.time);
     for (const q of due) {
-      const L = apply(G, this.team, q.cmds);
+      const n = G.shells.length, L = apply(G, this.team, q.cmds); if (q.secret) for (const s of G.shells.slice(n)) s.secret = true;
       for (const c of q.cmds) for (const p of targets(G, this.team, c)) this.given.set(p.id, G.time);
       this.note?.(L.length ? `${q.why} → ${L.join("、")}` : `${q.why} → 動かせる駒がいなかった`);
     }
@@ -150,6 +154,8 @@ export class Buddy {
     for (const e of ev) {
       if (e.type === "hitBase" && e.team === this.team && this.once("base", 8)) this.say(this.P.baseHurt(e.hp), { urgent: true });
       if (e.type === "hitBase" && e.team !== this.team && this.once("foeBase", 10)) this.say(this.P.foeBase(e.hp));
+      if (e.type === "gunReady" && e.team === this.team) this.say(this.P.gunReady);
+      if (e.type === "boom" && e.team === this.team && e.hits.some((h) => byId(G, h.id).team !== this.team)) { this.say(this.P.gunHit, { short: true }); this.bump(2, "大砲が当たった"); }
       const p = byId(G, e.id);
       if (e.type === "held" && p.team !== this.team && this.once("hold", 15)) this.say(this.P.holding(KN(p.kind)), { short: true });
       if (e.type === "held" && p.team === this.team && this.once("held" + p.kind, 12)) this.say(this.P.held(KN(p.kind)));

@@ -1,6 +1,6 @@
 // 読み取った命令（speech.mjs の cmds）を、駒の動き（rules.mjs の order）にする。人の側・練習の相手で共通。
 // 敵の場所は「そのチームに見えている物」だけを使う（霧の中の敵は、マスを撃つ命令で当てる）
-import { alive, at, dist, inRange, pieceOf, setOrder, X, Y, H, W, cellName, KINDS, visibleFoes, baseOf, terrainAt, isRanged, reach, dirTo, ahead } from "./rules.js";
+import { alive, at, dist, inRange, pieceOf, setOrder, X, Y, H, W, cellName, KINDS, visibleFoes, baseOf, terrainAt, isRanged, reach, dirTo, ahead, GUN, fireGun, escapeCell } from "./rules.js?v=ba472f39";
 
 const nearestFoe = (G, p) => visibleFoes(G, p.team).sort((a, b) => dist(p.at, a.at) - dist(p.at, b.at) || a.hp - b.hp)[0];
 /** 自分の陣の方へ 2 マス */
@@ -11,6 +11,7 @@ export function orderOne(G, p, cmd) {
   if (!p || p.hp <= 0) return null;
   const c = cmd.cell, name = KINDS[p.kind].name, foeBase = baseOf(G, 1 - p.team);
   const e = c != null ? visibleFoes(G, p.team).find((f) => f.at === c) : null;
+  if (cmd.act === "dodge") { const s = G.shells.find((s) => dist(s.at, p.at) <= 1), b = s && escapeCell(G, p, s.at); if (b == null) return null; setOrder(G, p.id, { type: "move", to: b, run: true }); return `${name}は ${cellName(b)} へよける`; }
   if (cmd.act === "face") { const dir = c != null ? dirTo(p.at, c) : (ahead(p.team) + { front: 0, right: 2, back: 4, left: 6 }[cmd.dir]) % 8; if (c === p.at) return null; setOrder(G, p.id, { type: "face", dir }); return `${name}は${c != null ? ` ${cellName(c)} ` : { front: "前", right: "右", back: "後ろ", left: "左" }[cmd.dir]}を向く`; }
   if (cmd.act === "flank") {
     const t = e ?? (c != null ? visibleFoes(G, p.team).filter((f) => dist(f.at, c) <= 1).sort((a, b) => dist(a.at, c) - dist(b.at, c))[0] : nearestFoe(G, p));
@@ -34,10 +35,14 @@ export function orderOne(G, p, cmd) {
 /** 命令の相手の駒（みんな・前衛・後衛・1 つ）。大将は、みんなで攻めるときも前に出さない */
 export const targets = (G, team, cmd) => cmd.kind === "all" ? alive(G).filter((p) => p.team === team && !(p.kind === "sho" && ["attack", "go", "base"].includes(cmd.act))) : cmd.kind === "front" || cmd.kind === "rear" ? alive(G).filter((p) => p.team === team && p.kind !== "sho" && KINDS[p.kind].front === (cmd.kind === "front")) : [pieceOf(G, team, cmd.kind)].filter(Boolean);
 
+/** いまその命令の相手がいるか（大砲は駒ではない） */
+export const canDo = (G, team, cmd) => (cmd.act === "gun" ? !!G.guns : targets(G, team, cmd).length > 0);
+
 /** 命令をまとめて。返り値: 説明の文のならび */
 export function apply(G, team, cmds) {
   const out = [];
   for (const cmd of cmds) {
+    if (cmd.act === "gun") { if (fireGun(G, team, cmd.cell)) out.push(`大砲を ${cellName(cmd.cell)} へ（${GUN.fly} 秒後に落ちる）`); continue; }
     const L = targets(G, team, cmd);
     for (const p of L) { const s = orderOne(G, p, cmd); if (s) out.push(s); }
   }

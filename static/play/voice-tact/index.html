@@ -7,15 +7,17 @@
 <meta name="theme-color" content="#0b0f1e">
 <title>ボイスタクト</title>
 <meta name="description" content="声で駒を動かす、ターンのない合戦ゲーム。「弓、C4！」と話せば、駒がすぐ動きます。AI の相棒と組んで、どんどん声を出して勝ちぬこう。">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=ba472f39">
 </head>
 <body>
 <header>
+  <button id="leave" type="button" title="試合を止めて、ステージ選択にもどる（Esc）">◀ やめる</button>
   <h1>ボイスタクト</h1>
   <div id="stage-name"></div>
   <div id="phase" role="status">はじまる前</div>
   <div id="clock">--</div>
   <div class="meter" title="息の合い: 命令が当たるほど上がり、相棒が迷わず動く"><span>息の合い</span><b id="trust-bar"><i></i></b><em id="trust">50</em></div>
+  <div id="gun" hidden title="「大砲、E5！」と言うと、6 秒後に落ちる"><span>大砲</span><b><i></i></b><em></em></div>
   <button id="radio" type="button" title="押している間だけ、相手に聞こえない（R キーでも）">秘密の無線（R） <span id="radio-n">2</span></button>
   <button id="mic" type="button" title="押して話す / いつも聞く を切りかえる">聞き方</button>
   <button id="mute" type="button">声: あり</button>
@@ -27,6 +29,7 @@
       <div id="cols"></div>
       <div id="rows"></div>
       <div id="board"><svg id="lines"></svg></div>
+      <div id="net-wait" role="status" hidden></div>
     </div>
   </section>
   <section id="right">
@@ -58,29 +61,44 @@
       <div class="side them"><div class="bubble" id="them-say"></div><div class="faces" id="them-faces"></div></div>
     </div>
     <div class="low"><p class="lead">「弓、C4！」と<b>声</b>で言えば、駒がすぐ動く。ただし、声は<b>相手にも聞こえている</b>！</p>
-    <div class="row mid"><button id="go" type="button" class="big">はじめる</button><button id="go-rules" type="button" class="big plain">遊び方</button></div>
+    <div class="row mid"><button id="go" type="button" class="big">はじめる</button><button id="go-rules" type="button" class="big plain">遊び方</button><button id="go-net" type="button" class="big plain">友だちと対戦（試作）</button></div>
     <p class="small" id="need">PC の Chrome か Edge とマイクで遊べます（文字を打っても遊べます）。声を文字にするとき、ブラウザーの会社へ音声が送られることがあります。</p></div>
+  </div>
+</div>
+
+<div id="net" class="cover" role="dialog" aria-modal="true" aria-labelledby="net-h" hidden>
+  <div class="card">
+    <div class="row"><h2 id="net-h">友だちと対戦（試作）</h2><button id="net-back" type="button">◀ トップへ</button></div>
+    <p>「自分 ＋ AI の相棒」どうしの 1 対 1 です。部屋を作って、番号か招待のアドレスを友だちに送ってください。</p>
+    <p class="small">話した言葉は、<b>文字にして</b>対戦のサーバーへ送り、命令として読めた物が、友だちの画面に出ます。声そのものは対戦のサーバーに送りません。言葉も残しません。</p>
+    <div class="row left"><button id="net-make" type="button" class="big">部屋を作る</button></div>
+    <form id="net-join" class="row left"><label>部屋の番号 <input id="net-no" inputmode="numeric" maxlength="6" size="8" autocomplete="off" placeholder="123456"></label><button type="submit">この部屋に入る</button></form>
+    <p id="net-msg" role="status"></p>
   </div>
 </div>
 
 <div id="title" class="cover" hidden>
   <div class="card wide">
-    <div class="row"><h2>出陣のしたく</h2><button id="to-top" type="button">トップへ</button></div>
-    <h3>1. ステージ</h3>
+    <div id="room-bar" hidden><span>部屋の番号 <b id="room-no"></b></span><span id="room-me"></span><span id="room-foe" role="status"></span><a id="room-link" target="_blank" rel="noopener">相手の画面を開く</a><button id="room-copy" type="button">招待のアドレスをコピー</button><button id="room-out" type="button">部屋を出る</button></div>
+    <div class="row"><h2 id="title-h">ステージをえらぶ</h2><button id="to-top" type="button">◀ トップへ</button><button id="to-stage" type="button" hidden>◀ ステージへ</button></div>
+    <div id="pane-stage">
     <div id="stages"></div>
-    <p id="stage-tip" class="small"></p>
-    <h3>2. 編成 <small id="pick-n"></small></h3>
+    <div id="brief"><span id="brief-map" aria-hidden="true"></span><div><b id="brief-name"></b><p id="stage-tip"></p></div></div>
+    <div class="row foot"><span></span><button id="to-team" type="button" class="big">編成へ</button></div>
+    </div>
+    <div id="pane-team" hidden>
+    <h3>編成 <small id="pick-n"></small></h3>
     <div id="roster"></div>
-    <h3>3. 相棒</h3>
+    <h3>相棒</h3>
     <div id="personas"></div>
     <div class="row left">
       <label class="local">声 <select id="voice"></select></label>
       <button id="sample" type="button">声を聞く</button>
-      <label>相手の強さ <select id="level"><option value="">ステージどおり</option><option value="easy">やさしい</option><option value="mid">すこし手ごわい</option><option value="normal">ふつう</option><option value="hard">つよい</option></select></label>
+      <label id="level-box">相手の強さ <select id="level"><option value="">ステージどおり</option><option value="easy">やさしい</option><option value="mid">すこし手ごわい</option><option value="normal">ふつう</option><option value="hard">つよい</option></select></label>
     </div>
     <details class="small"><summary>聞き方・声の設定</summary>
       <label><input type="checkbox" id="use-hold"> 押して話す（外すと、いつも聞く）</label><br>
-      <label><input type="checkbox" id="use-code"> 上級ルール: 合言葉（試合の前に 30 秒の作戦会議。相手も合言葉で話す）</label><br>
+      <label id="code-box"><input type="checkbox" id="use-code"> 上級ルール: 合言葉（試合の前に 30 秒の作戦会議。相手も合言葉で話す）<br></label>
       <div class="local">
       <label><input type="checkbox" id="use-ai"> 読めなかった文を、AI（Claude Haiku）に直してもらう</label><br>
       <label><input type="checkbox" id="use-cloud"> 相棒の声に ElevenLabs を使う（外すと、パソコンの読み上げ）</label><br>
@@ -93,6 +111,15 @@
       <span class="small"><button id="forget" type="button" class="link">相棒の記憶を消す</button> <span id="mem-note"></span></span>
       <button id="start" type="button" class="big">出陣</button>
     </div>
+    </div>
+  </div>
+</div>
+
+<div id="quit" class="cover" role="dialog" aria-modal="true" aria-labelledby="quit-h" hidden>
+  <div class="card">
+    <h2 id="quit-h">試合を止めています</h2>
+    <p id="quit-text">やめると、この試合は記録に残りません。</p>
+    <div class="row left"><button id="quit-no" type="button" class="big">つづける（Esc）</button><button id="quit-again" type="button">はじめからやり直す</button><button id="quit-yes" type="button">ステージ選択へ</button></div>
   </div>
 </div>
 
@@ -101,7 +128,7 @@
     <div class="row left"><canvas id="over-face" class="px" aria-hidden="true"></canvas><h2 id="over-title"></h2></div>
     <p id="over-text"></p>
     <details id="unread"><summary>命令として読めなかった文（<span id="unread-n"></span>）— 正しい言い方を教える</summary><div id="unread-list"></div></details>
-    <div class="row left"><button id="next" type="button" class="big">次のステージへ</button><button id="again" type="button" class="big">もう一回</button><button id="home" type="button">ステージと編成へ</button></div>
+    <div class="row left"><button id="next" type="button" class="big">次のステージへ</button><button id="again" type="button" class="big">もう一回</button><button id="regroup" type="button">編成を変える</button><button id="home" type="button">ステージ選択へ</button></div>
   </div>
 </div>
 
@@ -112,12 +139,13 @@
       <section><h3>勝ち方</h3><p>相手の <b>大将</b> をたおすか、相手の <b>基地</b> をこわしたら勝ち。自分の大将か基地がやられたら負けです。時間切れなら、基地と大将の体力の合計が多い方の勝ち（特別なステージは下を見てください）。</p></section>
       <section><h3>試合</h3><p>ターンはありません。駒は止まらずに動くので、<b>どんどん声で命令</b>します。</p><p>あなたの声は、<b>相手にも聞こえます</b>。ねらわれた駒は逃げ、行き先で待ちぶせされることも。でも、<b>相手の声も聞こえます</b>。「騎兵、E4 攻撃！」と聞こえたら、先に守りましょう。</p><p><kbd>R</kbd> を押しながら話すと <b>秘密の無線</b>。相手に聞こえません（1 試合 2 回）。</p></section>
       <section><h3>話し方</h3><p><kbd>スペース</kbd> を押しながら話して、はなすと決まります。</p>
-        <table><tr><td>「槍、D4」</td><td>その駒がマスへ歩く</td></tr><tr><td>「弓で E5 を攻撃」</td><td>そのマスの敵をねらう</td></tr><tr><td>「騎兵で攻撃」</td><td>近くの敵を追う。いなければ探しに行く</td></tr><tr><td>「大将さがって」</td><td>自分の陣へ 2 マス下がる</td></tr><tr><td>「前衛、D5」「後衛、D3」「みんな攻撃」</td><td>まとめて動かす（攻めるとき、大将は残る）</td></tr><tr><td>「みんな基地」</td><td>相手の基地へ</td></tr><tr><td>「騎兵、回りこめ」</td><td>敵の横・うしろへ回ってから攻める</td></tr><tr><td>「盾、右を向け」「盾、E5 を向け」</td><td>その方を向いたまま守る</td></tr><tr><td>「盾、待て」</td><td>その場で待つ</td></tr><tr><td>「ちがう」</td><td>いまの命令を取り消す</td></tr></table>
+        <table><tr><td>「槍、D4」</td><td>その駒がマスへ歩く</td></tr><tr><td>「弓で E5 を攻撃」</td><td>そのマスの敵をねらう</td></tr><tr><td>「騎兵で攻撃」</td><td>近くの敵を追う。いなければ探しに行く</td></tr><tr><td>「大将さがって」</td><td>自分の陣へ 2 マス下がる</td></tr><tr><td>「前衛、D5」「後衛、D3」「みんな攻撃」</td><td>まとめて動かす（攻めるとき、大将は残る）</td></tr><tr><td>「みんな基地」</td><td>相手の基地へ</td></tr><tr><td>「騎兵、回りこめ」</td><td>敵の横・うしろへ回ってから攻める</td></tr><tr><td>「盾、右を向け」「盾、E5 を向け」</td><td>その方を向いたまま守る</td></tr><tr><td>「大砲、E5！」</td><td>6 秒後に、そのマスとまわり 1 マスへ落ちる</td></tr><tr><td>「みんな、よけろ！」</td><td>大砲の落ちる所から出る</td></tr><tr><td>「盾、待て」</td><td>その場で待つ</td></tr><tr><td>「ちがう」</td><td>いまの命令を取り消す</td></tr></table>
         <p>届く敵がいれば、駒は自分で攻撃します。</p></section>
       <section><h3>見える所・聞こえる所</h3><p>暗いマスは見えていません。相棒は目が見えないかわりに耳がよく、<b>足音</b> で敵の場所を教えてくれます。見えた敵は「敵の弓が F6」と教えると、相棒もおぼえます。</p>
         <table id="lands"></table></section>
       <section><h3>向き</h3><div class="shield"><div id="side-fig" aria-hidden="true"></div><p>駒のふちの <b>白い三角</b> が、向いている方です。<b>横から打つと 1.5 倍、うしろからは 2 倍</b> 痛い。打てるのも、前とななめ前の敵だけです。</p></div><p>歩くと、歩いた方を向きます。止まっていると、近くの敵の方へ自分で向きなおりますが、少し時間がかかります（盾がいちばん遅い）。1 つが前で引きつけて、もう 1 つが横から打つのが強い形です。</p></section>
       <section><h3>盾の止め方</h3><div class="shield"><div id="shield-fig" aria-hidden="true"></div><p>盾が向いている方の <b>前 3 マス</b>（しま模様）に入った敵は、<b>下がることしかできません</b>。攻撃はできます。止めるのは大将もふくめて全部の駒です。</p></div><p>守るときは、大将や弓を盾の <b>うしろ</b> に。抜くときは、いちど下がって、しま模様の外のマスを通ります。よこと、うしろは止められません。</p></section>
+      <section class="full"><h3>大砲（ステージ 3 から）</h3><p>どこにでも落とせます。見えていない所でもかまいません。真ん中は 4、まわりのマスは 2 の傷。<b>固まっている敵・出待ちの敵</b>によく効きます。ただし、味方にも当たり、基地には効きません。はじめは 45 秒後、そのあとは 75 秒ごとに撃てます。</p><p>声を聞かれるので、相手は散ってよけます。<b>秘密の無線</b>で撃つと、よけられません。相手も撃ってくるので、「大砲、D4！」と聞こえたら「よけろ！」と言いましょう。</p></section>
       <section class="full"><h3>駒</h3><table id="units"></table></section>
       <section><h3>特別なステージ</h3><table><tr><td>夜</td><td>どの駒も、見える距離が 1 マスみじかい。相棒の耳がたより</td></tr><tr><td>守りの戦</td><td>時間まで大将と基地を守りきれば勝ち（相手の大将をたおしても勝ち）</td></tr><tr><td>攻めの戦</td><td>時間切れは負け。それまでに大将か基地を落とす</td></tr></table></section>
       <section><h3>息の合い</h3><p>命令が当たると上がり、命令のせいでやられると下がります。高いほど、相棒が迷わず早く動きます。次の試合にも持ちこします。</p></section>
@@ -127,6 +155,6 @@
     <div class="row mid"><button type="button" class="close big">とじる</button></div>
   </div>
 </div>
-<script type="module" src="game.js"></script>
+<script type="module" src="game.js?v=ba472f39"></script>
 </body>
 </html>

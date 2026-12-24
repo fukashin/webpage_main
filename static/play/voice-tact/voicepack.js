@@ -1,5 +1,5 @@
 // サイト版の相棒の声: 先に作った短い音（voice/<性格>.mp3 に全部つなげた物と、場所の表 .json）を、文に合わせてつないで鳴らす。鍵も通信料もいらない
-import { speakable } from "./personas.js";
+import { speakable } from "./personas.js?v=ba472f39";
 /** 音の札: 記号と空白を取った文 */
 export const clipKey = (t) => speakable(t).normalize("NFKC").replace(/[\s、。，．・！？!?…〜「」『』"'.,]/g, "");
 /** key を、has(札) がある音だけで全部うめる（いちばん少ない数で）。うめられなければ null */
@@ -17,7 +17,7 @@ let ctx = null; const packs = new Map();
 /** 1 人ぶんの声を読みこむ（1 回だけ） */
 export function loadPack(id) {
   if (!packs.has(id)) packs.set(id, (async () => {
-    const [j, b] = await Promise.all([fetch(`voice/${id}.json`), fetch(`voice/${id}.mp3`)]); if (!j.ok || !b.ok) throw new Error("声のファイルが読めません");
+    const [j, b] = await Promise.all([fetch(`voice/${id}.json?v=ba472f39`), fetch(`voice/${id}.mp3?v=ba472f39`)]); if (!j.ok || !b.ok) throw new Error("声のファイルが読めません");
     const map = (await j.json()).clips, raw = await b.arrayBuffer(), done = new Map();
     const get = (k) => { if (!done.has(k)) done.set(k, (async () => { ctx ??= new AudioContext(); const a = await ctx.decodeAudioData(raw.slice(map[k][0], map[k][0] + map[k][1])); // 音の大きさをそろえる
       const d = a.getChannelData(0); let s = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i]) > 0.01) { s += d[i] * d[i]; n++; } return { a, gain: Math.min(2.5, Math.max(0.5, 0.13 / Math.sqrt(s / Math.max(1, n)))) }; })()); return done.get(k); };
