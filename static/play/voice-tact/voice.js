@@ -1,7 +1,7 @@
 // 声を文字にする（ブラウザーの音声認識）と、声を出す（パソコンの読み上げ）。どちらもお金はかからない。
 // 音声認識は、ブラウザーの会社（Google・Microsoft など）へ音声が送られることがある
-import { speakable } from "./personas.js?v=ba472f39";
-import { loadPack, playClips } from "./voicepack.js?v=ba472f39";
+import { speakable } from "./personas.js?v=d6dbbd23";
+import { loadPack, playClips } from "./voicepack.js?v=d6dbbd23";
 const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 export const canListen = () => !!SR();
 
@@ -92,13 +92,13 @@ export function makeMouth({ muted = false, state = () => {} } = {}) {
       if (syn) local(it); else setTimeout(pump, 30);
     }
   }
-  /** 先に作った音で言う。1 つも言えない文（人の合言葉の一覧など）は、パソコンの読み上げ */
+  /** 先に作った音で言う。1 つも言えない文（人の合言葉の一覧など）は、声は出さず字だけ（急にちがう声になると変なので）。音のファイルが読めないときだけ、パソコンの読み上げ */
   async function packed(it) {
     const my = (cur = { cloud: true, who: it.who, on: false }), end = () => { if (cur !== my) return; cur = null; clearTimeout(watch); setTimeout(pump, 30); };
     watch = setTimeout(end, 9000 + it.text.length * 260);
     try {
       const p = await loadPack(cloud.pack), keys = p.plan(it.text); if (cur !== my) return; if (performance.now() - it.at > it.ttl + 1500) return end();
-      if (!keys.length) { clearTimeout(watch); cur = null; return syn ? local(it) : void setTimeout(pump, 30); }
+      if (!keys.length) return end();
       const h = await playClips(p, keys); if (cur !== my) return h.stop();
       my.on = true; my.stop = h.stop; await h.end; end();
     } catch (e) { if (cur !== my) return; clearTimeout(watch); cur = null; if (++fails >= 2) cloud = null; if (syn) local(it); else setTimeout(pump, 30); }

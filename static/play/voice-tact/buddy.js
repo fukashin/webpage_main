@@ -1,15 +1,16 @@
 // 自分の AI バディ（お金のかからないプログラム）。人の声を全部聞き、自分あての話かを自分で決めて、駒を動かす。
 // 合言葉をおぼえる・相手の合言葉を見破る・人との息の合い（信頼）で、ためらう時間が変わる
-import { parse, parseCodeword, findCodeword, isGreeting, isQuestion, norm, cellsIn, partsOf, kindName } from "./speech.js?v=ba472f39";
-import { apply, targets, canDo } from "./orders.js?v=ba472f39";
-import { personaOf } from "./personas.js?v=ba472f39";
-import { alive, byId, cellName, dist, KINDS, pieceOf, baseOf, terrainAt, gunWait } from "./rules.js?v=ba472f39";
-import { Ears, STEP_SOUND } from "./ears.js?v=ba472f39";
+import { parse, parseCodeword, findCodeword, isGreeting, isQuestion, norm, cellsIn, partsOf, kindName } from "./speech.js?v=d6dbbd23";
+import { apply, targets, canDo } from "./orders.js?v=d6dbbd23";
+import { personaOf } from "./personas.js?v=d6dbbd23";
+import { kiaiWait, alive, byId, cellName, dist, KINDS, pieceOf, baseOf, terrainAt, gunWait } from "./rules.js?v=d6dbbd23";
+import { Ears, STEP_SOUND } from "./ears.js?v=d6dbbd23";
 
 export const TERRAIN_TIP = { plain: "ふつうの地面", rock: "岩。通れないよ", forest: "森。中の駒は、となりからしか見えない。歩くのは遅め", water: "川。歩くのがとても遅い", hill: "丘。遠くまで見えて、弓がひとつ遠くまで届く" };
 
 const KN = kindName;
-const sig = (cmds) => cmds.map((c) => `${c.kind}:${c.act}:${c.cell ?? c.dir ?? ""}`).join(",");
+const WAZA = new Set(["wave", "giant"]);
+const sig = (cmds) => cmds.map((c) => `${c.kind}:${c.act}:${c.cell ?? c.dir ?? c.foe ?? ""}${c.n ?? ""}`).join(",");
 
 export class Buddy {
   /** say(text, {mood}): バディが話す。note(text): 字幕に小さく出す（声なし） */
@@ -37,10 +38,10 @@ export class Buddy {
   // ---------- 作戦会議（相手には聞こえない） ----------
   greet() {
     const d = this.mem.data, P = this.P;
-    if (!this.code) return d.games ? P.back(d.games + 1) : P.hi;
+    if (!this.code) return d.games ? P.back : P.hi;
     if (!d.games) return P.hello;
     const w = this.words.slice(0, 2).map((x) => `『${x.word}』は${x.say}`).join("、");
-    return `${P.back(d.games + 1)}${w ? P.keep(w) : P.noWords}${d.decoded?.length ? `『${d.decoded.at(-1)}』は、前に見破られたよ。` : ""}`;
+    return `${P.back}${w ? P.keep(w) : P.noWords}${d.decoded?.length ? `『${d.decoded.at(-1)}』は、前に見破られたよ。` : ""}`;
   }
   meeting(text) {
     const t = norm(text);
@@ -64,12 +65,13 @@ export class Buddy {
     // 大砲: 無い面・まだ撃てないとき・どこへか言っていないとき
     if (!p.cmds.length && partsOf(text).kinds.includes("taiho")) { if (this.G.guns) this.last = { kind: "taiho", t: this.G.time, asked: true }; this.say(!this.G.guns ? this.P.gunNone : gunWait(this.G, this.team) > 0 ? this.P.gunWait : this.P.gunWhere, { short: true }); return { took: true, kind: "talk" }; }
     if (p.cmds.some((c) => c.act === "gun") && gunWait(this.G, this.team) > 0) { this.say(this.G.guns ? this.P.gunWait : this.P.gunNone, { short: true }); p.cmds = p.cmds.filter((c) => c.act !== "gun"); if (!p.cmds.length) return { took: true, kind: "talk" }; }
+    if (p.cmds.some((c) => WAZA.has(c.act)) && kiaiWait(this.G, this.team) > 0) { this.say(this.P.kiaiWait, { short: true }); p.cmds = p.cmds.filter((c) => !WAZA.has(c.act)); if (!p.cmds.length) return { took: true, kind: "talk" }; }
     if (p.cmds.length && !p.cmds.some((c) => canDo(this.G, this.team, c))) { this.say(this.P.none(KN(p.cmds[0].kind)), { short: true }); return { took: true, kind: "talk" }; }
     if (p.cmds.length) {
       // 危ない命令（大将を敵のそばへ）は、息が合っていないと、もう一回たのまれるまで待つ
       const risky = p.cmds.find((c) => c.kind === "sho" && c.cell != null && this.ears.known(8).some((e) => dist(e.at, c.cell) <= 1));
       if (risky && this.trust < this.T.risky && !(this.ask && this.ask.sig === sig(p.cmds) && this.G.time - this.ask.at < 10)) { this.ask = { sig: sig(p.cmds), at: this.G.time }; this.say(this.P.risky); return { took: true, kind: "direct", cmds: [] }; }
-      this.ask = null; this.last = { kind: p.cmds.at(-1).kind, t: this.G.time }; this.used.direct++; this.queue(p.cmds, text, "じかの命令"); this.speakShort(this.P.direct); return { took: true, kind: "direct", cmds: p.cmds };
+      this.ask = null; this.last = { kind: p.cmds.at(-1).kind, t: this.G.time }; this.used.direct++; this.queue(p.cmds, text, "じかの命令"); if (p.cmds.some((c) => c.act === "giant")) this.say(this.P.giant, { urgent: true }); else if (p.cmds.some((c) => c.act === "wave")) this.say(this.P.wave, { urgent: true }); else this.speakShort(this.P.direct); return { took: true, kind: "direct", cmds: p.cmds };
     }
     if (p.reports.length) { for (const r of p.reports) this.ears.told(r.kind, r.cell); const r = p.reports[0]; this.say(this.P.report(`${cellName(r.cell)}${r.kind ? "の" + KN(r.kind) : ""}`), { short: true }); this.bump(0.5, "教えてくれた"); return { took: true, kind: "talk" }; }
     const t = norm(text), cs = cellsIn(text);
@@ -122,7 +124,7 @@ export class Buddy {
     const shot = p.cmds.find((x) => x.act === "gun"); if (shot) { if (alive(this.G).some((q) => q.team === this.team && dist(q.at, shot.cell) <= 1)) this.say(this.P.gunIn(cellName(shot.cell)), { urgent: true }); return; }
     // 合言葉なしのときは、相手の命令はじかに聞こえている。大将・基地のそばへ来る物だけ、念をおす
     if (!this.code && !(c?.cell != null && KINDS[c.kind] && [baseOf(this.G, this.team).at, pieceOf(this.G, this.team, "sho")?.at].some((h) => h != null && dist(h, c.cell) <= 2))) return;
-    if (c && this.once("rd" + c.kind, 5)) this.say(`相手の${KN(c.kind)}${c.cell != null ? `、${cellName(c.cell)}` : "が来る"}！`, { urgent: true });
+    if (c && KINDS[c.kind] && this.once("rd" + c.kind, 5)) this.say(`相手の${KN(c.kind)}${c.cell != null ? `、${cellName(c.cell)}` : "が来る"}！`, { urgent: true });
   }
   once(k, sec) { if ((this.quiet[k] ?? -1e9) > this.G.time) return false; this.quiet[k] = this.G.time + sec; return true; }
 
@@ -155,6 +157,8 @@ export class Buddy {
       if (e.type === "hitBase" && e.team === this.team && this.once("base", 8)) this.say(this.P.baseHurt(e.hp), { urgent: true });
       if (e.type === "hitBase" && e.team !== this.team && this.once("foeBase", 10)) this.say(this.P.foeBase(e.hp));
       if (e.type === "gunReady" && e.team === this.team) this.say(this.P.gunReady);
+      if (e.type === "tower") this.say(e.team === this.team ? this.P.towerUp : this.P.towerDown, { urgent: e.team !== this.team });
+      if (e.type === "relief" && this.once("relief", 12)) this.say(this.P.relief);
       if (e.type === "boom" && e.team === this.team && e.hits.some((h) => byId(G, h.id).team !== this.team)) { this.say(this.P.gunHit, { short: true }); this.bump(2, "大砲が当たった"); }
       const p = byId(G, e.id);
       if (e.type === "held" && p.team !== this.team && this.once("hold", 15)) this.say(this.P.holding(KN(p.kind)), { short: true });

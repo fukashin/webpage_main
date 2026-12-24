@@ -1,27 +1,31 @@
 // 画面と進み方: ステージと編成 → 作戦会議（30 秒・相手に聞こえない）→ 試合（リアルタイム・全部聞こえる）→ 結果
-import { newGame, tick, alive, byId, KINDS, GUN, gunWait, W, H, at, X, Y, COLS, cellName, sight, canSee, guardCells, TERRAIN } from "./rules.js?v=ba472f39";
-import { STAGES, stageOf, ruleOf } from "./stages.js?v=ba472f39";
-import { PERSONAS, VOICES, personaOf } from "./personas.js?v=ba472f39";
-import { parse, partsOf, canon, key } from "./speech.js?v=ba472f39";
-import { makeDict, askFix, logHeard } from "./dict.js?v=ba472f39";
-import { targets, canDo } from "./orders.js?v=ba472f39";
-import { Buddy } from "./buddy.js?v=ba472f39";
-import { Rival, LEVELS } from "./rival.js?v=ba472f39";
-import { makeNet } from "./net.js?v=ba472f39";
-import { makeMemory } from "./memory.js?v=ba472f39";
-import { makeAvatar, still } from "./avatar.js?v=ba472f39";
-import { SITE } from "./site.js?v=ba472f39";
-import { makeEar, makeHold, makeMouth, canListen } from "./voice.js?v=ba472f39";
+import { dist, KIAI, kiaiWait, isGiant, inside, canPlace, newGame, tick, alive, byId, KINDS, GUN, TOWER, gunWait, W, H, at, X, Y, COLS, cellName, sight, canSee, guardCells, TERRAIN } from "./rules.js?v=d6dbbd23";
+import { STAGES, stageOf, ruleOf } from "./stages.js?v=d6dbbd23";
+import { PERSONAS, VOICES, personaOf } from "./personas.js?v=d6dbbd23";
+import { tidy, parse, partsOf, canon, key } from "./speech.js?v=d6dbbd23";
+import { makeDict, askFix, logHeard, cut, guess, aimed } from "./dict.js?v=d6dbbd23";
+import { targets, canDo } from "./orders.js?v=d6dbbd23";
+import { Buddy } from "./buddy.js?v=d6dbbd23";
+import { LEVELS } from "./rival.js?v=d6dbbd23";
+import { makeRival } from "./oni.js?v=d6dbbd23";
+import { makeNet } from "./net.js?v=d6dbbd23";
+import { makeMemory } from "./memory.js?v=d6dbbd23";
+import { makeAvatar, still } from "./avatar.js?v=d6dbbd23";
+import { SITE } from "./site.js?v=d6dbbd23";
+import { makeEar, makeHold, makeMouth, canListen } from "./voice.js?v=d6dbbd23";
+import { makeScribe } from "./scribe.js?v=d6dbbd23";
+import { makeFlow } from "./flow.js?v=d6dbbd23";
+import { makeLevel } from "./level.js?v=d6dbbd23";
 
 const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search);
 const MEET = Number(Q.get("meet")) || 30, RADIO = 2, RADIO_TAIL = 1500;
 const mem = makeMemory(), mouth = makeMouth({ muted: Q.has("mute"), state: (s) => note(s) }), dict = makeDict();
 // 選んだ物（この PC のブラウザーの中だけ）
-const SET = { stage: 1, lineup: {}, persona: "genki", voice: "", hold: true, cloud: true, ai: true, level: "", how: "natural", code: false }; // code: 上級ルール（合言葉と作戦会議）
+const SET = { stage: 1, lineup: {}, place: {}, persona: "genki", voice: "", hold: true, scribe: true, cloud: true, ai: true, level: "", how: "natural", code: false }; // code: 上級ルール（合言葉と作戦会議）
 try { Object.assign(SET, JSON.parse(localStorage.getItem("dotchan-duel.set") ?? "{}")); } catch {}
 const keepSet = () => { try { localStorage.setItem("dotchan-duel.set", JSON.stringify(SET)); } catch {} };
 let can = { ai: false, voice: false, usage: {}, max: {} };
-const TMARK = { forest: "森", water: "川", hill: "丘", rock: "岩" }, seenAt = new Map(); // seenAt: 相手の駒を最後に見た所（霧の中では、うすく残す）
+const TMARK = { forest: "森", water: "川", hill: "丘" }, seenAt = new Map(); // seenAt: 相手の駒を最後に見た所（霧の中では、うすく残す）
 const demo = { on: false }; // トップの後ろの試合
 const duel = { on: false, flip: false, stage: 3, room: null, waits: 0 }; // オンライン対戦。flip: 赤の席なので、盤を 180 度まわして見せる（マスの名前は、2 人とも同じ）
 let G = null, B = null, R = null, phase = "title", meetEnd = 0, radio = { left: RADIO, on: false, until: 0 }, last = 0, acc = 0, els = new Map(), cells = [];
@@ -35,7 +39,7 @@ function line(who, text, { tag = "", lock = false } = {}) {
   $("log").append(p); $("log").scrollTop = 1e9; return p;
 }
 const face = makeAvatar($("buddy-face"), SET.persona, () => mouth.talking === "buddy"), overFace = makeAvatar($("over-face"), SET.persona, () => mouth.talking === "buddy");
-const buddySay = (text, o = {}) => { $("buddy-line").textContent = text; if (o.urgent) face.feel("あせる", 2);  const lock = phase === "meeting" || radio.on || performance.now() < radio.until; line("buddy", text, { lock }); if (!duel.on || loud()) mouth.say("buddy", text, phase === "battle" ? { ttl: o.urgent ? 2.5 : o.short ? 1.5 : 3.5, urgent: !!o.urgent, speed: 1.15 } : { ttl: 20 }); };
+const buddySay = (text, o = {}) => { $("buddy-line").textContent = text; if (o.urgent) face.feel("あせる", 2);  const lock = phase === "meeting" || radio.on || performance.now() < radio.until; line("buddy", text, { lock }); if ((!duel.on || loud()) && (!hold.open || o.urgent)) /* 話している間は、急ぎの声だけ（マイクに入るため） */ mouth.say("buddy", text, phase === "battle" ? { ttl: o.urgent ? 2.5 : o.short ? 1.5 : 3.5, urgent: !!o.urgent, speed: 1.15 } : { ttl: 20 }); };
 const note = (text) => line("sys", text);
 
 // ---------- 盤 ----------
@@ -44,7 +48,7 @@ function buildBoard() {
   $("rows").replaceChildren(...Array.from({ length: H }, (_, i) => Object.assign(document.createElement("div"), { textContent: duel.flip ? i + 1 : H - i })));
   document.documentElement.style.setProperty("--w", W); document.documentElement.style.setProperty("--h", H);
   const b = $("board"); b.classList.toggle("night", G.night); b.querySelectorAll(".cell,.pc,.sidemark,.shell,.boom").forEach((e) => e.remove()); els.clear(); cells = [];
-  for (let y = H - 1; y >= 0; y--) for (let x = 0; x < W; x++) { const c = document.createElement("div"), i = duel.flip ? at(W - 1 - x, H - 1 - y) : at(x, y); const t = G.terrain[i], base = G.bases.find((q) => q.at === i); c.className = `cell ${t}` + (base ? ` base b${base.team}` : ""); c.innerHTML = `<span class="nm">${cellName(i)}</span>${TMARK[t] ? `<span class="tm">${TMARK[t]}</span>` : ""}${base ? `<span class="bn">${base.team ? "赤" : "青"}の基地</span><span class="bhp"><i></i></span>` : ""}<span class="fog"></span>`; c.title = `${cellName(i)}: ${base ? "基地" : TERRAIN[t].name}`; b.append(c); cells[i] = c; }
+  for (let y = H - 1; y >= 0; y--) for (let x = 0; x < W; x++) { const c = document.createElement("div"), i = duel.flip ? at(W - 1 - x, H - 1 - y) : at(x, y); const t = G.terrain[i], base = G.bases.find((q) => q.at === i); c.className = `cell ${t}` + (base ? ` base b${base.team}` : ""); c.innerHTML = `<span class="nm">${cellName(i)}</span>${TMARK[t] ? `<span class="tm">${TMARK[t]}</span>` : ""}${base ? `<span class="bn">${base.team ? "赤" : "青"}の基地</span><span class="bhp"><i></i></span>` : ""}${G.tower?.at === i ? `<span class="yagura"><i></i></span>` : ""}<span class="fog"></span>`; c.title = `${cellName(i)}: ${base ? "基地" : G.tower?.at === i ? "やぐら" : TERRAIN[t].name}`; b.append(c); cells[i] = c; }
   seenAt.clear();
   G.pieces.forEach(putPiece); draw();
 }
@@ -55,6 +59,7 @@ function draw() {
   const S = sight(G, 0), all = phase === "over" || demo.on; // トップの後ろの試合は、霧なしで見せる
   cells.forEach((c, i) => c.classList.toggle("dark", !all && !S.has(i)));
   for (const b of G.bases) cells[b.at].querySelector(".bhp i").style.width = (b.hp / b.max) * 100 + "%";
+  if (G.tower) { const e = cells[G.tower.at], T = G.tower; e.classList.toggle("y0", T.team === 0); e.classList.toggle("y1", T.team === 1); e.style.setProperty("--take", T.by == null ? 0 : Math.min(1, T.t / TOWER.take)); e.style.setProperty("--by", T.by ? "var(--red)" : "var(--blue)"); }
   // 盾がおさえている前 3 マス（相手の盾は、見えている間だけ）
   const guard = [0, 1].map((t) => new Set(alive(G).filter((p) => p.team === t && p.kind === "tate" && (t === 0 || all || canSee(G, 0, p, S))).flatMap(guardCells)));
   cells.forEach((c, i) => { c.classList.toggle("g0", guard[0].has(i)); c.classList.toggle("g1", guard[1].has(i)); });
@@ -64,9 +69,11 @@ function draw() {
     e.classList.toggle("ghost", ghost); e.classList.toggle("held", !ghost && p.hp > 0 && guard[1 - p.team].has(p.at)); e.hidden = c == null; if (c == null) continue;
     if (!ghost) { let a = e.angle ?? p.dir * 45; a += ((p.dir * 45 - a) % 360 + 540) % 360 - 180; e.angle = a; e.style.setProperty("--dir", a + (duel.flip ? 180 : 0) + "deg"); e.classList.toggle("turning", p.hp > 0 && p.turn > 0.3); } // 向き（見えない間は、最後に見た向きのまま。近い方へ回す）
     const { x, y } = pos(c); e.style.left = x + "%"; e.style.top = y + "%"; e.classList.toggle("down", p.hp <= 0);
-    const r = p.hp / KINDS[p.kind].hp, shown = p.team === 0 ? r : Math.ceil(r * 4) / 4, bar = e.querySelector(".hp i"); bar.style.width = shown * 100 + "%"; bar.className = shown <= 0.34 ? "low" : shown <= 0.6 ? "mid" : "";
+    const r = p.hp / (p.max ?? KINDS[p.kind].hp), shown = p.team === 0 ? r : Math.ceil(r * 4) / 4, bar = e.querySelector(".hp i"); bar.style.width = shown * 100 + "%"; bar.className = shown <= 0.34 ? "low" : shown <= 0.6 ? "mid" : "";
     const k = KINDS[p.kind], moving = p.team === 0 && p.order && ["move", "chase", "base"].includes(p.order.type); e.querySelector(".walk").style.width = moving && p.hp > 0 ? Math.min(70, (p.walk / k.step) * 70) + "%" : "0";
   }
+  for (const p of G.pieces) { const e = els.get(p.id); e.classList.toggle("giant", p.hp > 0 && isGiant(G, p)); e.classList.toggle("stun", p.hp > 0 && (p.stun ?? 0) > G.time); }
+  if (G.kiai) { const w = kiaiWait(G, 0), k = $("kiai"); k.classList.toggle("ok", w <= 0); k.querySelector("i").style.width = Math.max(0, 1 - w / KIAI.every) * 100 + "%"; k.querySelector("em").textContent = w > 0 ? `あと ${Math.ceil(w)} 秒` : "使える！"; }
   drawGun();
   // こちらの駒の命令だけ線で出す（相手の命令は見えない）
   const s = $("lines"), mid = (c) => { const { x, y } = pos(c); return [x + 50 / W, y + 50 / H]; };
@@ -79,24 +86,33 @@ function draw() {
 }
 function effects(ev) {
   for (const e of ev) {
-    if (e.type === "boom") boom(e);
+    if (e.type === "boom") boom(e); if (e.type === "wave") wave(e);
     if (e.type === "down") face.feel(+e.id[0] ? "うれしい" : "しょんぼり", 3); if (e.type === "hitBase" && e.team === 0) face.feel("あせる", 2);
     const seen = (id) => { const p = byId(G, id); return !!p && (duel.on || p.team === 0 || canSee(G, 0, p)); }; // 霧の中の動きは、線も出さない
-    if (e.type === "hit") { const t = els.get(e.target); t?.classList.remove("hit"); void t?.offsetWidth; t?.classList.add("hit"); if (seen(e.id) && KINDS[byId(G, e.id).kind].range[1] > 1) shot(e.from, e.at, "#ffe27a"); if (e.side && e.side !== "front" && e.dmg > 0 && (seen(e.id) || seen(e.target))) sideMark(e); }
-    if (e.type === "hitBase") { flash(e.at); if (seen(e.id) && KINDS[byId(G, e.id).kind].range[1] > 1) shot(e.from, e.at, "#ffe27a"); }
-    if (e.type === "miss" && seen(e.id) && byId(G, e.id).at >= 0) { shot(byId(G, e.id).at, e.at, "#8a93b8"); flash(e.at); }
+    if (e.type === "hit") { const t = els.get(e.target); t?.classList.remove("hit"); void t?.offsetWidth; t?.classList.add("hit"); gunLine(e, seen); if (e.side && e.side !== "front" && e.dmg > 0 && (seen(e.id) || seen(e.target))) sideMark(e); hurt(e.target, e.dmg); }
+    if (e.type === "hitBase") { flash(e.at); gunLine(e, seen); }
+    if (e.type === "miss" && seen(e.id) && byId(G, e.id).at >= 0) { shot(byId(G, e.id).at, e.at, e.id, true); flash(e.at); sideMark(e, "はずれ"); }
   }
 }
-function shot(a, b, col) { const s = $("lines"), [x1, y1] = [pos(a).x + 50 / W, pos(a).y + 50 / H], [x2, y2] = [pos(b).x + 50 / W, pos(b).y + 50 / H], l = document.createElementNS("http://www.w3.org/2000/svg", "line"); Object.entries({ x1, y1, x2, y2, stroke: col, "stroke-width": 0.9 }).forEach(([k, v]) => l.setAttribute(k, v)); s.append(l); }
+/** 弓・鉄砲の弾の線（少しの間 残す）。こちらは黄色、相手は赤。霧の中から来た弾は、飛んできた向きだけ見せる */
+function wave(e) { const m = document.createElement("div"), { x, y } = pos(e.at), n = e.r * 2 + 1; m.className = "wave"; Object.assign(m.style, { left: x - e.r * 100 / W + "%", top: y - e.r * 100 / H + "%", width: n * 100 / W + "%", height: n * 100 / H + "%" }); $("board").append(m); setTimeout(() => m.remove(), 800); const b = $("board-wrap"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); note(`衝撃波！ 強さ ${e.power}${e.hits.length ? `。${e.hits.length} 体がふっとんだ` : "。だれにも当たらなかった"}`); }
+const gunLine = (e, seen) => { const p = byId(G, e.id); if (p && e.from != null && e.from >= 0 && KINDS[p.kind].range[1] > 1) shot(e.from, e.at, e.id, seen(e.id), e.target); }; // 友だちとの対戦では、まだ見ていない敵のことは届かない
+/** 傷の数字を、駒につけて出す（弓の 1 はめもりがほとんど動かず、盾に防がれた 0 は何も起きないので、外れたように見えていた） */
+function hurt(id, d) { const t = els.get(id); if (!t || d == null) return; const m = document.createElement("span"); m.className = "dmg" + (d ? "" : " zero"); m.textContent = d ? "−" + +d.toFixed(1) : "盾で 0"; t.append(m); setTimeout(() => m.remove(), 1100); }
+function shot(a, b, id, seen, target) {
+  const mid = (c) => [pos(c).x + 50 / W, pos(c).y + 50 / H], [x2, y2] = mid(b); let [x1, y1] = mid(a); if (!seen) { const k = Math.min(1, 1.3 / dist(a, b)); x1 = x2 + (x1 - x2) * k; y1 = y2 + (y1 - y2) * k; }
+  const s = $("shots"), l = document.createElementNS("http://www.w3.org/2000/svg", "line"), gun = byId(G, id).kind === "teppo"; Object.entries({ x1, y1, x2, y2, class: `t${id[0]}${seen ? "" : " far"}`, "stroke-width": gun ? 1.3 : 0.7 }).forEach(([k, v]) => l.setAttribute(k, v)); s.append(l); setTimeout(() => l.remove(), 900);
+  const t = target && els.get(target), B = $("board"); if (t) { const f = () => { if (!l.isConnected) return; const r = t.getBoundingClientRect(), o = B.getBoundingClientRect(); if (r.width) { l.setAttribute("x2", (r.left + r.width / 2 - o.left - B.clientLeft) / B.clientWidth * 100); l.setAttribute("y2", (r.top + r.height / 2 - o.top - B.clientTop) / B.clientHeight * 100); } requestAnimationFrame(f); }; f(); } // 線の先は、動いている駒の絵を追う
+}
 /** 大砲: 落ちる所のしるし（のこり秒）と、撃てるまでのめもり */
 function drawGun() {
   if (!G.guns) return; const w = gunWait(G, 0), g = $("gun"); g.classList.toggle("ok", w <= 0); g.querySelector("i").style.width = (1 - w / GUN.every) * 100 + "%"; g.querySelector("em").textContent = w > 0 ? `あと ${Math.ceil(w)} 秒` : "撃てる！";
   const M = $("board").querySelectorAll(".shell"), L = phase === "over" ? [] : G.shells; M.forEach((m) => { if (!L.some((s) => m.dataset.k === s.team + ":" + s.land)) m.remove(); });
   for (const s of L) { const k = s.team + ":" + s.land; let m = [...M].find((m) => m.dataset.k === k); if (!m) { m = document.createElement("div"); m.className = `shell t${s.team}`; m.dataset.k = k; const { x, y } = pos(s.at); m.style.left = x - 100 / W + "%"; m.style.top = y - 100 / H + "%"; m.innerHTML = "<i></i><b></b>"; $("board").append(m); } m.querySelector("b").textContent = Math.max(0, Math.ceil(s.land - G.time)); m.style.setProperty("--t", Math.max(0, (s.land - G.time) / GUN.fly)); }
 }
-function boom(e) { const { x, y } = pos(e.at), m = document.createElement("div"); m.className = "boom"; m.style.left = x - 100 / W + "%"; m.style.top = y - 100 / H + "%"; $("board").append(m); setTimeout(() => m.remove(), 900); const b = $("board-wrap"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); for (const h of e.hits) { const t = els.get(h.id); t?.classList.remove("hit"); void t?.offsetWidth; t?.classList.add("hit"); } }
+function boom(e) { const { x, y } = pos(e.at), m = document.createElement("div"); m.className = "boom"; m.style.left = x - 100 / W + "%"; m.style.top = y - 100 / H + "%"; $("board").append(m); setTimeout(() => m.remove(), 900); const b = $("board-wrap"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); for (const h of e.hits) { const t = els.get(h.id); t?.classList.remove("hit"); void t?.offsetWidth; t?.classList.add("hit"); hurt(h.id, h.dmg); } }
 /** 横・うしろから入った一撃を、字で出す */
-function sideMark(e) { const { x, y } = pos(e.at), m = document.createElement("span"); m.className = `sidemark ${e.side} t${e.id ? e.id[0] : 1 - e.target[0]}`; m.textContent = e.side === "back" ? "うしろ！" : "横！"; m.style.left = x + 50 / W + "%"; m.style.top = y + "%"; $("board").append(m); setTimeout(() => m.remove(), 1100); }
+function sideMark(e, text) { const { x, y } = pos(e.at), m = document.createElement("span"); m.className = `sidemark ${text ? "none" : e.side} t${e.id ? e.id[0] : 1 - e.target[0]}`; m.textContent = text ?? (e.side === "back" ? "うしろ！" : "横！"); m.style.left = x + 50 / W + "%"; m.style.top = y + "%"; $("board").append(m); setTimeout(() => m.remove(), 1100); }
 function flash(c) { const e = cells[c]; e?.classList.remove("flash"); void e?.offsetWidth; e?.classList.add("flash"); }
 
 // ---------- 合言葉の欄・息の合い ----------
@@ -105,6 +121,7 @@ function panels() {
   $("my-words").innerHTML = my.join("") || '<li class="none">まだありません（じかに命令もできます）</li>';
   const th = [...B.known].map(([w, k]) => `<li><b>${esc(w)}</b> → ${esc(k)}</li>`);
   $("their-words").innerHTML = th.join("") || '<li class="none">まだありません</li>';
+  document.querySelector("header .meter").hidden = !SET.code && !duel.on; // 帯を 1 段におさめる（合言葉なしの 1 人用では、ほとんど見ないため）
   $("trust").textContent = Math.round(B.trust); $("trust-bar").firstElementChild.style.width = B.trust + "%";
   $("radio-n").textContent = radio.left; $("radio").disabled = phase !== "battle" || (!radio.left && !radio.on);
 }
@@ -118,10 +135,11 @@ const playing = () => phase === "meeting" || phase === "battle";
 async function take(text, p, secret, how = "") {
   if (duel.on) return takeNet(text, p, secret, how);
   if (phase === "meeting") { const r = B.meeting(text); if (r.took) buddySay(r.reply); panels(); return r.took ? "meeting" : null; }
+  if (how !== "typed" && quietShout(parse(text).cmds)) { p.append(tag("もっと大きな声で！")); return "talk"; } G.loud = level.power || 1;
   const h = B.hear(text); if (!h.took) return null;
   if (h.kind === "code") p.append(tag(`合言葉『${h.word}』${secret ? "" : "（相手には言葉だけ聞こえた）"}`));
   if (h.kind === "code" || h.kind === "direct") $("eg").hidden = ++eased > 3;
-  if (h.kind === "direct") { p.append(tag(`${canon(h.cmds)}${secret ? "（無線。相手に聞こえない）" : "（相手にも聞こえた）"}`)); if (!how) { const L = dict.passed(h.cmds); if (L) note(`辞書に足しました: 「${L.text}」→「${L.m}」`); } }
+  if (h.kind === "direct") { p.append(tag(`${canon(h.cmds) === tidy(text) ? "" : canon(h.cmds)}${secret ? "（無線。相手に聞こえない）" : "（相手にも聞こえた）"}`)); if (!how) { const L = dict.passed(h.cmds); if (L) note(`辞書に足しました: 「${L.text}」→「${L.m}」`); } }
   if (!secret) R.heardUs({ word: h.word, cmds: h.cmds });
   return h.kind;
 }
@@ -130,16 +148,17 @@ async function takeNet(text, p, secret, how) {
   const r = await net.ask(text, secret); if (r.radio != null) { radio.left = r.radio; panels(); }
   if (r.kind === "noradio") { p.append(tag("無線はもう使えません。動かしませんでした")); return "talk"; }
   if (r.kind === "late") { p.append(tag("届きませんでした")); return "talk"; }
-  if (r.kind === "direct") { $("eg").hidden = ++eased > 3; p.append(tag(`${canon(r.cmds)}${secret ? "（無線。相手に聞こえない）" : "（相手にも聞こえた）"}`)); if (!how) { const L = dict.passed(r.cmds); if (L) note(`辞書に足しました: 「${L.text}」→「${L.m}」`); } }
+  if (r.kind === "direct") { $("eg").hidden = ++eased > 3; p.append(tag(`${canon(r.cmds) === text ? "" : canon(r.cmds)}${secret ? "（無線。相手に聞こえない）" : "（相手にも聞こえた）"}`)); if (!how) { const L = dict.passed(r.cmds); if (L) note(`辞書に足しました: 「${L.text}」→「${L.m}」`); } }
   return r.kind;
 }
-async function heard(raw, { secret = false, hold = false } = {}) {
+async function heard(raw, { secret = false, hold = false, quiet = false } = {}) { // quiet: 記録しない（続けて話した文の一部。文は、言い終わりにまとめて記録する）
   if (!playing()) return;
-  const p = line("me", raw, { lock: phase === "meeting" || secret }), game = G;
+  const p = line("me", tidy(raw), { lock: phase === "meeting" || secret }), game = G;
   if (/^(ちがう|違う|ちがいます|違います|取り消し|取消|とりけし|キャンセル)/.test(raw) && phase === "battle") { if (duel.on) net.send({ t: "undo" }); else B.undo(); if (lastAI) { for (const [t, h] of lastAI) dict.remove(t, h); note("いまの直し方は、辞書から消しました"); lastAI = null; } return; }
   // 1. そのまま読む → 2. 辞書で直して読む → 3. AI（Haiku）に直してもらう
   const text = B.peek(raw) ? raw : dict.fix(raw); if (text !== raw) p.append(tag(`辞書 → ${text}`));
   let kind = await take(text, p, secret), fixed = text !== raw ? text : ""; if (game !== G) return;
+  if (!kind && phase === "battle" && cut(raw)) kind = await askWhere(raw, p, secret); // 「盾 F の」で切れた
   if (!kind && SET.ai && can.ai && Q.get("ai") !== "0" && worthAsking(raw, hold)) {
     const wait = p.appendChild(tag("AI が読み直し中…"));
     try {
@@ -149,7 +168,7 @@ async function heard(raw, { secret = false, hold = false } = {}) {
     if (game !== G) return;
   }
   if (kind && !fixed) lastAI = null; // ふつうに読めた命令のあとの「ちがう」では、辞書は消さない
-  heardLog.push({ t: raw, kind: kind ?? "なし" }); logHeard(raw, kind ?? "なし", fixed);
+  if (!quiet) { heardLog.push({ t: raw, kind: kind ?? "なし" }); logHeard(raw, kind ?? "なし", fixed, { by: by() }); }
   if (!kind) { dict.missed(raw); p.append(tag(hold ? "命令として読めなかった" : "相棒: 自分あてじゃないと判断")); }
 }
 /** いつも聞く形では雑談も入るので、命令らしい所がある文だけ AI に送る */
@@ -159,12 +178,14 @@ function context() {
   return { phase, board: `A〜${COLS[W - 1]} と 1〜${H}`, mine: mine.map((p) => `${KINDS[p.kind].name} ${cellName(p.at)}`), words: B.words.map((w) => w.word), last_piece: B.last ? KINDS[B.last.kind]?.name ?? null : null, known: phase === "battle" ? B.ears.known(12).map((e) => `${cellName(e.at)} に敵${e.kind ? "の" + KINDS[e.kind].name : ""}`) : [], style: B.persona.style };
 }
 /** AI の答えを、決まった読み方でもう一度たしかめてから使う。聞きまちがいは辞書に足す（次からは AI を呼ばずに読める） */
+function askWhere(raw, p, secret) { const k = partsOf(raw).kinds.at(-1); return k ? take(KINDS[k]?.name ?? "大砲", p, secret, "ai") : null; } // 駒だけ伝えて「どこ？」と聞いてもらう
 async function useFix(raw, r, p, secret) {
   if (r.kind === "ask" && phase === "battle") { // 直した言葉を当てはめるだけで読めるなら、聞き返さずに動かす
     let t = raw; for (const a of r.heard_as ?? []) if (a.heard) t = t.replaceAll(a.heard, ` ${a.means} `); const c = parse(t).cmds; if (t !== raw && c.length) r = { ...r, kind: "command", text: canon(c) };
   }
   if (r.kind === "ask" || r.kind === "talk") { if (r.reply) buddySay(r.reply.slice(0, 60)); return r.reply ? "talk" : null; }
   if (r.kind !== "command" && r.kind !== "codeword") return null;
+  if (aimed(raw) && guess(raw, r.text)) return askWhere(raw, p, secret); // 言ったマスが読めないのに、AI がマスを決めてしまったとき: 動かさない
   const cmds = parse(r.text).cmds; if (r.kind === "command" && (phase !== "battle" || !cmds.length || !cmds.every((c) => canDo(G, 0, c)))) return null;
   p.append(tag(`AI → ${r.text}`)); const kind = await take(r.text, p, secret, "ai"); if (!kind) return null;
   const L = []; for (const a of r.heard_as ?? []) if (raw.includes(a.heard) && dict.learnWord(a.heard, a.means, "ai")) L.push(["words", Object.keys(dict.data.words).at(-1), a.heard, a.means]);
@@ -174,7 +195,7 @@ async function useFix(raw, r, p, secret) {
 let eased = 0; // 通った命令の数（言い方の例は、慣れたら消す）
 /** 話している途中の文を、盤に出す（どの駒を・どこへ、と読めているか） */
 function preview(t) {
-  $("half").textContent = t ? "… " + t : ""; $("eg").hidden = !!t || eased > 3; cells.forEach((c) => c.classList.remove("aim")); els.forEach((e) => e.classList.remove("aim")); if (!t || !playing()) { $("read").textContent = ""; return; }
+  $("half").textContent = t ? "… " + tidy(t) : ""; $("eg").hidden = !!t || eased > 3; cells.forEach((c) => c.classList.remove("aim")); els.forEach((e) => e.classList.remove("aim")); if (!t || !playing()) { $("read").textContent = ""; return; }
   const text = B.peek(t) ? t : dict.fix(t), cmds = parse(text).cmds, p = partsOf(text);
   for (const c of p.cells) cells[c]?.classList.add("aim");
   const kinds = cmds.length ? cmds.flatMap((c) => targets(G, 0, c).map((x) => x.kind)) : p.kinds; for (const k of kinds) els.get("0" + k)?.classList.add("aim");
@@ -182,12 +203,34 @@ function preview(t) {
 }
 const best = (L) => L.find((t) => B?.peek(t)) ?? L.find((t) => B?.peek(dict.fix(t))) ?? L[0]; // 候補の中に、命令・合言葉として読める物があれば、それを使う
 
-// 押して話す（既定）: 押したらバディは黙り、はなしたら、その文だけを読む
-const hold = makeHold({
-  ready: () => { $("talk").classList.add("live"); $("talk").textContent = "どうぞ（はなすと決まります）"; },
-  half: preview, pick: best, state: (s) => note(s),
-  done: (t, m) => { preview(""); talkOff(); if (t) heard(t, { secret: m.secret, hold: true }); else if (playing()) note("聞き取れませんでした。もう一度、押しながらどうぞ"); },
-});
+// 押して話す（既定）: 押したらバディは黙る。押したまま続けて話しても、1 つ言い終わるごとに動く（flow.mjs）。残りは、はなしたときに読む
+const flow = makeFlow({ read: (t) => (B?.peek(t) ? t : dict.fix(t)), fire: (c) => !quietShout([c]) && heard(canon([c]), { secret: flow.secret, hold: true, quiet: true }) });
+let talked = false; // 1 回でも声で話したか（文字だけで遊ぶ人に、マイクの許可を聞かない）
+const level = makeLevel({ show: (v, p) => { $("loud").classList.toggle("on", hold.open); $("loud").dataset.p = p; $("loud").firstElementChild.style.width = v * 100 + "%"; } });
+/** 「わー」と読めても、小さい声なら、わざにしない（ひとりごとで出ないように）。大きさを測れないときは、出す */
+const quietShout = (cmds) => cmds.length > 0 && cmds.every((c) => c.shout) && level.power === 1;
+const talkUI = {
+  ready: () => { $("talk").classList.add("live"); $("talk").textContent = "どうぞ（続けて話せます）"; },
+  half: (t, sure) => { preview(t); if (phase === "battle" && !SET.code) flow.feed(t, performance.now(), sure); },
+  done: (t, m) => {
+    preview(""); talkOff(); const some = phase === "battle" && !SET.code && (t ? flow.end(t) : flow.fired); flow.reset(); if (some && t) { heardLog.push({ t, kind: "direct" }); logHeard(t, "direct", "", { by: by() }); }
+    shadow.said = t ? canon(parse(t).cmds) : "";
+    if (!some && phase === "battle" && !duel.on && !SET.code && kiaiWait(G, 0) <= 0 && !partsOf(t).kinds.length && !partsOf(t).cells.length && level.power >= (t ? 3 : 2)) return void heard("衝撃波！", { secret: m.secret, hold: true }); // さけび声は、文字にならないことがある
+    if (!some) { if (t) heard(t, { secret: m.secret, hold: true }); else if (playing()) note("聞き取れませんでした。もう一度、押しながらどうぞ"); }
+  },
+};
+setInterval(() => { if (phase === "battle" && hold.open && !SET.code) flow.tick(performance.now()); }, 60);
+const webHold = makeHold({ ...talkUI, pick: best, state: (s) => note(s) });
+let scribeDown = ""; // ElevenLabs が使えなかったわけ（この試合の間は、ブラウザーの音声認識を使う）
+const scribe = makeScribe({ ...talkUI, state: (s) => note(s), token: async () => { const r = await fetch("/api/stt-token", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }), j = await r.json(); if (!r.ok) throw new Error(j.error); return j.token; },
+  used: (sec) => { can.usage.stt = (can.usage.stt ?? 0) + sec; fetch("/api/stt-used", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sec }) }).catch(() => {}); },
+  down: (why) => { scribeDown = why; note(`声の読み取りを、ブラウザーの音声認識に切り替えます（${why}）`); } });
+// マイクと線は、試合の間だけ用意しておく（押すたびに開くと、出だしが切れる）
+setInterval(() => { const want = ["meeting", "ready", "battle"].includes(phase) && !demo.on && SET.hold && Q.get("mic") !== "0" && useScribe(); if (want && !scribe.on) scribe.start(); else if (!want && scribe.on) scribe.stop(); const lv = talked && ["ready", "battle"].includes(phase) && !demo.on && !duel.on && SET.hold && Q.get("mic") !== "0" && !matchMedia("(pointer: coarse)").matches; if (lv && !level.on) level.start(); else if (!lv && level.on) level.stop(); }, 500);
+/** 比べるため、同じ声をブラウザーの音声認識にも聞かせる（動かすのには使わない。手元の版だけ） */
+const shadow = makeHold({ done: (t) => { if (!t) return; logHeard(t, "くらべ", "", { by: "web" }); if (canon(parse(t).cmds) !== shadow.said) note(`（ブラウザーの聞き取りだと: ${t}）`); } });
+const useScribe = () => SET.scribe && can.voice && !SITE && !scribeDown, by = () => (useScribe() ? "scribe" : "web");
+const hold = { get open() { return webHold.open || scribe.open; }, press: (m) => { talked = true; flow.reset(); level.press(); flow.secret = !!m.secret; if (!useScribe()) return webHold.press(m); if (canListen()) shadow.press(); return scribe.press(m); }, release: () => { level.release(); shadow.release(); webHold.release(); scribe.release(); }, cancel: () => { flow.reset(); shadow.cancel(); webHold.cancel(); scribe.cancel(); } };
 const TALK = "押して話す（スペース）";
 const talkOff = () => { $("talk").classList.remove("on", "live"); $("talk").textContent = TALK; };
 const covered = () => paused || !$("quit").hidden || !$("rules").hidden; // 上に窓が出ている間は、話すキーを使わない
@@ -219,10 +262,10 @@ function move(dir, fn) {
 // ---------- 進み方 ----------
 function setup() {
   const S = stageOf(SET.stage);
-  G = newGame({ seed: Number(Q.get("seed")) || Date.now(), stage: S.id, lineup: lineupOf(S) });
+  G = newGame({ seed: Number(Q.get("seed")) || Date.now(), stage: S.id, lineup: lineupOf(S), place: SET.place?.[S.id] });
   B = new Buddy({ G, mem, say: buddySay, note, persona: SET.persona, code: SET.code });
-  R = new Rival({ G, level: SET.level || S.level, code: SET.code, talk: (l) => { line(l.who, l.text); mouth.say(l.who, l.text, { ttl: 2, speed: 1.1 }); B.rivalSaid(l); } });
-  voiceUse(); $("gun").hidden = !G.guns; radio = { left: RADIO, on: false, until: 0 }; heardLog = []; lastAI = null; $("log").replaceChildren(); buildBoard(); panels();
+  R = makeRival({ G, level: SET.level || S.level, code: SET.code, talk: (l) => { line(l.who, l.text); if (!hold.open) mouth.say(l.who, l.text, { ttl: 2, speed: 1.1 }); B.rivalSaid(l); } });
+  voiceUse(); $("gun").hidden = !G.guns; $("kiai").hidden = !G.kiai; radio = { left: RADIO, on: false, until: 0 }; heardLog = []; lastAI = null; $("log").replaceChildren(); buildBoard(); panels();
 }
 const PACK = SITE || Q.has("pack"); // サイト版（と ?pack）は、先に作った声のファイルを使う
 const voiceUse = () => mouth.use(PACK ? { pack: SET.persona } : SET.cloud && can.voice ? { voice: SET.voice || personaOf(SET.persona).voice, speed: personaOf(SET.persona).speed, how: SET.how } : null, personaOf(SET.persona).tone);
@@ -230,13 +273,23 @@ function startMeeting() {
   mouth.hush(); // 前の試合の声は、ここで全部止める
   demoStop(); setup(); $("top").hidden = $("title").hidden = true; $("over").hidden = true; $("words").hidden = !SET.code; phase = SET.code ? "meeting" : "ready"; $("stage-name").textContent = `${G.stage}. ${stageOf(G.stage).name}`; meetEnd = performance.now() + MEET * 1000;
   $("phase").textContent = SET.code ? "作戦会議（ひみつ）" : "はじまる前"; $("clock").textContent = "--";
-  const bar = document.createElement("div"); bar.id = "meeting-bar"; const rule = ruleOf(stageOf(G.stage)); bar.innerHTML = `<span>${SET.code ? "作戦会議: 合言葉を決めよう<br><small>「りんごは、弓で C4」「みかんって言ったら、槍で攻撃」</small>" : `声で駒を動かそう<br><small>「槍、${cellName(at(W >> 1, H >> 1))}」「弓で攻撃」「みんな攻撃」${G.guns ? "「大砲、" + cellName(at(W >> 1, H - 3)) + "」" : ""}${rule ? `<br><b>${rule}</b>` : ""}</small>`}<br><button id="go-battle" type="button">${SET.code ? "試合をはじめる" : "試合をはじめる（スペース）"}</button></span>`; $("board").append(bar); bar.querySelector("button").style.pointerEvents = "auto"; bar.querySelector("button").onclick = startBattle;
-  note(`相手: 練習のペア（${LEVELS[SET.level || stageOf(G.stage).level].name}）。${SET.code ? "相手も、聞こえない所で作戦会議をしています。" : ""}`);
+  const bar = document.createElement("div"); bar.id = "meeting-bar"; const rule = ruleOf(stageOf(G.stage)); bar.innerHTML = `<span>${SET.code ? "作戦会議: 合言葉を決めよう<br><small>「りんごは、弓で C4」「みかんって言ったら、槍で攻撃」</small>" : `声で駒を動かそう<br><small>「槍、${cellName(at(W >> 1, H >> 1))}」「弓で攻撃」「みんな攻撃」${G.guns ? "「大砲、" + cellName(at(W >> 1, H - 3)) + "」" : ""}<br><b>はじめの場所は、駒をドラッグして変えられます</b>（光っているマス）${rule ? `<br><b>${rule}</b>` : ""}</small>`}<br>${SET.code ? "" : `<button id="place-reset" type="button">いつもの並び</button> `}<button id="go-battle" type="button">${SET.code ? "試合をはじめる" : "試合をはじめる（スペース）"}</button></span>`; $("board").append(bar); bar.classList.toggle("ready", !SET.code); $("go-battle").onclick = startBattle; if (!SET.code) { $("place-reset").onclick = () => { delete (SET.place ??= {})[G.stage]; keepSet(); const D = newGame({ stage: G.stage, lineup: lineupOf(stageOf(G.stage)) }); for (const p of G.pieces) if (p.team === 0) p.at = D.pieces.find((q) => q.id === p.id).at; pickUp(null); draw(); }; } zone();
+  note(`相手: 練習のペア（${LEVELS[SET.level || stageOf(G.stage).level].name}）。${SET.code && !R.plain ? "相手も、聞こえない所で作戦会議をしています。" : ""}`);
   face.id = overFace.id = SET.persona; $("buddy-name").textContent = `相棒（${personaOf(SET.persona).name}）`; $("buddy").style.setProperty("--c", personaOf(SET.persona).color); if (ruleOf(stageOf(G.stage))) note(`特別な決まり — ${ruleOf(stageOf(G.stage))}`); buddySay(B.greet()); micMode();
   if (!mouth.muted) mouth.warm([...B.P.code, ...B.P.direct, SET.code && B.words.length ? B.P.start : B.P.startNone, B.P.win, B.P.lose]); // よく使う短い返事は、先に作っておく（一度作れば、次からは字数を使わない）
 }
+// ---------- はじめの場所を変える（試合が始まる前だけ）: ドラッグするか、駒 → マスの順に押す。ほかの駒の上に置くと、入れかわる ----------
+let picked = null, drag = null;
+const zone = () => cells.forEach((c, i) => c.classList.toggle("zone", phase === "ready" && canPlace(G, 0, i)));
+function pickUp(p) { picked = p; els.forEach((e, id) => e.classList.toggle("picked", id === p?.id)); }
+const cellAt = (e) => { const b = $("board").getBoundingClientRect(), x = Math.floor((e.clientX - b.left) / b.width * W), y = H - 1 - Math.floor((e.clientY - b.top) / b.height * H); return inside(x, y) ? at(x, y) : null; };
+function putAt(p, c) { if (c == null || !canPlace(G, 0, c) || c === p.at) return false; const q = G.pieces.find((o) => o.team === 0 && o.at === c); if (q) q.at = p.at; p.at = c; (SET.place ??= {})[G.stage] = Object.fromEntries(G.pieces.filter((o) => o.team === 0).map((o) => [o.kind, o.at])); keepSet(); draw(); return true; }
+$("board").addEventListener("pointerdown", (e) => { if (phase !== "ready" || duel.on || e.target.closest("button")) return; const c = cellAt(e), p = G.pieces.find((o) => o.team === 0 && o.at === c); if (picked && picked !== p) { putAt(picked, c); pickUp(null); return; } if (!p) return; const was = picked === p; pickUp(p); drag = { p, was, x: e.clientX, y: e.clientY, moved: false }; try { $("board").setPointerCapture(e.pointerId); } catch {} e.preventDefault(); });
+$("board").addEventListener("pointermove", (e) => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 6) drag.moved = true; if (drag.moved) { const el = els.get(drag.p.id); el.style.translate = `${dx}px ${dy}px`; el.classList.add("drag"); } });
+const drop = (e) => { if (!drag) return; const d = drag, el = els.get(d.p.id); drag = null; if (d.moved && e.type === "pointerup" && phase === "ready") putAt(d.p, cellAt(e)); el.style.translate = ""; void el.offsetWidth; el.classList.remove("drag"); /* 動く演出を切ったまま、新しい場所に決めてから、もとにもどす（もとの場所から歩いて見えないように） */ if (d.moved || d.was) pickUp(null); };
+$("board").addEventListener("pointerup", drop); $("board").addEventListener("pointercancel", drop);
 function startBattle() {
-  if (phase !== "meeting" && phase !== "ready") return; document.getElementById("meeting-bar")?.remove(); mouth.hush(); /* 作戦会議の声は、試合に持ちこまない */ phase = "battle"; $("phase").textContent = "試合中"; last = performance.now(); acc = 0;
+  if (phase !== "meeting" && phase !== "ready") return; document.getElementById("meeting-bar")?.remove(); mouth.hush(); /* 作戦会議の声は、試合に持ちこまない */ pickUp(null); phase = "battle"; zone(); $("phase").textContent = "試合中"; last = performance.now(); acc = 0;
   note("試合開始！ あなたの声は、相手にも聞こえます。"); buddySay(B.words.length ? B.P.start : B.P.startNone); panels();
 }
 function end() {
@@ -244,7 +297,7 @@ function end() {
   if (won) { const c = (mem.data.cleared ??= {}); c[G.stage] = Math.min(c[G.stage] ?? 1e9, Math.round(G.time)); } B.save(won, [...R.decoded.keys()]);
   $("over-title").textContent = (G.winner === 0 ? "勝ち！" : G.winner === 1 ? "負け…" : "引き分け") + `（${G.why}）`;
   const used = B.used, dec = [...R.decoded.keys()];
-  $("over-text").innerHTML = `${Math.round(G.time)} 秒。${SET.code ? `合言葉で ${used.code} 回、じかに ${used.direct} 回` : `${used.direct} 回`} 命令しました。<br>` + (dec.length ? `相手に見破られた合言葉: ${dec.map((w) => `『${esc(w)}』`).join("")}。次は変えてみよう。<br>` : "") + (B.known.size ? `相棒が見破った相手の合言葉: ${[...B.known.keys()].map((w) => `『${esc(w)}』`).join("")}<br>` : "") + `息の合い: ${Math.round(B.trust)}（次の試合へ持ちこします）<br>` + (!SET.code ? "" : `<br><small>相手の合言葉の答え: ${Object.entries(R.codes).map(([k, w]) => `${w}＝${{ rush: "突撃", snipe: "弓・鉄砲の攻め", guard: "守り", push: "総がかり", back: "下がる", raid: "基地へ" }[k]}`).join("、")}</small>`);
+  $("over-text").innerHTML = `${Math.round(G.time)} 秒。${SET.code ? `合言葉で ${used.code} 回、じかに ${used.direct} 回` : `${used.direct} 回`} 命令しました。<br>` + (dec.length ? `相手に見破られた合言葉: ${dec.map((w) => `『${esc(w)}』`).join("")}。次は変えてみよう。<br>` : "") + (B.known.size ? `相棒が見破った相手の合言葉: ${[...B.known.keys()].map((w) => `『${esc(w)}』`).join("")}<br>` : "") + `息の合い: ${Math.round(B.trust)}（次の試合へ持ちこします）<br>` + (!SET.code || R.plain ? "" : `<br><small>相手の合言葉の答え: ${Object.entries(R.codes).map(([k, w]) => `${w}＝${{ rush: "突撃", snipe: "弓・鉄砲の攻め", guard: "守り", push: "総がかり", back: "下がる", raid: "基地へ" }[k]}`).join("、")}</small>`);
   face.feel(won ? "うれしい" : "しょんぼり", 600); overFace.feel(won ? "うれしい" : "しょんぼり", 600);
   buddySay(won ? B.P.win : G.winner === 1 ? B.P.lose : B.P.draw); unread(); $("next").hidden = !(won && G.stage < STAGES.length); $("regroup").hidden = false; $("again").textContent = "もう一回"; $("home").textContent = "ステージ選択へ"; $("over").hidden = false; $("phase").textContent = "おわり"; draw(); // 霧を晴らして、相手の駒も見せる
 }
@@ -274,20 +327,20 @@ function unread() {
 
 // ---------- ステージ・編成・相棒の画面 ----------
 const lineupOf = (S) => { const L = (SET.lineup[S.id] ?? S.roster).filter((k) => S.roster.includes(k)).slice(0, S.limit - 1); return L.length ? L : S.roster.slice(0, S.limit - 1); };
-const mini = (s) => `<span class="mini" style="grid-template-columns:repeat(${s.map[0].length},1fr)">${s.map.map((r) => [...r].map((c) => `<i class="${{ "#": "rock", f: "forest", "~": "water", "^": "hill", B: "b0", R: "b1" }[c] ?? ""}"></i>`).join("")).join("")}</span>`;
+const mini = (s) => `<span class="mini" style="grid-template-columns:repeat(${s.map[0].length},1fr)">${s.map.map((r) => [...r].map((c) => `<i class="${{ "#": "rock", f: "forest", "~": "water", "^": "hill", B: "b0", R: "b1", T: "yg" }[c] ?? ""}"></i>`).join("")).join("")}</span>`;
 function pane(name) { const t = name === "team"; $("pane-team").hidden = $("to-stage").hidden = !t;  $("pane-stage").hidden = t; $("to-top").hidden = t || duel.on; $("title-h").textContent = t ? `出陣のしたく — ${stageNow()}. ${stageOf(stageNow()).name}` : "ステージをえらぶ"; $("title").scrollTop = 0; }
 const stageNow = () => (duel.on ? duel.stage : SET.stage);
 function home() {
   roomBar(); const S = stageOf(stageNow()), pick = lineupOf(S), P = personaOf(SET.persona), done = mem.data.cleared ?? {};
-  $("stages").replaceChildren(...STAGES.map((s) => { const b = document.createElement("button"); b.type = "button"; b.className = "stage"; b.setAttribute("aria-pressed", s.id === S.id); b.innerHTML = `${mini(s)}<b>${s.id}. ${s.name}</b><small>${s.map[0].length}×${s.map.length}・出撃 ${s.limit}${s.night ? ` <span class="mark">夜</span>` : ""}${s.goal ? ` <span class="mark">${s.goal === "hold" ? "守り" : "攻め"}</span>` : ""}${done[s.id] ? ` <em>クリア ${done[s.id]} 秒</em>` : ""}</small>`; if (duel.on) { b.disabled = !!s.goal || !duel.room?.host; b.onclick = () => net.send({ t: "set", stage: s.id }); } else b.onclick = () => { SET.stage = s.id; keepSet(); home(); }; return b; }));
+  $("stages").replaceChildren(...STAGES.map((s) => { const b = document.createElement("button"); b.type = "button"; b.className = "stage" + (s.solo ? " hard" : ""); b.setAttribute("aria-pressed", s.id === S.id); b.innerHTML = `${mini(s)}<b>${s.id}. ${s.name}</b><small>${s.map[0].length}×${s.map.length}・出撃 ${s.limit}${s.gun ? ` <span class="mark gun">大砲</span>` : ""}${s.night ? ` <span class="mark">夜</span>` : ""}${s.goal ? ` <span class="mark">${s.goal === "hold" ? "守り" : "攻め"}</span>` : ""}${s.relief ? ` <span class="mark">援軍</span>` : ""}${s.level === "oni" ? ` <span class="mark oni">鬼</span>` : ""}${done[s.id] ? ` <em>クリア ${done[s.id]} 秒</em>` : ""}</small>`; if (duel.on) { b.disabled = !!s.goal || !!s.solo || !duel.room?.host; b.onclick = () => net.send({ t: "set", stage: s.id }); } else b.onclick = () => { SET.stage = s.id; keepSet(); home(); }; return b; }));
   $("brief-map").innerHTML = mini(S); $("brief-name").textContent = `${S.id}. ${S.name}`;
   $("stage-tip").textContent = `${ruleOf(S) ? `【${ruleOf(S)}】 ` : ""}${S.tip} ${duel.on ? "相手: 友だちと、その相棒" : `相手: ${S.foe.map((k) => KINDS[k].name).join("・")}（${LEVELS[S.level].name}）`}`;
   $("pick-n").textContent = `大将 ＋ ${pick.length} / ${S.limit - 1}`;
   $("roster").replaceChildren(...["sho", ...S.roster].map((k) => { const K = KINDS[k], b = document.createElement("button"), on = k === "sho" || pick.includes(k); b.type = "button"; b.className = "unit"; b.disabled = k === "sho"; b.setAttribute("aria-pressed", on); const bar = (n, v) => `<span>${n}<i style="--v:${Math.round(v * 100)}%"></i></span>`; b.innerHTML = `<b>${K.name}</b><div class="stat">${bar("体力", K.hp / 12)}${bar("攻撃", K.dmg / K.cool / 0.72)}${bar("足", 1.4 / K.step)}${bar("射程", K.range[1] / 4)}</div><small>${K.trait}</small>`; b.onclick = () => { let L = pick.slice(); if (on) { if (L.length > 1) L = L.filter((x) => x !== k); } else { if (L.length >= S.limit - 1) L.shift(); L.push(k); } SET.lineup[S.id] = S.roster.filter((x) => L.includes(x)); keepSet(); unready(); home(); }; return b; }));
   $("personas").replaceChildren(...Object.entries(PERSONAS).map(([id, p]) => { const b = document.createElement("button"); b.type = "button"; b.className = "persona"; b.style.setProperty("--c", p.color); b.setAttribute("aria-pressed", id === SET.persona); b.innerHTML = `<b>${p.name}</b><small>${p.note}</small>`; b.append(still(id)); b.onclick = () => { SET.persona = id; SET.voice = ""; keepSet(); unready(); home(); }; return b; }));
   $("voice").replaceChildren(...Object.entries(VOICES).map(([id, v]) => Object.assign(document.createElement("option"), { value: id, textContent: v.name + (id === P.voice ? "（おすすめ）" : ""), selected: id === (SET.voice || P.voice) })));
-  $("level").value = SET.level; $("how").value = SET.how; $("use-cloud").checked = SET.cloud && can.voice; $("use-cloud").disabled = !can.voice; $("use-ai").checked = SET.ai && can.ai; $("use-ai").disabled = !can.ai; $("use-hold").checked = SET.hold; $("use-code").checked = SET.code; $("start").textContent = duel.on ? (duel.room?.me?.ready ? "準備を取り消す" : "準備 OK") : SET.code ? "作戦会議をはじめる" : "出陣"; $("level-box").hidden = $("code-box").hidden = duel.on;
-  $("cost").textContent = `きょう: AI ${can.usage.ai ?? 0} / ${can.max.ai ?? "-"} 回（約 ${(can.usage.usd ?? 0).toFixed(4)} ドル）、声 ${can.usage.chars ?? 0} / ${can.max.chars ?? "-"} 字`;
+  $("level").value = SET.level; $("how").value = SET.how; $("use-cloud").checked = SET.cloud && can.voice; $("use-cloud").disabled = !can.voice; $("use-ai").checked = SET.ai && can.ai; $("use-ai").disabled = !can.ai; $("use-hold").checked = SET.hold; $("use-scribe").checked = SET.scribe && can.voice; $("use-scribe").disabled = !can.voice; $("use-code").checked = SET.code; $("start").textContent = duel.on ? (duel.room?.me?.ready ? "準備を取り消す" : "準備 OK") : SET.code ? "作戦会議をはじめる" : "出陣"; $("level-box").hidden = $("code-box").hidden = duel.on;
+  $("cost").textContent = `きょう: AI ${can.usage.ai ?? 0} / ${can.max.ai ?? "-"} 回（約 ${(can.usage.usd ?? 0).toFixed(4)} ドル）、相棒の声 ${can.usage.chars ?? 0} / ${can.max.chars ?? "-"} 字、聞き取り ${Math.round(can.usage.stt ?? 0)} / ${can.max.stt ?? "-"} 秒（約 ${((can.usage.stt ?? 0) / 3600 * 0.27).toFixed(3)} ドル）`;
   $("dict-list").replaceChildren(...["words", "phrases"].flatMap((t) => Object.entries(dict.data[t]).map(([h, e]) => { const li = document.createElement("li"), x = document.createElement("button"); li.append(`「${h}」→「${e.m}」`, tag({ ai: "AI", hand: "手で", again: "言い直しから" }[e.by] ?? "")); x.type = "button"; x.className = "link"; x.textContent = "消す"; x.onclick = async () => { await dict.remove(t, h); home(); }; li.append(" ", x); return li; }))); $("dict-size").textContent = dict.size;
 }
 async function refresh() { if (SITE) { home(); panels(); return; } try { can = await (await fetch("/api/state")).json(); dict.data = can.dict; } catch { can = { ai: false, voice: false, usage: {}, max: {} }; } home(); panels(); }
@@ -296,7 +349,7 @@ const pop = (id, t) => { const e = $(id); e.textContent = `「${t}」`; e.classL
 function demoStart() {
   demo.on = true; document.body.classList.add("demo"); phase = "title"; demo.n = ((demo.n ?? Math.floor(Math.random() * 3)) + 1) % 3; demo.next = 0.6; demo.over = 0; demo.acc = 0; demo.last = 0;
   G = newGame({ seed: Date.now(), stage: [5, 10, 4][demo.n] }); const quiet = { data: { trust: 90 }, save() {} };
-  B = new Buddy({ G, mem: quiet, say: () => {}, note: () => {}, code: false }); R = new Rival({ G, level: "normal", code: false, talk: (l) => l.who === "rh" && l.text.length < 16 && pop("them-say", l.text) });
+  B = new Buddy({ G, mem: quiet, say: () => {}, note: () => {}, code: false }); R = makeRival({ G, level: "normal", code: false, talk: (l) => l.who === "rh" && l.text.length < 16 && pop("them-say", l.text) });
   $("us-say").textContent = $("them-say").textContent = "…"; buildBoard();
 }
 function demoStop() { demo.on = false; document.body.classList.remove("demo"); }
@@ -322,12 +375,12 @@ $("sample").onclick = () => { const P = personaOf(SET.persona); mouth.hush(); vo
 $("voice").onchange = () => { SET.voice = $("voice").value; keepSet(); $("sample").click(); };
 $("level").onchange = () => { SET.level = $("level").value; keepSet(); };
 $("how").onchange = () => { SET.how = $("how").value; keepSet(); $("sample").click(); };
-$("use-cloud").onchange = () => { SET.cloud = $("use-cloud").checked; keepSet(); }; $("use-code").onchange = () => { SET.code = $("use-code").checked; keepSet(); home(); }; $("use-ai").onchange = () => { SET.ai = $("use-ai").checked; keepSet(); }; $("use-hold").onchange = () => { SET.hold = $("use-hold").checked; keepSet(); micMode(); };
+$("use-scribe").onchange = () => { SET.scribe = $("use-scribe").checked; scribeDown = ""; keepSet(); }; $("use-cloud").onchange = () => { SET.cloud = $("use-cloud").checked; keepSet(); }; $("use-code").onchange = () => { SET.code = $("use-code").checked; keepSet(); home(); }; $("use-ai").onchange = () => { SET.ai = $("use-ai").checked; keepSet(); }; $("use-hold").onchange = () => { SET.hold = $("use-hold").checked; keepSet(); micMode(); };
 
 // ---------- 遊び方（開いている間、試合は止まる） ----------
 let paused = false, back = null;
 $("units").innerHTML = `<tr><th>駒</th><th class="n">体力</th><th class="n">攻撃</th><th class="n">攻める間かく</th><th class="n">1 マス歩く</th><th class="n">射程</th><th class="n">向きを変える</th><th>特徴</th></tr>` + Object.values(KINDS).map((k) => `<tr><td>${k.name}</td><td class="n">${k.hp}</td><td class="n">${k.dmg}</td><td class="n">${k.cool} 秒</td><td class="n">${k.step} 秒</td><td class="n">${k.range[0] === k.range[1] ? k.range[0] : k.range.join("〜")}</td><td class="n">${k.turn} 秒</td><td>${k.trait}</td></tr>`).join("");
-$("lands").innerHTML = [["森", "中の駒は、となりからしか見えない。歩くのが遅い"], ["川", "歩くのがとても遅い"], ["丘", "1 マス遠くまで見える。弓・鉄砲が 1 マス遠くまで届く"], ["岩", "通れない"]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
+$("lands").innerHTML = [["森", "中の駒は、となりからしか見えない。歩くのが遅い"], ["川", "歩くのがとても遅い"], ["丘", "1 マス遠くまで見える。弓・鉄砲が 1 マス遠くまで届く"], ["岩", "通れない。弓・鉄砲の弾も止まるので、かげにかくれられる（大砲は上から落ちるので、ふせげない）"]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join("");
 $("side-fig").innerHTML = ["fff", "sps", "bbb"].map((r) => [...r].map((c) => `<i class="${c}">${{ f: "1倍", s: "<b>1.5倍</b>", b: "<b>2倍</b>", p: '<span class="pc t0 fig"><span class="nm2">槍</span><span class="dir"></span></span>' }[c]}</i>`).join("")).join("");
 $("shield-fig").innerHTML = ["..e..", ".ggg.", "..t..", "..k.."].map((r) => [...r].map((c) => `<i class="${c === "g" ? "g" : ""}">${{ e: '<b class="t1">槍</b>', t: "<b>盾</b>", k: "<b>大</b>" }[c] ?? ""}</i>`).join("")).join("");
 function rules(open) {
@@ -349,7 +402,7 @@ addEventListener("keydown", (e) => { if (e.key !== "Escape" || moving) return; i
 // ---------- ボタン ----------
 /** 押して話す ↔ いつも聞く */
 function micMode() {
-  $("talk").hidden = !SET.hold; $("mic").textContent = SET.hold ? "聞き方: 押して話す" : "聞き方: いつも聞く"; talkOff();
+  $("talk").hidden = !SET.hold; $("mic").textContent = SET.hold ? "押して話す" : "いつも聞く"; talkOff();
   if (SET.hold) { if (ear.on) ear.stop(); } else { hold.cancel(); if (playing() && canListen() && !ear.on && Q.get("mic") !== "0") ear.start(); }
   $("mic").classList.toggle("on", !SET.hold && ear.on);
 }
@@ -397,7 +450,7 @@ function netGot(m) {
   else if (m.t === "ev") effects(m.L);
   else if (m.t === "buddy") buddySay(m.text, m.o);
   else if (m.t === "note") note(m.text);
-  else if (m.t === "rival") { line("rh", m.text); if (loud()) mouth.say("rh", m.text, { ttl: 2, speed: 1.1 }); }
+  else if (m.t === "rival") { line("rh", m.text); if (loud() && !hold.open) mouth.say("rh", m.text, { ttl: 2, speed: 1.1 }); }
   else if (m.t === "wait") waiting(m.left ? `相手の線が切れました。もどるのを待っています（のこり ${m.left} 秒）` : "");
   else if (m.t === "over") duelOver(m);
 }
@@ -431,4 +484,4 @@ $("net-join").onsubmit = (e) => { e.preventDefault(); const no = $("net-no").val
 G = newGame({ seed: 1, stage: SET.stage }); B = new Buddy({ G, mem, say: () => {}, note: () => {} }); buildBoard(); panels(); micMode(); refresh(); demoStart();
 { const no = Q.get("room") ?? net.seat()?.no; if (/^\d{6}$/.test(no ?? "")) { netEntry("部屋に入っています…"); net.join(no); } } // 番号つきの住所・読み直したとき
 requestAnimationFrame(loop);
-window.__duel = { get G() { return G; }, get B() { return B; }, get R() { return R; }, get can() { return can; }, dict, heard, preview, step, mouth, SET, duel, net, get phase() { return phase; } };
+window.__duel = { scribe, get G() { return G; }, get B() { return B; }, get R() { return R; }, get can() { return can; }, dict, heard, preview, step, mouth, SET, duel, net, get phase() { return phase; } };
