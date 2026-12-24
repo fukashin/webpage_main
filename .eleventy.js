@@ -31,8 +31,14 @@ module.exports = function (eleventyConfig) {
 
   // トップのショーケース用: 指定した作品を先頭に出し、残りは works.json の順のまま
   // トップのジャンルの列: works.json の genre が key の作品だけ
-  eleventyConfig.addFilter("inGenre", function (works, key) {
-    return works.filter(function (w) { return w.genre === key; });
+  // ジャンルの列。順位（ranking.json の items）を渡すと、今週よく遊ばれた順に並べる。順位の無い作品は、元の順でうしろへ
+  eleventyConfig.addFilter("inGenre", function (works, key, items) {
+    var at = function (w) { var r = (items || []).find(function (x) { return x.slug === w.slug; }); return r ? r.rank : 999; };
+    return works.filter(function (w) { return w.genre === key; }).sort(function (a, b) { return at(a) - at(b); });
+  });
+  // 作品の、今週の順位と回数（{ slug, rank, prev, n }。無ければ null）
+  eleventyConfig.addFilter("rankOf", function (items, slug) {
+    return (items || []).find(function (x) { return x.slug === slug; }) || null;
   });
   // 町のおしらせ（news.json）に、ゲームの名前と https から始まる url を足す。/news.json とトップで使う
   eleventyConfig.addFilter("newsFeed", function (news, works, siteUrl) {
@@ -48,20 +54,25 @@ module.exports = function (eleventyConfig) {
     return first.concat(works.filter(function (w) { return w.slug !== slug; }));
   });
 
-  // トップ3: works.json で ranked の作品を、ranking.json の順位で並べる（[{ work, rank, prev }]）。
-  // まだ集計が無いときは rank を null にして works.json の順（showcaseFirst を先頭）で返す
-  // トップのランキング: ranked の作品を、集計があれば順位の順に、なければ site.json の rankPick の順に（最大3つ）
+  // トップ3: 遊べる作品を、ranking.json の順位の順に（[{ work, rank, prev, n }]）。
+  // 順位のある作品が3つに足りない分は、rank を null にして site.json の rankPick の順で埋める（画面では順位を付けず「おすすめ」と出す）
   eleventyConfig.addFilter("topRanked", function (works, items, pickOrder) {
     items = items || [];
     pickOrder = pickOrder || [];
-    var list = works.filter(function (w) { return w.ranked; }).map(function (w) {
+    var list = works.filter(function (w) { return w.play; }).map(function (w) {
       var r = items.find(function (x) { return x.slug === w.slug; });
-      return { work: w, rank: r ? r.rank : null, prev: r ? r.prev : null };
+      return { work: w, rank: r ? r.rank : null, prev: r ? r.prev : null, n: r ? r.n : 0 };
     });
-    var hasData = list.some(function (x) { return x.rank; });
     var pick = function (x) { var k = pickOrder.indexOf(x.work.slug); return k === -1 ? 999 : k; };
-    list.sort(function (a, b) { return hasData ? (a.rank || 999) - (b.rank || 999) : pick(a) - pick(b); });
+    list.sort(function (a, b) { return (a.rank || 999) - (b.rank || 999) || pick(a) - pick(b); });
     return list.slice(0, 3);
+  });
+
+  // トップの「みんなの記録」: 記録の板がある作品の、題名とページ（records.js が読む）
+  eleventyConfig.addFilter("recordGames", function (works, boards) {
+    var out = {};
+    works.forEach(function (w) { if (boards[w.slug]) out[w.slug] = { title: w.title, href: "/works/" + w.slug + "/" }; });
+    return out;
   });
 
   // トップの「きょうのおすすめ」: 候補の作品を、ページの中の JSON に入れる形にする

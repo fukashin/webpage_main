@@ -895,3 +895,30 @@ html.gate-on .gate-ring circle { animation: gateRing var(--gate-wait, 5s) linear
 .news-kind.news-new { color: #111; background: var(--accent); border-color: var(--accent); }
 .news-kind.news-update { color: #111; background: var(--accent-2); border-color: var(--accent-2); }
 .news-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+
+/* ---------- 今週の回数・みんなの記録 ---------- */
+.now-n { color: var(--accent); }
+.now-tags .mv { padding: 0 7px; font-size: 10.5px; }
+.gcard-n { position: absolute; left: 8px; bottom: 8px; padding: 2px 7px; background: rgba(17,18,20,.85); color: #fff; font-size: 10.5px; }
+.work-plays { margin-left: 10px; font-size: 12.5px; color: var(--accent); }
+.rec { margin-top: 34px; }
+.rec-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 12px; }
+.rec-head h2 { margin: 0; font-size: 22px; font-weight: 900; }
+.rec-head .mono { font-size: 11px; color: var(--muted); }
+.rec-cards, .rec-boards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; align-items: start; }
+.rec-card, .rec-board { padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); color: var(--text); }
+.rec-card:hover { text-decoration: none; border-color: var(--accent); }
+.rec-card-h { display: block; margin-bottom: 8px; }
+.rec-card-h b { display: block; font-size: 14.5px; line-height: 1.4; }
+.rec-card-h small, .rec-board h3 small { white-space: nowrap; font-size: 11.5px; font-weight: 400; color: var(--muted); }
+.rec-board h3 { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 8px; font-size: 14.5px; }
+.rec-list { list-style: none; margin: 0; padding: 0; }
+.rec-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 4px 0; border-top: 1px dashed var(--line); font-size: 13px; }
+.rec-rank { color: var(--muted); }
+.rec-list .is-first .rec-rank, .rec-list .is-first .rec-v { color: var(--accent); }
+.rec-name { overflow-wrap: anywhere; }
+.rec-me { margin: 8px 0 0; font-size: 13px; color: var(--accent-2); }
+.rec-none { margin: 0; font-size: 13px; color: var(--muted); }
+.rec-you { margin: 14px 0 0; font-size: 13.5px; }
+.rec-btn { margin: 4px 0 0 8px; padding: 6px 12px; background: transparent; border: 1px solid var(--line); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
+.rec-btn:hover { border-color: var(--accent); }

@@ -1,0 +1,90 @@
+// みんなの記録（今週 = きょうをふくむ直近7日）。count.civildot.dev の /v1/records（トップ）と /v1/scores・/v1/mine（作品ページ）を読んで出す。
+// 記録が無いとき・読めないときは、トップの枠は出さない。あだ名は受け口が決まった言葉で作った物だけ。
+(function () {
+  if (!window.fetch) return;
+  var KEY = 'civildot-player';
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function show(b, v) {
+    if (b.kind !== 'time') return v.toLocaleString('ja-JP') + b.unit;
+    var t = Math.floor(v / 100), m = Math.floor(t / 600);
+    return (m ? m + '分' : '') + Math.floor((t % 600) / 10) + '秒' + (t % 10);
+  }
+  function get(url) { return fetch(url, { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }); }
+  function post(url, body) { return fetch(url, { method: 'POST', body: JSON.stringify(body), credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }); }
+  function rows(b, top) {
+    var ol = el('ol', 'rec-list');
+    top.forEach(function (r) {
+      var li = el('li', r.rank === 1 ? 'is-first' : '');
+      li.appendChild(el('span', 'rec-rank mono', String(r.rank)));
+      li.appendChild(el('span', 'rec-name', r.name));
+      li.appendChild(el('b', 'rec-v mono', show(b, r.v)));
+      ol.appendChild(li);
+    });
+    return ol;
+  }
+
+  // ---------- トップ: 作品ごとに3位まで ----------
+  var home = document.querySelector('[data-records]');
+  if (home) {
+    var names = JSON.parse(document.getElementById('records-games').textContent);
+    get(home.dataset.records + '/v1/records').then(function (d) {
+      if (!d || !d.games) return;
+      var box = home.querySelector('[data-records-list]');
+      d.games.forEach(function (x) {
+        var w = names[x.g];
+        if (!w || !x.top.length) return;
+        var a = el('a', 'rec-card'); a.href = w.href + '#records';
+        var h = el('span', 'rec-card-h');
+        h.appendChild(el('b', '', w.title)); h.appendChild(el('small', '', x.board.label + '・' + x.total + '人'));
+        a.appendChild(h); a.appendChild(rows(x.board, x.top));
+        box.appendChild(a);
+      });
+      home.hidden = !box.children.length;
+    }).catch(function () {});
+  }
+
+  // ---------- 作品ページ: 板ごとに10位までと、あなたの順位 ----------
+  var page = document.querySelector('[data-scores]');
+  if (!page) return;
+  var api = page.dataset.scores, g = page.dataset.game, you = page.querySelector('[data-you]');
+  function player() { try { var p = JSON.parse(localStorage.getItem(KEY)); return p && p.id && p.n ? p : null; } catch (e) { return null; } }
+  function load() {
+    var p = player();
+    return Promise.all([get(api + '/v1/scores?g=' + g), p ? post(api + '/v1/mine', { g: g, id: p.id }).catch(function () { return null; }) : null]).then(function (r) {
+      var d = r[0], me = r[1], box = page.querySelector('[data-boards]');
+      if (!d) return;
+      box.textContent = '';
+      d.boards.forEach(function (b) {
+        var s = el('div', 'rec-board'), h = el('h3', '', b.label);
+        h.appendChild(el('small', 'mono', b.total ? b.total + '人' : ''));
+        s.appendChild(h);
+        if (b.top.length) s.appendChild(rows(b, b.top)); else s.appendChild(el('p', 'rec-none', '今週の記録は、まだありません。'));
+        var m = me && me.boards[b.id];
+        if (m) s.appendChild(el('p', 'rec-me', 'あなたは ' + m.rank + '位（' + show(b, m.v) + '）'));
+        box.appendChild(s);
+      });
+      you.hidden = !(me && me.name);
+      if (me && me.name) you.querySelector('[data-name]').textContent = me.name;
+    });
+  }
+  function fail() { var n = page.querySelector('.rec-none'); if (n) n.textContent = 'いまは読めませんでした。'; }
+  load().catch(fail);
+  page.querySelector('[data-reroll]').addEventListener('click', function () {
+    var p = player(); if (!p) return;
+    p.n = [Math.floor(Math.random() * 40), Math.floor(Math.random() * 40), 10 + Math.floor(Math.random() * 90)];
+    post(api + '/v1/name', { id: p.id, n: p.n }).then(function (d) {
+      if (!d) return;
+      try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {}
+      return load();
+    }).catch(function () {});
+  });
+  page.querySelector('[data-forget]').addEventListener('click', function () {
+    var p = player();
+    if (!p || !window.confirm('このブラウザの記録とあだ名を、全部のゲームから消します。元には戻せません。')) return;
+    post(api + '/v1/forget', { id: p.id }).then(function (d) {
+      if (!d) return;
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      return load();
+    }).catch(function () {});
+  });
+})();

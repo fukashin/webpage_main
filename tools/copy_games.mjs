@@ -18,6 +18,9 @@
 //   - rules/（と、あれば topics/ などのフォルダ）を、ページのフォルダの中（./rules/）に入れる。読みこみの道（../rules/）を1段浅くする
 //   - .mjs を .js に名前を変える（配る側が .mjs を JavaScript として渡すか分からないため）。import の名前も合わせる
 //   - ページの頭に noindex を足す（検索に出すのは作品ページ /works/<作品名>/ のほう）
+//   - ページの頭に、遊ばれた回数と記録を数える1行（count.civildot.dev の c.js。決まりは docs/集計のしかた.md）を足す。もう置いてある物に足すだけなら
+//       node tools/copy_games.mjs --count   （元からは写し直さない）
+//   - text のあるゲームは、公開版では合わなくなる文を置きかえる。元の文が変わっていたら止まる
 //   - home のあるゲーム（元に戻る入口が無い物）は、トップ画面に「ドットピアにもどる」を足す。目印の行が元から消えたら止まる
 // ゲームの中身は手で直さない。直すときは元で直して、これを流し直す。
 import fs from "node:fs";
@@ -40,6 +43,8 @@ const GAMES = [
   { slug: "magire", dir: "dotchan-wordwolf", rules: ["words.mjs", "game.mjs"], dirs: ["topics"],
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "phone.jpg", "clip1.mp4", "clip2.mp4"] },
   { slug: "rasuichi", dir: "dotchan-cards", rules: ["cards.mjs", "manual.mjs"],
+    // 公開版は、回数と記録を数えるので「どこにも通信しません」ではなくなる
+    text: [["このページは、どこにも通信しません。", "遊ばれた回数と記録だけを、名前なしで数えています。"]],
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "phone.jpg", "clip1.mp4", "clip2.mp4"] },
   { slug: "nurikae", dir: "dotchan-othello", rules: ["board.mjs", "cpu.mjs", "host.mjs"],
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "phone.jpg", "clip1.mp4", "clip2.mp4"] },
@@ -87,6 +92,33 @@ function walk(dir, fn) {
   }
 }
 
+/** 遊ばれた回数と記録を数える1行を、全部のページの頭に入れる（もうあれば何もしない） */
+const COUNT = "https://count.civildot.dev/v1/c.js";
+function addCount(dst, slug) {
+  walk(dst, (p) => {
+    if (!p.endsWith(".html")) return;
+    const h = fs.readFileSync(p, "utf8");
+    if (h.includes(COUNT)) return;
+    const m = h.match(/<meta name="robots" content="noindex"\s*\/?>/i);
+    if (!m) throw new Error(`数える1行を足す場所が見つからない: ${p}`);
+    fs.writeFileSync(p, h.replace(m[0], () => `${m[0]}\n<script src="${COUNT}" data-game="${slug}" defer></script>`));
+  });
+}
+function fixText(dst, g) {
+  const p = path.join(dst, "index.html");
+  for (const [a, b] of g.text || []) {
+    const h = fs.readFileSync(p, "utf8");
+    if (h.includes(b)) continue;
+    if (h.split(a).length !== 2) throw new Error(`${g.slug}: 置きかえる文が見つからない: ${a}`);
+    fs.writeFileSync(p, h.replace(a, () => b));
+  }
+}
+if (process.argv[2] === "--count") {
+  for (const g of GAMES) { addCount(path.join(PLAY, g.slug), g.slug); fixText(path.join(PLAY, g.slug), g); }
+  console.log("数える1行を入れた: " + GAMES.map((g) => g.slug).join(" "));
+  process.exit(0);
+}
+
 const pick = process.argv.slice(2);
 for (const s of pick) if (!GAMES.some((g) => g.slug === s)) throw new Error(`知らないゲーム: ${s}`);
 if (!pick.length) fs.rmSync(PLAY, { recursive: true, force: true });
@@ -129,6 +161,8 @@ for (const g of GAMES) {
     if (!m) throw new Error(`charset の行が無い: ${p}`);
     fs.writeFileSync(p, h.replace(m[0], m[0] + '\n<meta name="robots" content="noindex">'));
   });
+  addCount(dst, g.slug);
+  fixText(dst, g);
   // 戻る入口（元に無いゲームだけ）
   if (g.home) {
     const p = path.join(dst, "index.html"), h = fs.readFileSync(p, "utf8");

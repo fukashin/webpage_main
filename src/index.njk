@@ -9,6 +9,7 @@ bodyClass: top
 {%- set showcase = openWorks | featuredFirst(site.showcaseFirst) -%}
 {%- set periods = ranking.periods if (ranking.periods and ranking.periods.length) else [{ "key": "pick", "items": [] }] -%}
 {%- set hasRanking = periods[0].key != "pick" -%}
+{%- set week = periods[0].items -%}
 {%- set playable = openWorks | selectattr("play") | featuredFirst(site.showcaseFirst) -%}
 {#- ようこそ（はじめての人と、しばらくぶりの人だけ。動きを減らす設定の人と、JS が無いときは出さない。?gate=1 で必ず出す、?gate=0 で出さない） #}
 <script>try{var g=+localStorage.getItem('civildot.gate')||0,f=/[?&]gate=([01])/.exec(location.search);if(f?f[1]==='1':(Date.now()-g>{{ site.gateHours or 12 }}*36e5&&!matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('gate-on')}catch(e){}</script>
@@ -65,12 +66,12 @@ bodyClass: top
         </div>
       </article>
 
-      {#- 右: 代表の3作（集計があれば順位の順、なければ site.json の rankPick の順）。ほかは下のジャンルの列で #}
+      {#- 右: 今週よく遊ばれた3作（昨日までの7日間）。順位のある作品が足りない分は「おすすめ」で埋める。ほかは下のジャンルの列で #}
       {%- set top3 = (works | topRanked(periods[0].items, site.rankPick)) %}
       <div class="now" aria-labelledby="now-title">
         <div class="now-head">
           <h2 id="now-title">人気のゲーム</h2>
-          <span class="mono">{{ 'TOP 3 · ' + periods[0].updated + 'の集計' if hasRanking else 'TOP 3 · 登録なし' }}</span>
+          <span class="mono">{{ '今週 · ' + periods[0].updated if hasRanking else '集計中' }}</span>
         </div>
         <ol class="now-list">
           {%- for t in top3 %}
@@ -78,11 +79,11 @@ bodyClass: top
           {%- set ext = w.play and not (w.play | string).startsWith('/') %}
           <li class="now-item" style="--i: {{ loop.index0 }}">
             <a class="now-card" href="{{ (w.play | url) if w.play else ((w.href or ('/works/' + w.slug + '/')) | url) }}"{% if ext %} target="_blank" rel="noopener"{% endif %}>
-              <span class="now-img"><img src="{{ w.image | url }}" alt="" loading="lazy"{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}><span class="now-rank mono" aria-label="{{ loop.index }}位">{{ loop.index }}</span></span>
+              <span class="now-img"><img src="{{ w.image | url }}" alt="" loading="lazy"{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}>{% if t.rank %}<span class="now-rank mono" aria-label="{{ t.rank }}位">{{ t.rank }}</span>{% endif %}</span>
               <span class="now-body">
                 <b>{{ w.title }}</b>
                 <small>{{ w.tagline or w.summary }}</small>
-                <span class="now-tags mono">{% if w.author %}<span>作者 {{ w.author }}</span>{% endif %}<em class="mv live" data-live="{{ w.slug }}" hidden></em></span>
+                <span class="now-tags mono">{% if t.rank %}<span class="now-n">今週 {{ t.n }}回</span>{% if t.prev and t.rank < t.prev %}<em class="mv up" aria-label="先週 {{ t.prev }}位から上がった">▲{{ t.prev - t.rank }}</em>{% elif t.prev and t.rank > t.prev %}<em class="mv down" aria-label="先週 {{ t.prev }}位から下がった">▼{{ t.rank - t.prev }}</em>{% endif %}{% else %}<span class="now-n">おすすめ</span>{% endif %}{% if w.author %}<span>作者 {{ w.author }}</span>{% endif %}<em class="mv live" data-live="{{ w.slug }}" hidden></em></span>
               </span>
               <span class="now-go mono">遊ぶ<i aria-hidden="true">▶</i></span>
             </a>
@@ -97,7 +98,7 @@ bodyClass: top
     {#- ジャンルごとの横の列（works.json の genre。site.json の genres の順） #}
     <div class="genres" id="genres">
       {%- for gn in site.genres %}
-      {%- set gw = playable | inGenre(gn.key) %}
+      {%- set gw = playable | inGenre(gn.key, week) %}
       {%- if gw.length %}
       <section class="genre" aria-labelledby="genre-{{ gn.key }}">
         <header class="genre-head">
@@ -110,9 +111,10 @@ bodyClass: top
         <ul class="genre-track">
           {%- for w in gw %}
           {%- set ext = not (w.play | string).startsWith('/') %}
+          {%- set wr = week | rankOf(w.slug) %}
           <li class="gcard">
             <a class="gcard-play" href="{{ w.play | url }}"{% if ext %} target="_blank" rel="noopener"{% endif %}>
-              <span class="gcard-img"><img src="{{ w.image | url }}" alt="" loading="lazy"{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}>{% if w.statusLabel %}<span class="gcard-status mono">{{ w.statusLabel }}</span>{% endif %}<em class="mv live" data-live="{{ w.slug }}" hidden></em></span>
+              <span class="gcard-img"><img src="{{ w.image | url }}" alt="" loading="lazy"{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}>{% if w.statusLabel %}<span class="gcard-status mono">{{ w.statusLabel }}</span>{% endif %}<em class="mv live" data-live="{{ w.slug }}" hidden></em>{% if wr %}<span class="gcard-n mono">今週 {{ wr.n }}回</span>{% endif %}</span>
               <b>{{ w.title }}</b>
               <small>{{ w.tagline or w.summary }}</small>
             </a>
@@ -129,6 +131,13 @@ bodyClass: top
       {%- endif %}
       {%- endfor %}
     </div>
+
+    {#- みんなの記録（今週）。records.js が count.civildot.dev から読んで出す。記録が無いとき・読めないときは出さない #}
+    <section class="rec" data-records="{{ site.countApi }}" aria-labelledby="rec-title" hidden>
+      <div class="rec-head"><h2 id="rec-title">みんなの記録</h2><span class="mono">今週 · 名前は自動のあだ名です</span></div>
+      <div class="rec-cards" data-records-list></div>
+      <script type="application/json" id="records-games">{{ playable | recordGames(boards) | dump | safe }}</script>
+    </section>
 
     {#- 町のおしらせ（src/_data/news.json。おもに配信のドットちゃんの話のたね。全部は /news.json）。ここでは下の方に小さく3件 #}
     {%- if news.length %}

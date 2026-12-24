@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ja"><meta charset="utf-8">
-<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="robots" content="noindex">
+<script src="https://count.civildot.dev/v1/c.js" data-game="tokyo-rift" defer></script><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>東京異変 | TOKYO RIFT</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#080d21;color:#f7f6ff;font: bold 16px "Yu Gothic UI",Meiryo,sans-serif;user-select:none}
@@ -1355,6 +1356,7 @@ function finish(win){
  record.best=Math.max(record.best,Math.floor(g.time));record.kills=Math.max(record.kills,g.kills)
  if(win){record.wins++;g.reward=1+g.opened}
  p.best=Math.max(p.best,Math.floor(g.time));p.kills=Math.max(p.kills,g.kills);if(win){p.wins++;p.shards=(p.shards||0)+g.reward}save()
+ if(!/[?&]ai=1(&|$)/.test(location.search))try{if(g.kills>0)window.civildotCount?.score?.('kills',g.kills);if(win)window.civildotCount?.score?.('wins',p.wins)}catch{}
  if(!win&&g.hp>0)tone(320,.6,70)
  modal(win?'MISSION CLEAR':g.hp<=0?'GAME OVER':'RESULT',win?'異変鎮圧':g.hp<=0?'戦闘不能':'撤退','<p>'+g.stage.name+'　Lv.'+g.level+'　残り '+clock(remaining(g))+'</p><h2><em>'+(win&&g.minRatio<.35?'HP '+Math.ceil(g.minRatio*100)+'% から逆転！':'最低HP '+Math.ceil(g.minRatio*100)+'%')+'</em></h2><b>ボス撃破 '+g.bosses+' 体　イベント '+g.completed+' / '+schedules[g.stageId].length+'</b><p>生存 '+clock(g.time)+'　撃破 '+g.kills+' 体<br>宝箱 '+g.opened+' 個　進化 '+g.evo.filter(Boolean).length+' 種<br>強化 '+g.rank.reduce((a,b)=>a+b,0)+' / '+(maxLevel-1)+(win&&g.stageId>0&&g.level<maxLevel?'<br>さらに成長するなら '+stages[g.stageId-1].name+' へ':'')+'</p>'+(win?'<p><em>生存報酬 ◆ 覚醒の欠片 +'+g.reward+'</em><br>残り '+balance(p)+' 個 ／ 累計 '+p.shards+' 個</p>':'')+treeLink(p)+'<br>'+buttons('再挑戦','start('+g.stageId+')','stageMenu()','ステージ選択')+'<div class="keyHelp">Enter で再挑戦　／　Esc でステージ選択</div>'+'<br><button onclick="home()">キャラ選択</button>')
  if(win)victoryScene(g)

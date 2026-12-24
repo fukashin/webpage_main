@@ -2,6 +2,7 @@
 layout: base.njk
 ogType: article
 ---
+{%- set wr = (ranking.periods[0].items if ranking.periods.length else []) | rankOf(work.slug) %}
 <main class="wrap work-page">
   <p class="crumb mono">{% if work.archive %}<a href="{{ '/archive/' | url }}">&larr; archive</a>{% else %}<a href="{{ '/' | url }}#works">&larr; works</a>{% endif %} / {{ work.title }}</p>
 
@@ -11,7 +12,7 @@ ogType: article
       <h1>{{ work.title }}</h1>
       <p class="lead">{{ work.summary }}</p>
       {%- if work.play %}
-      <p class="work-play"><a class="btn" href="{{ work.play | url if work.play.startsWith('/') else work.play }}"{% if not work.play.startsWith('/') %} target="_blank" rel="noopener"{% endif %}>遊ぶ ▶</a>{% if work.statusLabel %} <span class="mono work-status">{{ work.statusLabel }}</span>{% endif %}</p>
+      <p class="work-play"><a class="btn" href="{{ work.play | url if work.play.startsWith('/') else work.play }}"{% if not work.play.startsWith('/') %} target="_blank" rel="noopener"{% endif %}>遊ぶ ▶</a>{% if work.statusLabel %} <span class="mono work-status">{{ work.statusLabel }}</span>{% endif %}{% if wr %} <span class="mono work-plays">今週 {{ wr.n }}回遊ばれました（{{ wr.rank }}位）</span>{% endif %}</p>
       {%- endif %}
     </div>
   </div>
@@ -46,6 +47,15 @@ ogType: article
         {%- endfor %}
       </div>
       {%- endif %}
+    </section>
+    {%- endif %}
+
+    {%- if work.play and boards[work.slug] %}
+    <section id="records" data-scores="{{ site.countApi }}" data-game="{{ work.slug }}">
+      <h2 class="mono">// みんなの記録（今週）</h2>
+      <div class="rec-boards" data-boards><p class="rec-none">読みこんでいます…</p></div>
+      <p class="rec-you" data-you hidden>あなたのあだ名は「<b data-name></b>」です。<button type="button" class="rec-btn" data-reroll>あだ名を引き直す</button><button type="button" class="rec-btn" data-forget>自分の記録を消す</button></p>
+      <p class="link-note">きょうをふくむ直近7日間の、いちばんよい記録で並べています。名前は自動で付くあだ名です。</p>
     </section>
     {%- endif %}
 

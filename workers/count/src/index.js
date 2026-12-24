@@ -1,11 +1,13 @@
 // count.civildot.dev — 各ゲーム共通の「遊ばれた回数」と「いま◯人」の受け口（決まりは docs/集計のしかた.md）
-// 記録するのは「日付・作品名・回数」と「作品名・タブの使い捨て番号・最後の合図の時刻」だけ。IP・名前・Cookie は残さない。
+// 記録するのは「日付・作品名・回数」と「作品名・タブの使い捨て番号・最後の合図の時刻」、
+// ゲームの記録（スコア）が出たときの「作品名・板・値・日付・ブラウザの番号・自動のあだ名」だけ。IP・名前・Cookie は残さない。
 import CLIENT from "./client/c.js";
+import { BOARDS, nameOf } from "./boards.mjs";
 
 const LIVE_SEC = 120;          // この秒数、合図がなければ「いま◯人」から外す
-const PERIODS = [              // ランキングの期間（日本時間の昨日までの◯日）
+const PERIODS = [              // ランキングの期間（日本時間の昨日までの◯日）。▲▼ は、同じ長さだけ前の順位とくらべる（7d なら1週間前）
   { key: "1d", days: 1 },
-  { key: "7d", days: 7 },
+  { key: "7d", days: 7 },         // サイトに出すのはこれ（2026-12-24 ユーザー「1週間ごとにしよう」）
   { key: "30d", days: 30 },
 ];
 
@@ -53,8 +55,16 @@ async function readSignal(req, env) {
 const upsertLive = (env, g, id, now) =>
   env.DB.prepare("INSERT INTO live (g, id, t) VALUES (?1, ?2, ?3) ON CONFLICT (g, id) DO UPDATE SET t = ?3").bind(g, id, now);
 
+// 短い間に送りすぎる所を止める（IP は Cloudflare の中で数えるのに使うだけで、残さない）
+async function tooMany(req, env) {
+  if (!env.LIMIT) return false;
+  const { success } = await env.LIMIT.limit({ key: req.headers.get("cf-connecting-ip") || "-" });
+  return !success;
+}
+
 async function signal(req, env, kind) {
   if (!fromAllowedSite(req, env)) return empty(403);
+  if (kind === "play" && (await tooMany(req, env))) return empty(429);
   const b = await readSignal(req, env);
   if (!b) return empty(400);
   const now = Math.floor(Date.now() / 1000);
@@ -158,15 +168,146 @@ async function onair(env, ctx) {
   return json(data, 200, head);
 }
 
-// 公開してよいのは順位と前回の順位だけ（回数は出さない）
+// ---------- 人の記録（スコア） ----------
+const SCORE_PERIODS = { "7d": 7, "30d": 30, all: 0 }; // きょうをふくむ直近◯日。all は歴代
+const sinceDay = (p) => (SCORE_PERIODS[p] ? jstDay(Date.now(), -(SCORE_PERIODS[p] - 1)) : "0000-00-00");
+const isBid = (x) => typeof x === "string" && /^[0-9a-f]{16}$/.test(x);
+const better = (def) => (def.order === "low" ? { fn: "MIN", dir: "ASC", op: "<" } : { fn: "MAX", dir: "DESC", op: ">" });
+const boardOf = (g, b) => (Object.hasOwn(BOARDS, g) && Object.hasOwn(BOARDS[g], b) ? BOARDS[g][b] : null);
+
+async function readBody(req) {
+  const text = await req.text();
+  if (text.length > 300) return null;
+  try { const b = JSON.parse(text); return b && typeof b === "object" && isBid(b.id) ? b : null; } catch { return null; }
+}
+
+/** 直近7日の、その板での自分の順位（同じ値は同じ順位）。記録が無ければ null */
+async function myPlace(env, g, b, bid) {
+  const { fn, op } = better(boardOf(g, b));
+  const r = await env.DB.prepare(
+    `WITH t AS (SELECT bid, ${fn}(v) AS v FROM scores WHERE g = ?1 AND b = ?2 AND day >= ?3 GROUP BY bid), m AS (SELECT v FROM t WHERE bid = ?4)
+     SELECT (SELECT v FROM m) AS v, (SELECT COUNT(*) FROM t) AS total, 1 + (SELECT COUNT(*) FROM t WHERE v ${op} (SELECT v FROM m)) AS rank`,
+  ).bind(g, b, sinceDay("7d"), bid).first();
+  return r && r.v != null ? { rank: r.rank, total: r.total, v: r.v } : null;
+}
+
+async function topOf(env, g, b, period, limit) {
+  const { fn, dir } = better(boardOf(g, b));
+  const { results } = await env.DB.prepare(
+    `SELECT p.name AS name, ${fn}(s.v) AS v, COUNT(*) OVER () AS total FROM scores s JOIN players p ON p.bid = s.bid
+     WHERE s.g = ?1 AND s.b = ?2 AND s.day >= ?3 GROUP BY s.bid ORDER BY v ${dir}, MIN(s.day), s.bid LIMIT ?4`,
+  ).bind(g, b, sinceDay(period), limit).all();
+  const top = [];
+  results.forEach((r, i) => top.push({ rank: i && top[i - 1].v === r.v ? top[i - 1].rank : i + 1, name: r.name, v: r.v }));
+  return { total: results.length ? results[0].total : 0, top };
+}
+
+const savePlayer = (env, bid, name) =>
+  env.DB.prepare("INSERT INTO players (bid, name) VALUES (?1, ?2) ON CONFLICT (bid) DO UPDATE SET name = ?2 WHERE name <> ?2").bind(bid, name);
+
+async function score(req, env) {
+  if (!fromAllowedSite(req, env)) return empty(403);
+  const m = await readBody(req);
+  const def = m && typeof m.g === "string" && typeof m.b === "string" ? boardOf(m.g, m.b) : null;
+  const name = m && nameOf(m.n);
+  if (!def || !name || !Number.isInteger(m.v) || m.v < def.min || m.v > def.max) return empty(400);
+  if (await tooMany(req, env)) return empty(429);
+  await env.DB.batch([
+    savePlayer(env, m.id, name),
+    env.DB.prepare(`INSERT INTO scores (g, b, day, bid, v) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (g, b, day, bid) DO UPDATE SET v = ?5 WHERE ?5 ${better(def).op} v`)
+      .bind(m.g, m.b, jstDay(), m.id, m.v),
+  ]);
+  const [me, t] = await Promise.all([myPlace(env, m.g, m.b, m.id), topOf(env, m.g, m.b, "7d", 1)]);
+  const { label, kind, unit } = def;
+  return json({ name, board: { label, kind, unit }, me, first: t.top[0] || null }, 200, { "cache-control": "no-store" });
+}
+
+/** 自分の記録（作品ページの「あなた」）。番号はアドレスに乗せないため、POST で受ける */
+async function mine(req, env) {
+  if (!fromAllowedSite(req, env)) return empty(403);
+  const m = await readBody(req);
+  if (!m || !Object.hasOwn(BOARDS, m.g)) return empty(400);
+  if (await tooMany(req, env)) return empty(429);
+  const ids = Object.keys(BOARDS[m.g]);
+  const [p, ...places] = await Promise.all([
+    env.DB.prepare("SELECT name FROM players WHERE bid = ?1").bind(m.id).first(),
+    ...ids.map((b) => myPlace(env, m.g, b, m.id)),
+  ]);
+  return json({ name: p ? p.name : null, boards: Object.fromEntries(ids.map((b, i) => [b, places[i]])) }, 200, { "cache-control": "no-store" });
+}
+
+/** あだ名の引き直し（記録のある人だけ） */
+async function rename(req, env) {
+  if (!fromAllowedSite(req, env)) return empty(403);
+  const m = await readBody(req);
+  const name = m && nameOf(m.n);
+  if (!name) return empty(400);
+  if (await tooMany(req, env)) return empty(429);
+  await env.DB.prepare("UPDATE players SET name = ?2 WHERE bid = ?1").bind(m.id, name).run();
+  return json({ name }, 200, { "cache-control": "no-store" });
+}
+
+/** このブラウザの記録とあだ名を、全部消す */
+async function forget(req, env) {
+  if (!fromAllowedSite(req, env)) return empty(403);
+  const m = await readBody(req);
+  if (!m) return empty(400);
+  if (await tooMany(req, env)) return empty(429);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM scores WHERE bid = ?1").bind(m.id),
+    env.DB.prepare("DELETE FROM players WHERE bid = ?1").bind(m.id),
+  ]);
+  return json({ ok: true }, 200, { "cache-control": "no-store" });
+}
+
+const publicBoard = (id, d) => ({ id, label: d.label, kind: d.kind, order: d.order, unit: d.unit });
+
+async function scores(url, env) {
+  const g = url.searchParams.get("g"), p = url.searchParams.get("p") || "7d";
+  if (!Object.hasOwn(BOARDS, g) || !Object.hasOwn(SCORE_PERIODS, p)) return json({ error: "unknown game or period" }, 404);
+  const boards = await Promise.all(Object.entries(BOARDS[g]).map(async ([b, d]) => ({ ...publicBoard(b, d), ...(await topOf(env, g, b, p, 10)) })));
+  return json({ g, period: p, boards }, 200, { "cache-control": "public, max-age=60" });
+}
+
+/** トップの「みんなの記録」: 作品ごとに、記録のあるいちばん上の板の3位まで（直近7日） */
+async function records(env) {
+  const { results } = await env.DB.prepare("SELECT DISTINCT g, b FROM scores WHERE day >= ?1").bind(sinceDay("7d")).all();
+  const list = Object.entries(BOARDS).map(([g, bs]) => [g, Object.keys(bs).find((b) => results.some((r) => r.g === g && r.b === b))]).filter(([, b]) => b);
+  const out = await Promise.all(list.map(async ([g, b]) => ({ g, board: publicBoard(b, BOARDS[g][b]), ...(await topOf(env, g, b, "7d", 3)) })));
+  return json({ period: "7d", games: out }, 200, { "cache-control": "public, max-age=60" });
+}
+
+/** だれが読んでも同じ答えを、sec 秒だけ取っておく（トップを見る人が増えても、D1 を読む回数を増やさない） */
+async function kept(ctx, name, sec, make) {
+  const key = new Request("https://count.civildot.dev/cache/" + name);
+  const hit = await caches.default.match(key);
+  if (hit) {
+    const { until, status, body } = await hit.json();
+    if (until > Date.now()) return json(body, status, { "cache-control": "public, max-age=" + sec });
+  }
+  const res = await make();
+  if (res.status === 200) {
+    const body = await res.clone().json();
+    ctx.waitUntil(caches.default.put(key, json({ until: Date.now() + sec * 1000, status: 200, body }, 200, { "cache-control": "public, max-age=" + sec })));
+  }
+  return res;
+}
+
+// 公開するのは、順位・前の順位・その期間に遊ばれた回数（2026-12-24 から回数も出す。ユーザー「どれくらい遊ばれているか…サイトとして表記」）
 async function ranking(env) {
   const top = await env.DB.prepare("SELECT MAX(day) AS day FROM ranks").first();
   if (!top || !top.day) return json({ updated: null, periods: [] }, 200, { "cache-control": "public, max-age=300" });
   const { results } = await env.DB.prepare("SELECT period, g, rank, prev FROM ranks WHERE day = ?1 ORDER BY rank").bind(top.day).all();
-  const periods = PERIODS.map((p) => ({
+  const sums = await Promise.all(PERIODS.map((p) =>
+    env.DB.prepare("SELECT g, SUM(n) AS n FROM plays WHERE day BETWEEN ?1 AND ?2 GROUP BY g").bind(addDays(top.day, -(p.days - 1)), top.day).all()));
+  const periods = PERIODS.map((p, i) => ({
     key: p.key,
     days: p.days,
-    items: results.filter((r) => r.period === p.key).map((r) => ({ slug: r.g, rank: r.rank, prev: r.prev })),
+    from: addDays(top.day, -(p.days - 1)),
+    items: results.filter((r) => r.period === p.key).map((r) => {
+      const s = sums[i].results.find((x) => x.g === r.g);
+      return { slug: r.g, rank: r.rank, prev: r.prev, n: s ? s.n : 0 };
+    }),
   }));
   return json({ updated: top.day, periods }, 200, { "cache-control": "public, max-age=300" });
 }
@@ -185,16 +326,19 @@ async function daily(req, url, env) {
 // 毎日: 日本時間の昨日までで順位を付けて ranks に残す（前の日の順位と比べるため）
 async function buildRanking(env, day = jstDay(Date.now(), -1)) {
   const list = games(env);
-  const prevDay = addDays(day, -1);
-  const prevRows = (await env.DB.prepare("SELECT period, g, rank FROM ranks WHERE day = ?1").bind(prevDay).all()).results;
+  const rowsOf = async (d) => (await env.DB.prepare("SELECT period, g, rank FROM ranks WHERE day = ?1").bind(d).all()).results;
+  const lastRows = await rowsOf(addDays(day, -1));
   const stmts = [env.DB.prepare("DELETE FROM ranks WHERE day = ?1").bind(day)];
   for (const p of PERIODS) {
     const from = addDays(day, -(p.days - 1));
     const { results } = await env.DB.prepare("SELECT g, SUM(n) AS n FROM plays WHERE day BETWEEN ?1 AND ?2 GROUP BY g").bind(from, day).all();
-    const prevOf = (g) => { const r = prevRows.find((x) => x.period === p.key && x.g === g); return r ? r.rank : null; };
+    const find = (rows, g) => { const r = rows.find((x) => x.period === p.key && x.g === g); return r ? r.rank : null; };
+    const beforeRows = p.days === 1 ? lastRows : await rowsOf(addDays(day, -p.days));
+    const prevOf = (g) => find(beforeRows, g);      // ▲▼ 用: 1つ前の期間
+    const lastOf = (g) => find(lastRows, g) || 999; // 同点のとき: きのう上だった方
     const rows = results.filter((r) => list.includes(r.g) && r.n > 0);
-    // 回数が同じときは、前回上だった方、次に GAMES の順
-    rows.sort((a, b) => b.n - a.n || (prevOf(a.g) || 999) - (prevOf(b.g) || 999) || list.indexOf(a.g) - list.indexOf(b.g));
+    // 回数が同じときは、きのう上だった方、次に GAMES の順
+    rows.sort((a, b) => b.n - a.n || lastOf(a.g) - lastOf(b.g) || list.indexOf(a.g) - list.indexOf(b.g));
     rows.forEach((r, i) => {
       stmts.push(env.DB.prepare("INSERT INTO ranks (day, period, g, rank, prev) VALUES (?1, ?2, ?3, ?4, ?5)")
         .bind(day, p.key, r.g, i + 1, prevOf(r.g)));
@@ -224,6 +368,10 @@ export default {
         if (path === "/v1/play") return await signal(req, env, "play");
         if (path === "/v1/beat") return await signal(req, env, "beat");
         if (path === "/v1/leave") return await signal(req, env, "leave");
+        if (path === "/v1/score") return await score(req, env);
+        if (path === "/v1/mine") return await mine(req, env);
+        if (path === "/v1/name") return await rename(req, env);
+        if (path === "/v1/forget") return await forget(req, env);
         return empty(404);
       }
       if (req.method === "GET" || req.method === "HEAD") {
@@ -233,10 +381,12 @@ export default {
         if (path === "/v1/live") return await live(url, env);
         if (path === "/v1/ranking") return await ranking(env);
         if (path === "/v1/visitors") return await visitors(env);
+        if (path === "/v1/records") return await kept(ctx, "records", 60, () => records(env));
+        if (path === "/v1/scores") return await scores(url, env);
         if (path === "/v1/daily") return await daily(req, url, env);
         if (path === "/v1/onair") return await onair(env, ctx);
         if (path === "/") {
-          return new Response("civildot count v1 — https://civildot.dev/\n遊ばれた回数（1日1回）と、いま遊んでいる人数、サイトの訪問者の数を数える受け口です。名前・IPアドレス・Cookie は記録しません。\n", { headers: { "content-type": "text/plain; charset=utf-8", ...cors } });
+          return new Response("civildot count v1 — https://civildot.dev/\n遊ばれた回数（1日1回）と、いま遊んでいる人数、サイトの訪問者の数、ゲームの記録（自動のあだ名つき）を受ける所です。名前・IPアドレス・Cookie は記録しません。\n", { headers: { "content-type": "text/plain; charset=utf-8", ...cors } });
         }
       }
       return empty(404);
