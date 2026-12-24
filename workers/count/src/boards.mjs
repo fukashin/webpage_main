@@ -18,7 +18,7 @@ export const BOARDS = {
   },
   "tokyo-rift": {
     kills: count("1回の出撃で倒した数", "体", 99999),
-    wins: count("異変を鎮圧した回数", "回", 9999),
+    wins: count("1キャラでの鎮圧回数", "回", 9999),
   },
   "voice-tact": {
     wins: count("ひとりで勝った回数", "回", 9999),
