@@ -12,7 +12,7 @@ ogType: article
       <h1>{{ work.title }}</h1>
       <p class="lead">{{ work.summary }}</p>
       {%- if work.play %}
-      <p class="work-play"><a class="btn" href="{{ work.play | url if work.play.startsWith('/') else work.play }}"{% if not work.play.startsWith('/') %} target="_blank" rel="noopener"{% endif %}>遊ぶ ▶</a>{% if work.statusLabel %} <span class="mono work-status">{{ work.statusLabel }}</span>{% endif %}{% if wr %} <span class="mono work-plays">今週 {{ wr.n }}回遊ばれました（{{ wr.rank }}位）</span>{% endif %}</p>
+      <p class="work-play"><a class="btn" href="{{ work.play | url if work.play.startsWith('/') else work.play }}"{% if not work.play.startsWith('/') %} target="_blank" rel="noopener"{% endif %}>遊ぶ ▶</a>{% if work.statusLabel %} <span class="mono work-status">{{ work.statusLabel }}</span>{% endif %}<span class="mono work-plays"{% if not wr %} hidden{% endif %}>{% if wr %}<span>今週 {{ wr.n }}回（{{ wr.rank }}位）</span>{% endif %}<span data-total="{{ work.slug }}" hidden></span></span></p>
       {%- endif %}
     </div>
   </div>

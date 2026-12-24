@@ -83,7 +83,7 @@ bodyClass: top
               <span class="now-body">
                 <b>{{ w.title }}</b>
                 <small>{{ w.tagline or w.summary }}</small>
-                <span class="now-tags mono">{% if t.rank %}<span class="now-n">今週 {{ t.n }}回</span>{% if t.prev and t.rank < t.prev %}<em class="mv up" aria-label="先週 {{ t.prev }}位から上がった">▲{{ t.prev - t.rank }}</em>{% elif t.prev and t.rank > t.prev %}<em class="mv down" aria-label="先週 {{ t.prev }}位から下がった">▼{{ t.rank - t.prev }}</em>{% endif %}{% else %}<span class="now-n">おすすめ</span>{% endif %}{% if w.author %}<span>作者 {{ w.author }}</span>{% endif %}<em class="mv live" data-live="{{ w.slug }}" hidden></em></span>
+                <span class="now-tags mono">{% if t.rank %}<span class="now-n">今週 {{ t.n }}回</span>{% if t.prev and t.rank < t.prev %}<em class="mv up" aria-label="先週 {{ t.prev }}位から上がった">▲{{ t.prev - t.rank }}</em>{% elif t.prev and t.rank > t.prev %}<em class="mv down" aria-label="先週 {{ t.prev }}位から下がった">▼{{ t.rank - t.prev }}</em>{% endif %}{% else %}<span class="now-n">おすすめ</span>{% endif %}<span data-total="{{ w.slug }}" hidden></span>{% if w.author %}<span>作者 {{ w.author }}</span>{% endif %}<em class="mv live" data-live="{{ w.slug }}" hidden></em></span>
               </span>
               <span class="now-go mono">遊ぶ<i aria-hidden="true">▶</i></span>
             </a>
@@ -114,7 +114,7 @@ bodyClass: top
           {%- set wr = week | rankOf(w.slug) %}
           <li class="gcard">
             <a class="gcard-play" href="{{ w.play | url }}"{% if ext %} target="_blank" rel="noopener"{% endif %}>
-              <span class="gcard-img"><img src="{{ w.image | url }}" alt="" loading="lazy"{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}>{% if w.statusLabel %}<span class="gcard-status mono">{{ w.statusLabel }}</span>{% endif %}<em class="mv live" data-live="{{ w.slug }}" hidden></em>{% if wr %}<span class="gcard-n mono">今週 {{ wr.n }}回</span>{% endif %}</span>
+              <span class="gcard-img"><img src="{{ w.image | url }}" alt="" loading="lazy"{% if w.imagePos %} style="object-position: {{ w.imagePos }}"{% endif %}>{% if w.statusLabel %}<span class="gcard-status mono">{{ w.statusLabel }}</span>{% endif %}<em class="mv live" data-live="{{ w.slug }}" hidden></em><span class="gcard-n mono"{% if not wr %} hidden{% endif %}>{% if wr %}<span>今週 {{ wr.n }}回</span>{% endif %}<span data-total="{{ w.slug }}" hidden></span></span></span>
               <b>{{ w.title }}</b>
               <small>{{ w.tagline or w.summary }}</small>
             </a>

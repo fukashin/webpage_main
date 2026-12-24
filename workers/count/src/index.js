@@ -93,6 +93,13 @@ async function live(url, env) {
   return json({ now }, 200, head);
 }
 
+/** 作品ごとの、数え始めてからの累計（0 回の作品は入れない） */
+async function totals(env) {
+  const { results } = await env.DB.prepare("SELECT g, n FROM totals").all();
+  const list = games(env);
+  return json({ totals: Object.fromEntries(results.filter((r) => list.includes(r.g) && r.n > 0).map((r) => [r.g, r.n])) }, 200, { "cache-control": "public, max-age=60" });
+}
+
 // 町のにぎわい: いまサイトを開いているタブの数と、きょう（日本時間）来たブラウザの数（同じブラウザは1日1回）と、その累計
 async function visitors(env) {
   const since = Math.floor(Date.now() / 1000) - LIVE_SEC;
@@ -381,6 +388,7 @@ export default {
         if (path === "/v1/live") return await live(url, env);
         if (path === "/v1/ranking") return await ranking(env);
         if (path === "/v1/visitors") return await visitors(env);
+        if (path === "/v1/totals") return await kept(ctx, "totals", 60, () => totals(env));
         if (path === "/v1/records") return await kept(ctx, "records", 60, () => records(env));
         if (path === "/v1/scores") return await scores(url, env);
         if (path === "/v1/daily") return await daily(req, url, env);

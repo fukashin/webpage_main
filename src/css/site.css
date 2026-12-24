@@ -900,6 +900,7 @@ html.gate-on .gate-ring circle { animation: gateRing var(--gate-wait, 5s) linear
 .now-n { color: var(--accent); }
 .now-tags .mv { padding: 0 7px; font-size: 10.5px; }
 .gcard-n { position: absolute; left: 8px; bottom: 8px; padding: 2px 7px; background: rgba(17,18,20,.85); color: #fff; font-size: 10.5px; }
+.gcard-n span + span, .work-plays span + span { margin-left: 10px; }
 .work-plays { margin-left: 10px; font-size: 12.5px; color: var(--accent); }
 .rec { margin-top: 34px; }
 .rec-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 12px; }

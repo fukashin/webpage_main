@@ -151,8 +151,8 @@ gtag('config', '{{ site.ga4 }}');
   </div>
 </footer>
 <script src="{{ '/js/site.js' | url }}" defer></script>
-{%- if (work and work.play and boards[work.slug]) or page.url == '/' %}
-<script src="{{ '/js/records.js' | url }}" defer></script>
+{%- if (work and work.play) or page.url == '/' %}
+<script src="{{ '/js/records.js' | url }}?v=2" data-api="{{ site.countApi }}" defer></script>
 {%- endif %}
 {%- if site.countApi %}
 {#- 訪問者を数える（作品名 site。同じブラウザは1日1回・いま開いているタブの数。名前・IP・Cookie は扱わない。http や手元では数えない） #}

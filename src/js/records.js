@@ -2,6 +2,7 @@
 // 記録が無いとき・読めないときは、トップの枠は出さない。あだ名は受け口が決まった言葉で作った物だけ。
 (function () {
   if (!window.fetch) return;
+  var API = document.currentScript.getAttribute('data-api');
   var KEY = 'civildot-player';
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function show(b, v) {
@@ -22,6 +23,18 @@
     });
     return ol;
   }
+
+  // ---------- 遊ばれた回数の累計（トップの札と作品ページ。まだ0回の作品は出さない） ----------
+  var sums = document.querySelectorAll('[data-total]');
+  if (sums.length) get(API + '/v1/totals').then(function (d) {
+    if (!d || !d.totals) return;
+    sums.forEach(function (m) {
+      var n = d.totals[m.getAttribute('data-total')];
+      if (!n) return;
+      m.textContent = '累計 ' + n.toLocaleString('ja-JP') + '回';
+      m.hidden = false; m.parentNode.hidden = false;
+    });
+  }).catch(function () {});
 
   // ---------- トップ: 作品ごとに3位まで ----------
   var home = document.querySelector('[data-records]');
