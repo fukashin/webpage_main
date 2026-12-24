@@ -1,9 +1,9 @@
 // 練習の相手のペア（相手の人＋相手の AI。どちらもお金のかからないプログラム）。
 // 自分たちの合言葉で話し、こちらの「じかの命令」を聞いて逃げる・迎えうつ。こちらの合言葉も、何回も使うと見破る
-import { alive, at, byId, cellName, dist, inRange, KINDS, pieceOf, setOrder, X, Y, W, H, visibleFoes, baseOf, isRanged, heldBy, gunWait, fireGun, escapeCell } from "./rules.js?v=ba472f39";
-import { apply, backCell, bowSpot } from "./orders.js?v=ba472f39";
-import { Ears } from "./ears.js?v=ba472f39";
-import { kindName } from "./speech.js?v=ba472f39";
+import { alive, at, byId, cellName, dist, inRange, KINDS, pieceOf, setOrder, X, Y, W, H, visibleFoes, baseOf, isRanged, heldBy, gunWait, fireGun, escapeCell } from "./rules.js?v=d6dbbd23";
+import { apply, backCell, bowSpot } from "./orders.js?v=d6dbbd23";
+import { Ears } from "./ears.js?v=d6dbbd23";
+import { kindName } from "./speech.js?v=d6dbbd23";
 
 export const WORDS = ["あらし", "こおり", "いなずま", "かげろう", "つむじかぜ", "なだれ", "ほたる", "すずめ", "かざぐるま", "たつまき"];
 export const LEVELS = { // gun: 大砲が撃てるようになってから、ねらい始めるまでの秒
@@ -11,6 +11,9 @@ export const LEVELS = { // gun: 大砲が撃てるようになってから、ね
   mid: { name: "すこし手ごわい", every: [9, 14], react: 2.5, decode: 4, dodge: 0.6, gun: 20, flank: 0.2, look: 3.6 },
   normal: { name: "ふつう", every: [8, 12], react: 2.0, decode: 3, dodge: 0.8, gun: 10, flank: 0.35, look: 2.8 },
   hard: { name: "つよい", every: [6, 9], react: 1.5, decode: 3, dodge: 0.9, gun: 4, flank: 0.5, look: 2.2 },
+  // ここから下の動きは oni.mjs。need: 味方がどれだけ強ければ攻めるか（倍）
+  super: { name: "とてもつよい", every: [6, 9], react: 1.5, decode: 3, dodge: 0.8, gun: 6, flank: 0.4, look: 2.6, need: 0.8, smart: true },
+  oni: { name: "鬼", every: [4, 6], react: 0.7, decode: 2, dodge: 1, gun: 0, flank: 0.7, look: 1.2, need: 1.2, smart: true },
 };
 const sig = (cmds) => cmds.map((c) => `${c.kind}:${c.act}:${c.cell ?? c.dir ?? ""}`).join(",");
 
@@ -86,6 +89,8 @@ export class Rival {
   decide() {
     const G = this.G, king = pieceOf(G, this.team, "sho"), foes = this.theirs(); if (!king) return;
     const home = baseOf(G, this.team).at, close = foes.filter((e) => dist(e.at, king.at) <= 2 || dist(e.at, home) <= 2).length;
+    const T = G.tower, taker = T && T.team !== this.team && !close && this.R() < 0.5 && this.strikers().sort((a, b) => dist(a.at, T.at) - dist(b.at, T.at))[0];
+    if (taker) { this.talk({ who: "rh", text: `${kindName(taker.kind)}、やぐらを取れ！` }); this.later(this.L.react, () => setOrder(G, taker.id, { type: "move", to: T.at })); return; }
     const R = this.R(), plan = G.goal === "hold" ? (R < 0.3 ? "raid" : R < 0.6 ? "rush" : R < 0.8 ? "push" : "snipe") : G.goal === "rush" && R < 0.35 ? "guard" : close ? (R < 0.6 ? "guard" : R < 0.8 ? "back" : "rush") : !foes.length ? (R < 0.5 ? "push" : "raid") : R < 0.3 ? "rush" : R < 0.55 ? "snipe" : R < 0.85 ? "push" : R < 0.93 ? "raid" : "guard";
     const cmds = this.plan(plan); if (!cmds.length) return;
     const direct = this.R() < 0.25 || !this.code;
@@ -143,7 +148,7 @@ export class Rival {
     const G = this.G;
     for (const c of cmds) {
       if (c.act === "gun") { for (const p of this.mine()) if (dist(p.at, c.cell) <= 1) { const to = escapeCell(G, p, c.cell); if (to != null) setOrder(G, p.id, { type: "move", to, run: true }); } continue; } // 大砲の声が聞こえたら、散る
-      if (["face", "dodge"].includes(c.act)) continue;
+      if (["face", "dodge", "step", "wave", "giant"].includes(c.act)) continue;
       if (["all", "front", "rear"].includes(c.kind)) { if (c.act === "attack" || c.act === "go" || c.act === "base") {
         // 「みんなで来る」なら、大将も前に出てくる。見つけていれば、みんなで大将をねらう
         const k = this.theirs().find((f) => f.kind === "sho"); if (k) { apply(G, this.team, this.mine().filter((p) => p.kind !== "sho").map((p) => ({ kind: p.kind, cell: k.at, act: "attack" }))); continue; }

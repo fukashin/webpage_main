@@ -1,5 +1,5 @@
 // オンライン対戦の線（ブラウザー側）。切れたら、同じ席につなぎ直す。席の札（token）は、この画面の中だけにおぼえる
-import { SITE, NET_URL, NETV } from "./site.js?v=ba472f39";
+import { SITE, NET_URL, NETV } from "./site.js?v=d6dbbd23";
 const KEY = "voice-tact.seat";
 // つなぐ先。サイト版は対戦のサーバー、手元はこのサーバー。?net=ws://127.0.0.1:… は、この PC での試し用
 const HERE = /^(127\.0\.0\.1|localhost)$/.test(location.hostname), T = HERE && new URLSearchParams(location.search).get("net");
