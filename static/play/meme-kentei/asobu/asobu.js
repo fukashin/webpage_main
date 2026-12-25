@@ -1,11 +1,11 @@
 // プレイ画面: はじめる → お手本の音程バー → あなたの番（自分の音程バーが動く） → 一致度 → おわり   ?m=<id>
-import { h, loadData, mark, saveBest, canTry, hasRef, draftBar } from "../lib/common.js";
-import { loadRef, play, stopAll, joinTakes, wavBlob, download, audioCtx, beep } from "../lib/audio.js";
-import { mic, listenFloor, yourTurn } from "../lib/live.js";
-import { Lane } from "../lib/lane.js";
-import { judge, refSig } from "../lib/judge.js";
-import { rankName } from "../lib/score.js";
-import { ME } from "../lib/next.js";
+import { h, loadData, mark, saveBest, canTry, hasRef, draftBar } from "../lib/common.js?v=36205f6e";
+import { loadRef, play, stopAll, joinTakes, wavBlob, download, audioCtx, beep } from "../lib/audio.js?v=36205f6e";
+import { mic, listenFloor, yourTurn } from "../lib/live.js?v=36205f6e";
+import { Lane } from "../lib/lane.js?v=36205f6e";
+import { judge, refSig } from "../lib/judge.js?v=36205f6e";
+import { rankName } from "../lib/score.js?v=36205f6e";
+import { ME } from "../lib/next.js?v=36205f6e";
 
 const DIR = "../meme", app = document.getElementById("app");
 const q = new URLSearchParams(location.search), embed = q.has("embed");
@@ -40,7 +40,7 @@ function start(ref) {
     turn.replaceChildren(label); turn.classList.toggle("hide", !label); line.classList.toggle("hide", s === "done");
     under.replaceChildren(...kids.flat().filter(Boolean));
   }
-  const note = ref.source === "karioto" ? "お手本は機械で作った仮の音です。声色は一致度に入れません。" : `お手本: ${m.otehon ?? "このゲームのために録った声"}`;
+  const note = ref.source === "karioto" ? "お手本は機械で作った仮の音です。声の質は一致度に入れません。" : `お手本: ${m.otehon ?? "このゲームのために録った声"}`;
 
   function title(msg) {
     run++; lane.reset();
@@ -74,7 +74,7 @@ function start(ref) {
     const hint = h("p", { class: "hint" }, "声が出たら、バーが動きだします");
     set("you", 1, "どうぞ！", hint, h("button", { id: "btnStop", onclick: () => turnNow?.stop() }, "言い終わった"));
     onKey = () => turnNow?.stop();
-    turnNow = yourTurn(ref, quiet, (f) => { if (!alive() || f.t == null) return; if (hint.textContent[0] === "声") hint.textContent = "いい声。そのまま最後まで！"; lane.add(f.t, f.semi); });
+    turnNow = yourTurn(ref, quiet, m.type === "D" ? 2000 : 1000, (f) => { if (!alive() || f.t == null) return; if (hint.textContent[0] === "声") hint.textContent = "いい声。そのまま最後まで！"; lane.add(f.t, f.semi); });
     const r = await turnNow.promise; turnNow = null; onKey = null;
     if (!alive()) return;
     if (r.silent) return title("声が聞こえませんでした。マイクに近づいて、もう一回どうぞ。");
@@ -88,17 +88,17 @@ function start(ref) {
 
   // ---- 一致度 ----
   function done(out) {
-    const { res, kari, kouhyou, next } = out;
+    const { res, kari, show, keys, kouhyou, next } = out, marks = Object.fromEntries(show.map((k) => [k, res[k]]));
     let best = false;
-    if (!embed) { mark(m.id, "tamesu"); best = saveBest(m.id, { total: res.total, pitch: res.pitch, timing: res.timing, timbre: res.timbre, src: refSig(ref) }); }
-    window.memeLast = { total: res.total, pitch: res.pitch, timing: res.timing, timbre: res.timbre, kari, kouhyou, next, id: m.id };
+    if (!embed) { mark(m.id, "tamesu"); best = saveBest(m.id, { total: res.total, ...marks, src: refSig(ref) }); }
+    window.memeLast = { total: res.total, ...marks, kari, kouhyou, next, id: m.id };
     lane.settle(res);
-    const bar = (k) => h("div", { class: `bar ${k}${kari && k === "timbre" ? " ref" : ""}` }, h("span", {}, ME[k], kari && k === "timbre" && h("small", {}, "（参考）")), h("div", { class: "track" }, h("div", { class: "fill", "data-w": res[k] })), h("span", { class: "num" }, res[k]));
+    const bar = (k) => h("div", { class: `bar ${k}${!keys.includes(k) ? " ref" : ""}` }, h("span", {}, ME[k], !keys.includes(k) && h("small", {}, "（参考）")), h("div", { class: "track" }, h("div", { class: "fill", "data-w": res[k] })), h("span", { class: "num" }, res[k]));
     const num = h("span", {}, "0");
     let j = null; const joined = () => (j ??= joinTakes(out.ref, out.take));
     set("done", 2, "",
       h("div", { class: "res" },
-        h("div", {}, ["pitch", "timing", "timbre"].map(bar)),
+        h("div", {}, show.map(bar)),
         h("div", { class: "nextpoint", id: "nextpoint" }, h("p", { class: "kouhyou" }, kouhyou), h("h3", {}, next.clear ? "" : "次はここ: ", next.head), h("p", {}, next.why, next.clear ? "" : next.todo))),
       h("div", { class: "row acts" },
         h("button", { class: "main", id: "btnRetry", onclick: go }, "もう一回"),
@@ -107,7 +107,7 @@ function start(ref) {
         h("button", { class: "plain", id: "btnSave", onclick: () => download(wavBlob(joined().x, joined().sr), `meme_${m.id}_${res.total}.wav`) }, "くらべ音声を保存"),
         h("a", { href: learnUrl("kotsu") }, "コツを見直す")));
     pct.replaceChildren(h("span", { class: "k" }, "一致度"), h("span", { class: "v", id: "pct" }, num, h("small", {}, "%")), h("span", { class: "r" }, rankName(res.total), best && "・自己ベスト"));
-    pct.classList.remove("hide"); keys.classList.remove("hide");
+    pct.classList.remove("hide"); legend.classList.remove("hide");
     const t0 = performance.now(), my = run;
     const up = () => { const k = Math.min(1, (performance.now() - t0) / 1100); num.textContent = Math.round(res.total * (1 - (1 - k) ** 3)); if (k < 1 && my === run) requestAnimationFrame(up); };
     up();
@@ -116,10 +116,10 @@ function start(ref) {
     scrollTo(0, 0);
   }
   const pct = h("div", { class: "pct hide" });
-  const keys = h("div", { class: "keys hide" }, ...[["#d3d3da", "お手本"], ["#f3c400", "高さが合った所"], [css("--pitch"), "あなたの声"]].map(([c, t]) => h("span", {}, h("i", { style: `background:${c}` }), t)));
-  function set(s, ...a) { if (s !== "done") { pct.classList.add("hide"); keys.classList.add("hide"); } setBase(s, ...a); }
+  const legend = h("div", { class: "keys hide" }, ...[["#d3d3da", "お手本"], ["#f3c400", "高さが合った所"], [css("--pitch"), "あなたの声"]].map(([c, t]) => h("span", {}, h("i", { style: `background:${c}` }), t)));
+  function set(s, ...a) { if (s !== "done") { pct.classList.add("hide"); legend.classList.add("hide"); } setBase(s, ...a); }
 
-  app.append(h("div", { class: "bar0" }, !embed && h("a", { href: "../" }, "やめる"), h("span", { class: "sp" }), h("ol", { class: "phase" }, phases)), turn, line, pct, lane.c, keys, under);
+  app.append(h("div", { class: "bar0" }, !embed && h("a", { href: "../" }, "やめる"), h("span", { class: "sp" }), h("ol", { class: "phase" }, phases)), turn, line, pct, lane.c, legend, under);
   addEventListener("keydown", (e) => { if (e.code !== "Space" || e.repeat || e.target.closest?.("button, a") || !onKey) return; e.preventDefault(); onKey(); });
   addEventListener("pagehide", () => { run++; state = "gone"; mic.close(); });
   addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });

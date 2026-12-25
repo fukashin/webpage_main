@@ -1,5 +1,5 @@
 // 採点の結果から「次はここ」を 1 つだけ選ぶ（いちばん低い目のコツと、どうずれていたかを結びつける）
-export const ME = { pitch: "声の高さ", timing: "間", timbre: "声色" };
+export const ME = { pitch: "声の高さ", timing: "間", timbre: "声色", ikioi: "勢い", shitsukan: "質感" };
 const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1);
 
 // いちばん長い「声の切れ目」（秒）
@@ -26,12 +26,25 @@ function why(me, res) {
     if (U.semiRange > Math.max(4, R.semiRange * 1.7)) return "上がり下がりが大きすぎました。お手本はもっと平らです。";
     return "動かす大きさは足りています。上げる所と下げる所の順番がずれていました。";
   }
+  if (me === "ikioi") {
+    const mid = (a) => a.reduce((s, v, i) => s + v * i, 0) / Math.max(1e-6, a.reduce((s, v) => s + v, 0)) / a.length, a = mid(d.loudR), b = mid(d.loudU);
+    if (b < a - 0.06) return "前半に力が入りすぎました。お手本は、あとのほうが大きい声です。";
+    if (b > a + 0.06) return "後半に力が入りすぎました。お手本は、はじめのほうが大きい声です。";
+    return "声の大きい所と小さい所の場所が、お手本とずれていました。";
+  }
+  if (me === "shitsukan") {
+    if (d.roughU < d.roughR - 0.05) return "声がきれいすぎました。お手本は、もっとざらついた声です。";
+    if (d.roughU > d.roughR + 0.05) return "声がかすれすぎました。お手本は、もっと澄んだ声です。";
+    return "口の開け閉めの順番が、お手本とちがいました。";
+  }
   return "声の質がお手本とちがいました。口の形と、声の明るさを変えてみましょう。";
 }
 const GENERIC = {
   pitch: "声の譜面の線を、指でなぞりながら言ってみる。",
   timing: "お手本と同時に、小さく手をたたきながら言ってみる。",
   timbre: "口の開け方を大げさに変えて、いちばん近い声を探す。",
+  ikioi: "お手本の大きい所だけ、手をふり上げながら言ってみる。",
+  shitsukan: "はずかしさを捨てて、のどの力の入れ方を変えてみる。",
 };
 
 // keys: 採点に使った目（仮のお手本のときは声色を外す）

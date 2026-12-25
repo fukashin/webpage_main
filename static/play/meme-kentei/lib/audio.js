@@ -1,7 +1,7 @@
 // 音の読みこみ・再生・マイク録音（すべてブラウザーの中。録音はどこにも送らない）
-import { synthesize, SYN_SR } from "./synth.js";
-import { resample, analyze } from "./dsp.js";
-import { encodeWav } from "./wav.js";
+import { synthesize, SYN_SR } from "./synth.js?v=36205f6e";
+import { resample, analyze, analyzeWide } from "./dsp.js?v=36205f6e";
+import { encodeWav } from "./wav.js?v=36205f6e";
 
 let ctx = null;
 export function audioCtx() {
@@ -43,7 +43,7 @@ export async function loadRef(item, dir) {
   if (!x) return (item._ref = null);
   x = trimEdges(x, sr);
   const ref = { x, sr, buffer: toBuffer(x, sr), source, file, dur: x.length / sr };
-  ref.an = analyze(resample(x, sr));
+  ref.an = (item.type === "D" ? analyzeWide : analyze)(resample(x, sr));
   item._ref = ref;
   return ref;
 }

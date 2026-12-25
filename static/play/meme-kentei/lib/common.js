@@ -1,5 +1,5 @@
 // どの画面でも使う物: データの読みこみ・学んだ印・部品づくり
-import { isPublic, reasons, canTry } from "./rule.js";
+import { isPublic, reasons, canTry } from "./rule.js?v=36205f6e";
 
 // 文字はすべて textContent で入れる（JSON の中身を HTML として読まない）
 export function h(tag, attrs = {}, ...kids) {

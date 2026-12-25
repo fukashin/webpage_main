@@ -1,7 +1,7 @@
 // あなたの番: マイクの音を 20 ms ごとに見て、声の高さをその場で出す。声が出た所から時計を動かし、言い終わったら自分で止まる
-import { Mic, audioCtx, takeFromArray } from "./audio.js";
-import { SYN_SR, synthesize } from "./synth.js";
-import { resample, yinPitch } from "./dsp.js";
+import { Mic, audioCtx, takeFromArray } from "./audio.js?v=36205f6e";
+import { SYN_SR, synthesize } from "./synth.js?v=36205f6e";
+import { resample, yinPitch } from "./dsp.js?v=36205f6e";
 
 // 試験用（?test=1）: window.memeTest.push("ref" | 合成のレシピ | Float32Array) を、マイクの代わりに実際の速さで流す
 class FakeMic {
@@ -33,7 +33,7 @@ export function listenFloor() {
 
 // onFrame({ t: 声が出てからの秒（出るまでは null）, semi: 高さ（半音）か null, level })
 // 返り値の promise は { take } か { silent: true }。stop() で早く終えられる
-export function yourTurn(ref, floor, onFrame) {
+export function yourTurn(ref, floor, fmax, onFrame) {
   const sr = mic.sr, hop = Math.round(sr * 0.02), win = Math.ceil(sr * 0.066), len = ref.an.dur;
   const th = Math.max(0.006, floor * 3);
   let buf = new Float32Array(0), n = 0, on = 0, onset = null, lastLoud = 0, prev = null, done;
@@ -51,7 +51,7 @@ export function yourTurn(ref, floor, onFrame) {
       if (onset == null && on >= 2) onset = t - 0.04;
       let semi = null;
       if (onset != null && level > th * 0.7) {
-        const { f0, conf } = yinPitch(resample(w, sr), 2);
+        const { f0, conf } = yinPitch(resample(w, sr), 2, { fmax });
         if (f0[1] > 0 && conf[1] > 0.6) {
           semi = 12 * Math.log2(f0[1] / 110);
           if (prev != null) { if (semi - prev > 9) semi -= 12; else if (semi - prev < -9) semi += 12; }

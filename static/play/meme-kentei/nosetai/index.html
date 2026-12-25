@@ -4,94 +4,83 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="ミームの持ち主の方へ。許可をいただいてから載せ、いつでも取り下げられます。見本もさわれます。">
+<meta name="description" content="ミームの持ち主の方へ。送るのは音声・名前・短い説明文だけ。載せるのは無料で、いつでも取り下げられます。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ドットピア">
 <meta property="og:title" content="あなたのミームを載せませんか｜ミーム検定（仮）">
-<meta property="og:description" content="ミームの持ち主の方へ。許可をいただいてから載せ、いつでも取り下げられます。見本もさわれます。">
+<meta property="og:description" content="ミームの持ち主の方へ。送るのは音声・名前・短い説明文だけ。載せるのは無料で、いつでも取り下げられます。">
 <meta property="og:url" content="https://civildot.dev/play/meme-kentei/nosetai/">
 <meta property="og:image" content="https://civildot.dev/play/meme-kentei/ogp.png">
 <meta name="twitter:card" content="summary_large_image">
 <title>あなたのミームを載せませんか｜ミーム検定（仮）</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="../lib/style.css">
-<link rel="stylesheet" href="./nosetai.css">
-<script src="../lib/fileguard.js"></script>
+<link rel="stylesheet" href="../lib/style.css?v=36205f6e">
+<link rel="stylesheet" href="./nosetai.css?v=36205f6e">
+<script src="../lib/fileguard.js?v=36205f6e"></script>
 </head>
 <body>
 <main class="sheet">
   <div class="topline"><a class="name" href="../">ミーム検定（仮）</a><span class="sp"></span><span class="sub">ミームの持ち主の方へ</span></div>
 
   <h1 class="big">あなたのミームを、<br>載せませんか</h1>
-  <p class="lead">ミーム検定は、ネットのミームの元ネタと使い方を学んで、声でどこまで再現できるかを試す、無料のゲームです。作っているのは「ドットピア」（civildot.dev、運営: シヴィルドット）です。ご本人が元のミームは、許可をいただいてから載せます。</p>
+  <p class="lead">ミーム検定は、お手本を聞いて、声でどこまで似せられるかを試す、無料のゲームです。載せるのは無料、いつでも取り下げられます。</p>
 
-  <section class="sec" id="mihon">
-    <h2>載ると、こう見えます</h2>
-    <p>下は、架空の配信者「見本ミホ」さんで作った見本です。本物と同じように動きます。</p>
-    <div class="mihon">
-      <div class="tabs" role="group" aria-label="見本の段階">
-        <button data-k="shiru" aria-pressed="true"><span class="oval">1</span><span><b>知る</b>元ネタの紹介と、公式へのリンク</span></button>
-        <button data-k="kotsu" aria-pressed="false"><span class="oval">2</span><span><b>コツ</b>言い方の教え方</span></button>
-        <button data-k="tamesu" aria-pressed="false"><span class="oval">3</span><span><b>試す</b>録音して、再現度を見る</span></button>
-        <a href="../manabu/?m=mihon">見本を大きく開く</a>
-      </div>
-      <iframe id="frame" title="載ったときの見本" src="../manabu/?m=mihon&amp;embed=1#shiru" allow="microphone"></iframe>
-    </div>
-  </section>
-
-  <section class="sec two">
-    <div><h2>使うもの</h2><ul>
-      <li>ミームの名前と、短いことば</li>
-      <li>こちらで書いた紹介文（公開の前に見ていただきます）</li>
-      <li>お手本の声。このゲームのために新しく録ったものだけ</li>
-      <li>お名前と、公式ページへのリンク</li></ul></div>
-    <div><h2>使わないもの</h2><ul>
-      <li>元の動画や配信の、音・映像の切り抜き</li>
-      <li>お顔やアイコンなどの画像</li>
-      <li>公開していない、個人の情報</li>
-      <li>人を笑いものにする書き方</li></ul></div>
-  </section>
+  <figure class="movie">
+    <video id="movie" controls playsinline preload="metadata" poster="./mihon.jpg?v=36205f6e" width="1080" height="1080"><source src="./mihon.mp4?v=36205f6e" type="video/mp4"></video>
+    <figcaption>載ると、こう遊べます。架空の見本で、声は機械の仮の音です。<br><a href="../asobu/?m=mihon">見本を自分で遊ぶ</a></figcaption>
+  </figure>
 
   <section class="sec">
-    <h2>あなたに決めていただくこと</h2>
+    <h2>送っていただくのは、この 3 つ</h2>
     <dl class="facts">
-      <dt>お手本の声</dt><dd>ご本人が録る、こちらで用意した演者が録る、声なしで紹介だけ、のどれか</dd>
-      <dt>紹介文</dt><dd>まちがいや、書いてほしくないことの直し</dd>
-      <dt>お名前</dt><dd>クレジットの書き方と、リンク先</dd>
-      <dt>公認の印</dt><dd>「本人公認」と出してよいかどうか</dd>
+      <dt>音声</dt><dd>1 回だけ言った、2〜5 秒の録音。スマホの録音アプリで大丈夫です。音楽は入れず、ご自分の声で新しく録ってください。</dd>
+      <dt>名前</dt><dd>ミームの名前と、載せてよいあなたのお名前。</dd>
+      <dt>説明文</dt><dd>どんなときに言うのか、言い方のコツ。2〜3 行で十分です。</dd>
     </dl>
   </section>
 
   <section class="sec">
-    <h2>公開までの流れ</h2>
-    <ol class="flow">
-      <li><b>ご連絡</b>「載せてもいい」「話だけ聞きたい」のどちらでも。</li>
-      <li><b>下書きを見ていただく</b>あなたのミームのページを作り、公開しない形でお見せします。</li>
-      <li><b>直す</b>紹介文・コツ・お手本を、納得いただけるまで直します。</li>
-      <li><b>公開</b>「公開してよい」とお返事をいただいてから出します。お返事がない間は出しません。</li>
-    </ol>
+    <h2>こんな感じで送ってください</h2>
+    <div class="bunrei">
+      <pre id="rei">ミームの名前: はい、見本でーす！
+お名前: 見本ミホ（配信をしています）
+リンク: https://example.com/（なくても OK）
+
+説明文:
+朝の配信の、いちばん最初に言うあいさつです。
+「はい」のあとに少しためて、一気に明るく言うのがコツ。
+緊張した場を、ゆるめたいときに使ってください。
+
+音声: 自分で録りました。ゲームに載せて OK です。</pre>
+      <button id="copy">この文をコピー</button>
+    </div>
+    <p class="sub">音声が DM に付けられないときは、動画にするか、Google ドライブなどの共有リンクを貼ってください。</p>
+    <p class="sub">アニメ・ゲーム・曲などが元のものは、作品の権利元の許可も必要です。</p>
   </section>
 
-  <section class="sec torisage">
-    <h2>いつでも取り下げられます</h2>
-    <p>公開したあとでも、「外してほしい」のひとことで取り下げます。理由はいりません。紹介文もお手本の声も、このサイトから外します。</p>
-    <p>許可の前に載っているのを見つけた、持ち主の書き方がちがう、という場合も、同じ連絡先へお知らせください。</p>
-  </section>
+  <section class="contact" id="renraku"><p id="contact"></p></section>
 
-  <section class="sec">
-    <h2>よくある質問</h2>
-    <dl class="faq">
-      <dt>載せるのに、お金はかかりますか</dt><dd>かかりません。遊ぶ人も無料です。</dd>
-      <dt>遊んだ人の録音は、どこかに集まりますか</dt><dd>集まりません。録音は遊ぶ人のブラウザーの中だけで採点し、サーバーには送りません。遊んだ人が自分で保存することはできます。</dd>
-      <dt>声を AI の学習に使いますか</dt><dd>使いません。お手本の声は、このゲームのお手本として鳴らすためだけに使います。</dd>
-    </dl>
-  </section>
-
-  <section class="sec contact" id="renraku">
-    <h2>ご連絡先</h2>
-    <p id="contact"></p>
-  </section>
+  <div class="folds">
+    <details><summary>公開までの流れ</summary>
+      <ol>
+        <li>音声・名前・説明文を送っていただきます。「話だけ聞きたい」でも大丈夫です。</li>
+        <li>こちらでページを作り、公開しない形でお見せします。コツやクイズはこちらで書きます。</li>
+        <li>直したい所を直します。</li>
+        <li>「公開してよい」とお返事をいただいてから出します。お返事がない間は出しません。</li>
+      </ol></details>
+    <details><summary>取り下げたいとき</summary>
+      <p>「外してほしい」のひとことで取り下げます。理由はいりません。説明文も声も、このサイトから外します。許可の前に載っているのを見つけたときや、持ち主の書き方がちがうときも、同じ連絡先へお知らせください。</p></details>
+    <details><summary>よくある質問</summary>
+      <dl class="faq">
+        <dt>自分の声を出したくありません</dt><dd>こちらで用意した人が録るか、声なしで紹介だけにもできます。</dd>
+        <dt>お金はかかりますか</dt><dd>かかりません。遊ぶ人も無料です。</dd>
+        <dt>声を AI の学習に使いますか</dt><dd>使いません。このゲームのお手本として鳴らすためだけに使います。</dd>
+        <dt>遊んだ人の録音は、どこかに集まりますか</dt><dd>集まりません。遊ぶ人のブラウザーの中だけで採点します。遊んだ人が自分で保存することはできます。</dd>
+        <dt>元の動画や、顔の画像は使いますか</dt><dd>使いません。人を笑いものにする書き方もしません。</dd>
+        <dt>だれが作っていますか</dt><dd>「ドットピア」（civildot.dev、運営: シヴィルドット）です。</dd>
+      </dl></details>
+  </div>
 </main>
-<script type="module" src="./nosetai.js"></script>
+<script type="module" src="./nosetai.js?v=36205f6e"></script>
 </body>
 </html>

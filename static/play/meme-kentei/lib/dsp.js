@@ -183,10 +183,13 @@ export function percentile(arr, p) {
 
 // ---- 1 本の音を全部しらべる ----
 // x: 16 kHz の Float32Array。前後の無音は切り落とす（反応の遅れは採点しない）
-export function analyze(x) {
+// fmax: 声として探す高さの上限（Hz）
+export function analyze(raw, { fmax = 1000 } = {}) {
+  // 音がファイルのいちばん端から始まっていても、前後に同じだけ余白が残るように、無音を足す（お手本と録音の頭がずれないように）
+  const PAD = 6, x = new Float32Array(raw.length + PAD * 2 * HOP); x.set(raw, PAD * HOP);
   const all = frameFeatures(x);
   const peak = Math.max(...all.db);
-  const floor = percentile(all.db, 0.05);
+  const floor = percentile(all.db.length > PAD * 3 ? all.db.slice(PAD, all.db.length - PAD) : all.db, 0.05);   // 足した無音は数えない
   const th = Math.max(peak - 32, Math.min(floor + 8, peak - 15), -62);
   const lo = Math.max(peak - 42, Math.min(floor + 3, peak - 20));
   // 前後の切り落とし（2 コマ続けて越えたら音の始まり）
@@ -196,15 +199,17 @@ export function analyze(x) {
   s = Math.max(0, s - 3); e = Math.min(all.db.length - 1, e + 3);
   const n = Math.max(1, e - s + 1);
 
-  const { f0: f0all, conf: confAll } = yinPitch(x, all.db.length);
+  const { f0: f0all, conf: confAll } = yinPitch(x, all.db.length, { fmax });
   const db = all.db.slice(s, e + 1);
   const mfcc = all.mfcc.slice(s, e + 1);
   const loud = new Float32Array(n), active = new Uint8Array(n);
+  const rough = new Float32Array(n);   // ざらつき（0 = 澄んだ声、1 = 音の高さが無い）
   const f0 = new Float32Array(n), semi = new Float32Array(n), voiced = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     loud[i] = Math.max(0, Math.min(1, (db[i] - lo) / (peak - lo)));
     active[i] = db[i] > th ? 1 : 0;
     const hz = f0all[s + i], cf = confAll[s + i];
+    rough[i] = active[i] ? 1 - cf : 0;
     if (active[i] && hz > 0 && cf > 0.6 && db[i] > peak - 32) { f0[i] = hz; voiced[i] = 1; semi[i] = 12 * Math.log2(hz / 110); }
   }
   // 声の高さのならし: 1 つ飛びの点を消し、オクターブの飛びを直し、5 点の中央値でならす
@@ -221,10 +226,16 @@ export function analyze(x) {
   for (let i = 0; i < n; i++) if (voiced[i]) vs.push(sm[i]);
   const semiMed = median(vs);
   return {
-    n, dur: n * HOP / SR, startSec: s * HOP / SR, db, loud, active, mfcc,
+    n, peak, range: peak - lo, dur: n * HOP / SR, startSec: (s - PAD) * HOP / SR, db, loud, active, mfcc, rough,
     semi: sm, voiced, semiMed, voicedRatio: vs.length / n,
     semiRange: vs.length ? percentile(vs, 0.95) - percentile(vs, 0.05) : 0,
   };
+}
+
+// 動物の声: 鳥のような高い音（約 4000 Hz まで）も拾う。人の声の高さなら、まちがいの少ないふつうの範囲で見直す
+export function analyzeWide(x) {
+  const hi = analyze(x, { fmax: 4000 });
+  return hi.voicedRatio > 0.05 && 110 * 2 ** (hi.semiMed / 12) > 900 ? hi : analyze(x);
 }
 
 function fixOctaves(semi, voiced) {

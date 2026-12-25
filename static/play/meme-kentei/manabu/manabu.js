@@ -1,10 +1,10 @@
 // ミーム 1 本を ①知る → ②コツ の順に学ぶ画面。 ?m=<id>#shiru|kotsu   ③試すは、プレイ画面（../asobu/）
 // ?embed=1 は「載せませんか」のページの見本の枠の中で使う（上下の案内を出さない・印を残さない）
-import { h, ext, loadData, rec, mark, stepsOf, needOf, hasRef, reasons, canTry, draftBar } from "../lib/common.js";
-import { TYPES } from "../lib/rule.js";
-import { loadRef, play, stopAll, audioCtx, beep } from "../lib/audio.js";
-import { drawFumen, fumenOf } from "../lib/fumen.js";
-import { ME } from "../lib/next.js";
+import { h, ext, loadData, rec, mark, stepsOf, needOf, hasRef, reasons, canTry, draftBar } from "../lib/common.js?v=36205f6e";
+import { TYPES } from "../lib/rule.js?v=36205f6e";
+import { loadRef, play, stopAll, audioCtx, beep } from "../lib/audio.js?v=36205f6e";
+import { drawFumen, fumenOf } from "../lib/fumen.js?v=36205f6e";
+import { ME } from "../lib/next.js?v=36205f6e";
 
 const DIR = "../meme";
 const app = document.getElementById("app");
@@ -86,7 +86,7 @@ async function listen(fu, btn) {
   await withHead(fu, ref.dur, play(ref.buffer));
   if (btn) btn.disabled = false;
 }
-const refNote = (ref) => (ref.source === "karioto" ? "いまのお手本は、機械で作った仮の音です。声色は採点に入れず、参考だけ出します。" : `お手本: ${m.otehon ?? "このサイトのために新しく録った声"}`);
+const refNote = (ref) => (ref.source === "karioto" ? "いまのお手本は、機械で作った仮の音です。声の質は採点に入れず、参考だけ出します。" : `お手本: ${m.otehon ?? "このサイトのために新しく録った声"}`);
 
 // ---------- ② コツ ----------
 function kotsu() {

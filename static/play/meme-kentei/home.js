@@ -1,6 +1,6 @@
 // 表紙: 学ぶ順にならんだ答案用紙。塗りつぶした丸で、どこまで来たかが分かる
-import { h, loadData, rec, stepsOf, needOf, doneAll, nextKey, hasRef, reasons, canTry, resetAll, draftBar } from "./lib/common.js";
-import { TYPES } from "./lib/rule.js";
+import { h, loadData, rec, stepsOf, needOf, doneAll, nextKey, hasRef, reasons, canTry, resetAll, draftBar } from "./lib/common.js?v=36205f6e";
+import { TYPES } from "./lib/rule.js?v=36205f6e";
 
 const app = document.getElementById("app");
 const { draft, site, all, course } = await loadData("./meme");
@@ -64,6 +64,7 @@ function render() {
       h("header", {}, h("h2", {}, g.kyu), h("span", { class: "sub" }, site.kyu?.[g.kyu] ?? "")),
       g.list.every(doneAll) && h("div", { class: "hanko", "aria-label": `${g.kyu} 合格` }, "合格"),
       h("ol", { class: "qs" }, g.list.map((m) => question(m, ++no))))),
+    course.length > 0 && h("section", { class: "wanted", style: "margin-top:32px" }, h("b", {}, "載せるミームを募集しています"), h("p", {}, "音声と、名前と、短い説明文だけで大丈夫です。"), h("p", { style: "margin-top:12px" }, h("a", { class: "btn main", href: "./nosetai/" }, "自分のミームを載せたい方へ"))),
     h("footer", { class: "foot" },
       h("p", {}, "録音した声は、このブラウザーの中だけで採点します。どこにも送りません。学んだ印と自己ベストも、この端末の中だけに残ります。"),
       h("p", {}, h("a", { href: "./nosetai/" }, "ミームの持ち主の方へ: 載せませんか・取り下げもできます")),

@@ -68,7 +68,7 @@ const GAMES = [
   { slug: "utatte-kakuto", dir: "dotchan-koemane/site", rules: [],
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "shot4.jpg", "clip1.mp4", "clip2.mp4"] },
   // ミーム検定（仮。2026-12-25）。dist/ をそのまま写すだけ（web/ には未確認の下書きがあるので写さない）。一覧にはまだ載せていない。
-  // ページの CSP が外への通信を止めているので、数える1行は入れない。入れるときは元の CSP から直す
+  // 見本 1 本と動物の声 4 本を公開中（2026-12-25）。ページの CSP が外への通信を止めているので、数える1行は入れない。入れるときは元の CSP から直す
   { slug: "meme-kentei", dir: "dotchan-meme/dist", asIs: true },
 ];
 const MEDIA = ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "clip1.mp4", "clip2.mp4", "clip3.mp4"];

@@ -121,7 +121,7 @@ details summary { cursor: pointer; font-weight: 800; font-size: 18px; color: var
 .fumen .resttx { font-size: 12px; font-weight: 700; fill: var(--timing); }
 .fumen .head { stroke: var(--lead); stroke-width: 3; }
 .pin line { stroke: currentColor; stroke-width: 2; } .pin circle { fill: currentColor; } .pin text { fill: #fff; font-size: 13px; font-weight: 800; }
-.pitch { color: var(--pitch); } .timing { color: var(--timing); } .timbre { color: var(--timbre); }
+.pitch { color: var(--pitch); } .timing { color: var(--timing); } .timbre, .shitsukan { color: var(--timbre); } .ikioi { color: var(--ok); }
 .kotsus { list-style: none; margin-top: 18px; }
 .kotsus li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; padding: 14px 10px; border-bottom: 1px solid var(--rule); }
 .kotsus .n { width: 30px; height: 30px; border-radius: 50%; background: currentColor; display: grid; place-items: center; line-height: 1; }
