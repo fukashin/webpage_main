@@ -98,7 +98,7 @@ bodyClass: top
     {#- ジャンルごとの横の列（works.json の genre。site.json の genres の順） #}
     <div class="genres" id="genres">
       {%- for gn in site.genres %}
-      {%- set gw = playable | inGenre(gn.key, week) %}
+      {%- set gw = playable | inGenre(gn.key, week, site.rankPick) %}
       {%- if gw.length %}
       <section class="genre" aria-labelledby="genre-{{ gn.key }}">
         <header class="genre-head">

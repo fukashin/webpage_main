@@ -26,11 +26,11 @@
     "next": ""
   },
   "gateHours": 12,
-  "rankPick": ["kotaberi", "lorenest", "lore-hourglass"],
+  "rankPick": ["voice-tact", "tokyo-rift", "kotaberi"],
   "genres": [
+    { "key": "sim", "en": "SIMULATION", "label": "シミュレーション", "note": "作戦を立てて、指揮する" },
     { "key": "action", "en": "ACTION", "label": "アクション", "note": "反射神経とタイミングで" },
     { "key": "slow", "en": "SLOW", "label": "のんびり・コツコツ", "note": "放置や手作業で、少しずつ" },
-    { "key": "sim", "en": "SIMULATION", "label": "シミュレーション", "note": "作戦を立てて、指揮する" },
     { "key": "board", "en": "BOARD", "label": "ボードゲーム", "note": "盤とカードで、CPU と勝負" },
     { "key": "ai", "en": "WITH AI", "label": "AI と遊ぶ", "note": "AI が進行役や、相棒になって" },
     { "key": "dot", "en": "DOT-CHAN", "label": "ドットちゃん", "note": "マスコットの AI が描いた絵や、作った番付で" },

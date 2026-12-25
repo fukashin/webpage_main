@@ -32,8 +32,11 @@ module.exports = function (eleventyConfig) {
   // トップのショーケース用: 指定した作品を先頭に出し、残りは works.json の順のまま
   // トップのジャンルの列: works.json の genre が key の作品だけ
   // ジャンルの列。順位（ranking.json の items）を渡すと、今週よく遊ばれた順に並べる。順位の無い作品は、元の順でうしろへ
-  eleventyConfig.addFilter("inGenre", function (works, key, items) {
-    var at = function (w) { var r = (items || []).find(function (x) { return x.slug === w.slug; }); return r ? r.rank : 999; };
+  eleventyConfig.addFilter("inGenre", function (works, key, items, pickOrder) {
+    var at = function (w) {
+      var r = (items || []).find(function (x) { return x.slug === w.slug; }), k = (pickOrder || []).indexOf(w.slug);
+      return r ? r.rank : k === -1 ? 9999 : 999 + k; // 順位が無ければ、おすすめ（site.json の rankPick）を先に
+    };
     return works.filter(function (w) { return w.genre === key; }).sort(function (a, b) { return at(a) - at(b); });
   });
   // 作品の、今週の順位と回数（{ slug, rank, prev, n }。無ければ null）

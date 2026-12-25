@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const API = "https://count.civildot.dev/v1/ranking";
 const FILE = new URL("../src/_data/ranking.json", import.meta.url);
+const START = "2026-12-31"; // 全部のゲームを数え始めた 12/25 から7日分がそろう日。それまでは順位を出さず、おすすめの並びのまま
 const PERIOD = "7d"; // サイトに出すのは、昨日までの7日間だけ（2026-12-24 ユーザー「1週間ごとにしよう」）
 
 try {
@@ -13,7 +14,7 @@ try {
   const data = await res.json();
   const md = (day) => String(day).split("-").slice(1).map(Number).join("/");
   const periods = (data.periods || [])
-    .filter((p) => p.key === PERIOD && p.items && p.items.length)
+    .filter((p) => p.key === PERIOD && data.updated >= START && p.items && p.items.length)
     .map((p) => ({ key: p.key, label: "今週", updated: p.from ? `${md(p.from)}〜${md(data.updated)}` : `${md(data.updated)}まで`, items: p.items }));
   const cur = JSON.parse(readFileSync(FILE, "utf8"));
   cur.periods = periods;
