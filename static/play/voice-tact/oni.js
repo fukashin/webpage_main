@@ -1,9 +1,9 @@
 // とても強い相手「鬼」（お金のかからないプログラム）。ずるはしない: 見える物・聞こえる物だけで考え、大きな動きは必ず声に出す。
 // ふつうの相手（rival.mjs）とのちがい: ばらばらに出ない・弱った駒をみんなでねらう・前で組み合ったら横へ回る・やぐらを取りに来る・弱った駒は下げる
-import { alive, byId, cellName, dist, inRange, KINDS, pieceOf, setOrder, X, Y, W, H, at, visibleFoes, baseOf, isRanged, sideOf, ahead, DIRS } from "./rules.js?v=0b9411da";
-import { bowSpot } from "./orders.js?v=0b9411da";
-import { Rival, LEVELS } from "./rival.js?v=0b9411da";
-import { kindName } from "./speech.js?v=0b9411da";
+import { alive, byId, cellName, dist, inRange, KINDS, pieceOf, setOrder, X, Y, W, H, at, visibleFoes, baseOf, isRanged, sideOf, ahead, DIRS } from "./rules.js?v=2e7bed93";
+import { bowSpot } from "./orders.js?v=2e7bed93";
+import { Rival, LEVELS } from "./rival.js?v=2e7bed93";
+import { kindName } from "./speech.js?v=2e7bed93";
 
 const WAIT = 25; // 何も起きなければ、この秒で前へ出る
 export class Oni extends Rival {

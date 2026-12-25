@@ -1,9 +1,9 @@
 // 練習の相手のペア（相手の人＋相手の AI。どちらもお金のかからないプログラム）。
 // 自分たちの合言葉で話し、こちらの「じかの命令」を聞いて逃げる・迎えうつ。こちらの合言葉も、何回も使うと見破る
-import { alive, at, byId, cellName, dist, inRange, KINDS, pieceOf, setOrder, X, Y, W, H, visibleFoes, baseOf, isRanged, heldBy, gunWait, fireGun, escapeCell } from "./rules.js?v=0b9411da";
-import { apply, backCell, bowSpot } from "./orders.js?v=0b9411da";
-import { Ears } from "./ears.js?v=0b9411da";
-import { kindName } from "./speech.js?v=0b9411da";
+import { alive, at, byId, cellName, dist, inRange, KINDS, pieceOf, setOrder, X, Y, W, H, visibleFoes, baseOf, isRanged, heldBy, gunWait, fireGun, escapeCell } from "./rules.js?v=2e7bed93";
+import { apply, backCell, bowSpot } from "./orders.js?v=2e7bed93";
+import { Ears } from "./ears.js?v=2e7bed93";
+import { kindName } from "./speech.js?v=2e7bed93";
 
 export const WORDS = ["あらし", "こおり", "いなずま", "かげろう", "つむじかぜ", "なだれ", "ほたる", "すずめ", "かざぐるま", "たつまき"];
 export const LEVELS = { // gun: 大砲が撃てるようになってから、ねらい始めるまでの秒

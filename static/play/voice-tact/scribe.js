@@ -1,6 +1,6 @@
 // 声を文字にする（ElevenLabs Scribe v3 Live）。押している間の声だけを送る。形は voice.mjs の makeHold と同じ（press / release / cancel）
 // 鍵はサーバーだけが持つ。ここへは、1 回だけ使える引きかえ券（token）が来る。うまくいかないときは、state で知らせて down() を呼ぶ（ブラウザーの音声認識にもどす）
-import { KINDS } from "./rules.js?v=0b9411da";
+import { KINDS } from "./rules.js?v=2e7bed93";
 const RATE = 16000, PRE = 0.35, TAIL = 0.15, PAUSE = 0.4; // PAUSE: 押している間でも、声がこの秒 止まったら、そこまでの文を決めてもらう（途中の文はゆれる。長く押すほど、ゆれも増える）
 // PRE: 押す少し前からの声も送る（出だしが切れないように）。TAIL: はなしたあとの少し
 export const TERMS = [...Object.values(KINDS).map((k) => k.name), "大砲", "前衛", "後衛", "みんな", "攻撃", "基地", "回りこめ", "よけろ", "下がれ", "待て", "やぐら", ...[..."ABCDEFGHIJK"].map((c) => c + "の")]; // 盤で使う言葉を先に教えると、早口でも通る（tools/sttbench.mjs で 31/40 → 40/40）

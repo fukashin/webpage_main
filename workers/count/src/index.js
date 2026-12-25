@@ -235,7 +235,8 @@ async function mine(req, env) {
   const m = await readBody(req);
   if (!m || !Object.hasOwn(BOARDS, m.g)) return empty(400);
   if (await tooMany(req, env)) return empty(429);
-  const ids = Object.keys(BOARDS[m.g]);
+  // b（板の名前の配列）があれば、その板だけ数える
+  const ids = Object.keys(BOARDS[m.g]).filter((b) => !Array.isArray(m.b) || m.b.includes(b));
   const [p, ...places] = await Promise.all([
     env.DB.prepare("SELECT name FROM players WHERE bid = ?1").bind(m.id).first(),
     ...ids.map((b) => myPlace(env, m.g, b, m.id)),
@@ -267,7 +268,7 @@ async function forget(req, env) {
   return json({ ok: true }, 200, { "cache-control": "no-store" });
 }
 
-const publicBoard = (id, d) => ({ id, label: d.label, kind: d.kind, order: d.order, unit: d.unit });
+const publicBoard = (id, d) => ({ id, label: d.label, kind: d.kind, order: d.order, unit: d.unit, ...(d.group ? { group: d.group, pick: d.pick } : {}) });
 
 async function scores(url, env) {
   const g = url.searchParams.get("g"), p = url.searchParams.get("p") || "7d";

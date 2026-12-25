@@ -1,5 +1,5 @@
 // 聞こえた文を読む（AI を通さない、決まった言い方の読み取り）。「弓、C4」「槍で E5 を攻撃」「大将さがって」など
-import { at, COLS, inside, cellName, KINDS, towerAt } from "./rules.js?v=0b9411da";
+import { at, COLS, inside, cellName, KINDS, towerAt } from "./rules.js?v=2e7bed93";
 
 const K2H = (s) => s.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 // 「〇 の 数字」の〇は、かならず A〜K。ふつうの言葉に化けた字を、もとの字にもどす（K → 軽・系・剣、I → 愛、G → ジーノ。遊んだ記録から）

@@ -1,6 +1,6 @@
 // 盤と駒の決まり（画面にも声にもよらない部分）。リアルタイム: 駒は命令の場所へ 1 マスずつ歩き、見えている敵が届けば自分で攻める
 // 盤の大きさ・地形はステージ（stages.mjs）で決まる。勝ち: 相手の大将をたおす、か、相手の基地をこわす
-import { stageOf } from "./stages.js?v=0b9411da";
+import { stageOf } from "./stages.js?v=2e7bed93";
 
 /** いまの盤の大きさ（newGame で決まる。1 度に 1 試合だけ動かす前提） */
 export let W = 9, H = 9;

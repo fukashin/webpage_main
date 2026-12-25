@@ -1,21 +1,23 @@
 // 画面と進み方: ステージと編成 → 作戦会議（30 秒・相手に聞こえない）→ 試合（リアルタイム・全部聞こえる）→ 結果
-import { dist, KIAI, kiaiWait, isGiant, inside, canPlace, newGame, tick, alive, byId, KINDS, GUN, TOWER, gunWait, W, H, at, X, Y, COLS, cellName, sight, canSee, guardCells, TERRAIN } from "./rules.js?v=0b9411da";
-import { STAGES, stageOf, ruleOf } from "./stages.js?v=0b9411da";
-import { PERSONAS, VOICES, personaOf } from "./personas.js?v=0b9411da";
-import { tidy, parse, partsOf, canon, key } from "./speech.js?v=0b9411da";
-import { makeDict, askFix, logHeard, cut, guess, aimed } from "./dict.js?v=0b9411da";
-import { targets, canDo } from "./orders.js?v=0b9411da";
-import { Buddy } from "./buddy.js?v=0b9411da";
-import { LEVELS } from "./rival.js?v=0b9411da";
-import { makeRival } from "./oni.js?v=0b9411da";
-import { makeNet } from "./net.js?v=0b9411da";
-import { makeMemory } from "./memory.js?v=0b9411da";
-import { makeAvatar, still } from "./avatar.js?v=0b9411da";
-import { SITE } from "./site.js?v=0b9411da";
-import { makeEar, makeHold, makeMouth, canListen } from "./voice.js?v=0b9411da";
-import { makeScribe } from "./scribe.js?v=0b9411da";
-import { makeFlow } from "./flow.js?v=0b9411da";
-import { makeLevel } from "./level.js?v=0b9411da";
+import { dist, KIAI, kiaiWait, isGiant, inside, canPlace, newGame, tick, alive, byId, KINDS, GUN, TOWER, gunWait, W, H, at, X, Y, COLS, cellName, sight, canSee, guardCells, TERRAIN } from "./rules.js?v=2e7bed93";
+import { STAGES, stageOf, ruleOf } from "./stages.js?v=2e7bed93";
+import { PERSONAS, VOICES, personaOf } from "./personas.js?v=2e7bed93";
+import { tidy, parse, partsOf, canon, key } from "./speech.js?v=2e7bed93";
+import { makeDict, askFix, logHeard, cut, guess, aimed } from "./dict.js?v=2e7bed93";
+import { targets, canDo } from "./orders.js?v=2e7bed93";
+import { Buddy } from "./buddy.js?v=2e7bed93";
+import { LEVELS } from "./rival.js?v=2e7bed93";
+import { makeRival } from "./oni.js?v=2e7bed93";
+import { makeNet } from "./net.js?v=2e7bed93";
+import { makeMemory } from "./memory.js?v=2e7bed93";
+import { makeAvatar, still } from "./avatar.js?v=2e7bed93";
+import { SITE } from "./site.js?v=2e7bed93";
+import { makeEar, makeHold, makeMouth, canListen } from "./voice.js?v=2e7bed93";
+import { makeScribe } from "./scribe.js?v=2e7bed93";
+import { makeFlow } from "./flow.js?v=2e7bed93";
+import { makeLevel } from "./level.js?v=2e7bed93";
+import { makeLesson } from "./lesson.js?v=2e7bed93";
+import { myRank, PAGE } from "./rank.js?v=2e7bed93";
 
 const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search);
 const MEET = Number(Q.get("meet")) || 30, RADIO = 2, RADIO_TAIL = 1500;
@@ -138,7 +140,7 @@ async function take(text, p, secret, how = "") {
   if (how !== "typed" && quietShout(parse(text).cmds)) { p.append(tag("もっと大きな声で！")); return "talk"; } G.loud = level.power || 1;
   const h = B.hear(text); if (!h.took) return null;
   if (h.kind === "code") p.append(tag(`合言葉『${h.word}』${secret ? "" : "（相手には言葉だけ聞こえた）"}`));
-  if (h.kind === "code" || h.kind === "direct") $("eg").hidden = ++eased > 3;
+  if (h.kind === "code" || h.kind === "direct") { $("eg").hidden = ++eased > 3; lesson.pass(); }
   if (h.kind === "direct") { p.append(tag(`${canon(h.cmds) === tidy(text) ? "" : canon(h.cmds)}${secret ? "（無線。相手に聞こえない）" : "（相手にも聞こえた）"}`)); if (!how) { const L = dict.passed(h.cmds); if (L) note(`辞書に足しました: 「${L.text}」→「${L.m}」`); } }
   if (!secret) R.heardUs({ word: h.word, cmds: h.cmds });
   return h.kind;
@@ -169,6 +171,7 @@ async function heard(raw, { secret = false, hold = false, quiet = false } = {}) 
   }
   if (kind && !fixed) lastAI = null; // ふつうに読めた命令のあとの「ちがう」では、辞書は消さない
   if (!quiet) { heardLog.push({ t: raw, kind: kind ?? "なし" }); logHeard(raw, kind ?? "なし", fixed, { by: by() }); }
+  if (lesson.on) lesson.said(`「${tidy(raw)}」と聞こえました。もう一度、ためしてみよう。`);
   if (!kind) { dict.missed(raw); p.append(tag(hold ? "命令として読めなかった" : "相棒: 自分あてじゃないと判断")); }
 }
 /** いつも聞く形では雑談も入るので、命令らしい所がある文だけ AI に送る */
@@ -204,6 +207,9 @@ function preview(t) {
 const best = (L) => L.find((t) => B?.peek(t)) ?? L.find((t) => B?.peek(dict.fix(t))) ?? L[0]; // 候補の中に、命令・合言葉として読める物があれば、それを使う
 
 // 押して話す（既定）: 押したらバディは黙る。押したまま続けて話しても、1 つ言い終わるごとに動く（flow.mjs）。残りは、はなしたときに読む
+/** はじめての試合だけ、話し方を 1 回やってもらう（住所に ?first で、いつでも見られる） */
+const lesson = makeLesson({ talk: $("talk"), onEnd: () => { mem.data.taught = true; mem.save(); last = performance.now(); acc = 0; } });
+const needLesson = () => SET.hold && !SET.code && Q.get("mic") !== "0" && (Q.has("first") || (!mem.data.taught && !mem.data.games));
 const flow = makeFlow({ read: (t) => (B?.peek(t) ? t : dict.fix(t)), fire: (c) => !quietShout([c]) && heard(canon([c]), { secret: flow.secret, hold: true, quiet: true }) });
 let talked = false; // 1 回でも声で話したか（文字だけで遊ぶ人に、マイクの許可を聞かない）
 const level = makeLevel({ show: (v, p) => { $("loud").classList.toggle("on", hold.open); $("loud").dataset.p = p; $("loud").firstElementChild.style.width = v * 100 + "%"; } });
@@ -216,11 +222,11 @@ const talkUI = {
     preview(""); talkOff(); const some = phase === "battle" && !SET.code && (t ? flow.end(t) : flow.fired); flow.reset(); if (some && t) { heardLog.push({ t, kind: "direct" }); logHeard(t, "direct", "", { by: by() }); }
     shadow.said = t ? canon(parse(t).cmds) : "";
     if (!some && phase === "battle" && !duel.on && !SET.code && kiaiWait(G, 0) <= 0 && !partsOf(t).kinds.length && !partsOf(t).cells.length && level.power >= (t ? 3 : 2)) return void heard("衝撃波！", { secret: m.secret, hold: true }); // さけび声は、文字にならないことがある
-    if (!some) { if (t) heard(t, { secret: m.secret, hold: true }); else if (playing()) note("聞き取れませんでした。もう一度、押しながらどうぞ"); }
+    if (!some) { if (t) heard(t, { secret: m.secret, hold: true }); else if (playing()) { note("聞き取れませんでした。もう一度、押しながらどうぞ"); lesson.said("声が聞き取れませんでした。押したまま話して、言い終わってからはなしてください。", true); } }
   },
 };
 setInterval(() => { if (phase === "battle" && hold.open && !SET.code) flow.tick(performance.now()); }, 60);
-const webHold = makeHold({ ...talkUI, pick: best, state: (s) => note(s) });
+const webHold = makeHold({ ...talkUI, pick: best, state: (s) => { note(s); lesson.said(s); } });
 let scribeDown = ""; // ElevenLabs が使えなかったわけ（この試合の間は、ブラウザーの音声認識を使う）
 const scribe = makeScribe({ ...talkUI, state: (s) => note(s), token: async () => { const r = await fetch("/api/stt-token", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }), j = await r.json(); if (!r.ok) throw new Error(j.error); return j.token; },
   used: (sec) => { can.usage.stt = (can.usage.stt ?? 0) + sec; fetch("/api/stt-used", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sec }) }).catch(() => {}); },
@@ -290,16 +296,30 @@ const drop = (e) => { if (!drag) return; const d = drag, el = els.get(d.p.id); d
 $("board").addEventListener("pointerup", drop); $("board").addEventListener("pointercancel", drop);
 function startBattle() {
   if (phase !== "meeting" && phase !== "ready") return; document.getElementById("meeting-bar")?.remove(); mouth.hush(); /* 作戦会議の声は、試合に持ちこまない */ pickUp(null); phase = "battle"; zone(); $("phase").textContent = "試合中"; last = performance.now(); acc = 0;
-  note("試合開始！ あなたの声は、相手にも聞こえます。"); buddySay(B.words.length ? B.P.start : B.P.startNone); panels();
+  note("試合開始！ あなたの声は、相手にも聞こえます。"); buddySay(B.words.length ? B.P.start : B.P.startNone); panels(); if (needLesson()) lesson.start(canListen() || useScribe());
 }
-/** サイトの記録（みんなのスコア）へ、ひとりで勝った回数と、面 1 に勝つまでの時間だけを送る。送るのはサイトの c.js（手元では無いので、何も起きない）。友だちとの対戦と、トップの後ろの試合は、ここを通らない */
-function sendScore() { try { const s = window.civildotCount?.score; if (!s) return; s("wins", mem.data.wins); if (G.stage === 1) s("fast1", Math.round(G.time * 1000)); } catch {} }
+/** サイトの記録（みんなのスコア）へ、ひとりで勝った回数と、その面に勝つまでの時間（板は fast1〜fast15）だけを送る。送るのはサイトの c.js（手元では無いので、何も起きない）。友だちとの対戦と、トップの後ろの試合は、ここを通らない */
+/** この試合の速さを、順位に入れるか。守りの戦は長くもちこたえる面なので入れない。相手をステージどおりより弱くしたときも入れない */
+const timed = () => { const S = stageOf(G.stage), L = Object.keys(LEVELS); return S.goal !== "hold" && L.indexOf(SET.level || S.level) >= L.indexOf(S.level); };
+function sendScore(speed) { try { const s = window.civildotCount?.score; if (!s) return; s("wins", mem.data.wins); if (speed) s("fast" + G.stage, Math.round(G.time * 1000)); } catch {} }
+/** 勝った窓の、クリアタイムと今週の順位。順位は、サイトに置いた版だけ（手元では送らないので、無い） */
+const secs = (ms) => { const t = Math.floor(ms / 100), m = Math.floor(t / 600); return `${m ? `${m} 分 ` : ""}${Math.floor((t % 600) / 10)}.${t % 10} 秒`; };
+async function showTime(won, ms, old, speed) {
+  const box = $("over-time"), ranks = $("over-rank"), game = G; box.hidden = !won; ranks.hidden = true; if (!won) return;
+  const hold = stageOf(G.stage).goal === "hold"; $("over-ms").textContent = secs(ms); // 守りの戦は、長くもちこたえる面なので、速さをくらべない
+  $("over-best").textContent = hold ? "" : !old ? "はじめてのクリア！" : ms < old ? `自己ベスト更新！（これまで ${secs(old)}）` : `自己ベスト ${secs(old)}`; $("over-best").classList.toggle("new", !hold && (!old || ms < old));
+  if (!window.civildotCount?.score) return; const stage = G.stage; ranks.hidden = false; ranks.textContent = "今週の順位を調べています…";
+  const r = await myRank({ wins: mem.data.wins, fast: speed ? { id: "fast" + stage, v: ms } : null }); if (game !== G || phase !== "over") return;
+  if (!r?.wins && !r?.fast) { ranks.hidden = true; return; }
+  const row = (n, v, b) => `<tr><th>${n}</th><td>${v}</td><td><b>今週 ${b.rank} 位</b>（${b.total} 人中）</td></tr>`;
+  ranks.innerHTML = `<table>${r.fast ? row(`ステージ ${stage} の速さ`, secs(r.fast.v), r.fast) : ""}${r.wins ? row("勝った回数", `${r.wins.v} 回`, r.wins) : ""}</table>${!speed && !hold ? "<p>相手をやさしくした試合は、速さの順位には入りません。</p>" : ""}<p>${r.name ? `あなたのあだ名: ${esc(r.name)}　` : ""}<a href="${PAGE}" target="_blank" rel="noopener">みんなの順位を見る</a></p>`;
+}
 function end() {
   mouth.hush(); /* 試合中の声を止めてから、結果を言う */ hold.cancel(); talkOff(); preview(""); phase = "over"; const won = G.winner === 0;
-  if (won) { const c = (mem.data.cleared ??= {}); c[G.stage] = Math.min(c[G.stage] ?? 1e9, Math.round(G.time)); } B.save(won, [...R.decoded.keys()]); if (won) sendScore();
+  const ms = Math.round(G.time * 1000), old = mem.data.best?.[G.stage] ?? (mem.data.cleared?.[G.stage] ?? 0) * 1000; if (won) { const c = (mem.data.cleared ??= {}); c[G.stage] = Math.min(c[G.stage] ?? 1e9, Math.round(G.time)); (mem.data.best ??= {})[G.stage] = old ? Math.min(old, ms) : ms; } B.save(won, [...R.decoded.keys()]); const speed = won && timed(); if (won) sendScore(speed); showTime(won, ms, old, speed);
   $("over-title").textContent = (G.winner === 0 ? "勝ち！" : G.winner === 1 ? "負け…" : "引き分け") + `（${G.why}）`;
   const used = B.used, dec = [...R.decoded.keys()];
-  $("over-text").innerHTML = `${Math.round(G.time)} 秒。${SET.code ? `合言葉で ${used.code} 回、じかに ${used.direct} 回` : `${used.direct} 回`} 命令しました。<br>` + (dec.length ? `相手に見破られた合言葉: ${dec.map((w) => `『${esc(w)}』`).join("")}。次は変えてみよう。<br>` : "") + (B.known.size ? `相棒が見破った相手の合言葉: ${[...B.known.keys()].map((w) => `『${esc(w)}』`).join("")}<br>` : "") + `息の合い: ${Math.round(B.trust)}（次の試合へ持ちこします）<br>` + (!SET.code || R.plain ? "" : `<br><small>相手の合言葉の答え: ${Object.entries(R.codes).map(([k, w]) => `${w}＝${{ rush: "突撃", snipe: "弓・鉄砲の攻め", guard: "守り", push: "総がかり", back: "下がる", raid: "基地へ" }[k]}`).join("、")}</small>`);
+  $("over-text").innerHTML = `${won ? "" : `${Math.round(G.time)} 秒。`}${SET.code ? `合言葉で ${used.code} 回、じかに ${used.direct} 回` : `${used.direct} 回`} 命令しました。<br>` + (dec.length ? `相手に見破られた合言葉: ${dec.map((w) => `『${esc(w)}』`).join("")}。次は変えてみよう。<br>` : "") + (B.known.size ? `相棒が見破った相手の合言葉: ${[...B.known.keys()].map((w) => `『${esc(w)}』`).join("")}<br>` : "") + `息の合い: ${Math.round(B.trust)}（次の試合へ持ちこします）<br>` + (!SET.code || R.plain ? "" : `<br><small>相手の合言葉の答え: ${Object.entries(R.codes).map(([k, w]) => `${w}＝${{ rush: "突撃", snipe: "弓・鉄砲の攻め", guard: "守り", push: "総がかり", back: "下がる", raid: "基地へ" }[k]}`).join("、")}</small>`);
   face.feel(won ? "うれしい" : "しょんぼり", 600); overFace.feel(won ? "うれしい" : "しょんぼり", 600);
   buddySay(won ? B.P.win : G.winner === 1 ? B.P.lose : B.P.draw); unread(); $("next").hidden = !(won && G.stage < STAGES.length); $("regroup").hidden = false; $("again").textContent = "もう一回"; $("home").textContent = "ステージ選択へ"; $("over").hidden = false; $("phase").textContent = "おわり"; draw(); // 霧を晴らして、相手の駒も見せる
 }
@@ -310,12 +330,13 @@ function step(sec) {
 }
 const clock = () => { const t = Math.max(0, G.limit - G.time); $("clock").textContent = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`; };
 function loop(now) {
-  requestAnimationFrame(loop);
-  if (paused) { last = now; return; }
+  requestAnimationFrame(loop); if (lesson.on && phase !== "battle") lesson.hide();
+  if (paused) { last = now; lesson.tick(false, false); return; }
   if (demo.on) return demoStep(now);
   if (phase === "meeting") { const left = Math.max(0, (meetEnd - now) / 1000); $("clock").textContent = Math.ceil(left) + "秒"; if (left <= 0) startBattle(); return; }
   if (phase !== "battle") return;
   if (duel.on) { if (now - (loop.p ?? 0) > 120) { loop.p = now; clock(); draw(); panels(); } return; } // 進めるのはサーバー
+  if (lesson.on) { last = now; lesson.tick(hold.open, $("rules").hidden); return; } // 命令が 1 つ通るまで、試合は止めておく
   acc += Math.min(0.25, (now - last) / 1000); last = now;
   if (step(acc - (acc % 0.1))) return; acc %= 0.1;
   clock(); if (now - (loop.p ?? 0) > 120) { loop.p = now; draw(); panels(); }
@@ -475,7 +496,7 @@ function counter(n) { let b = document.getElementById("meeting-bar"); if (!b) { 
 function duelGo(resume = false) { document.getElementById("meeting-bar")?.remove(); phase = "battle"; $("phase").textContent = "試合中"; if (resume) note("つなぎ直しました"); else note("試合開始！ あなたの声は、相手にも文字で届きます。"); micMode(); panels(); }
 function duelOver(m) {
   mouth.hush(); hold.cancel(); talkOff(); preview(""); waiting(""); if (ear.on) ear.stop(); see(m.view); phase = "over"; for (const e of document.querySelectorAll("#quit, #rules")) e.hidden = true; const won = m.winner === 0, lost = m.winner === 1, P = personaOf(face.id).lines;
-  $("over-title").textContent = (won ? "勝ち！" : lost ? "負け…" : "引き分け") + `（${m.why}）`; $("over-text").textContent = `${Math.round(G.time)} 秒。${m.used} 回 命令しました。`;
+  $("over-title").textContent = (won ? "勝ち！" : lost ? "負け…" : "引き分け") + `（${m.why}）`; $("over-time").hidden = $("over-rank").hidden = true; $("over-text").textContent = `${Math.round(G.time)} 秒。${m.used} 回 命令しました。`;
   face.feel(won ? "うれしい" : "しょんぼり", 600); overFace.feel(won ? "うれしい" : "しょんぼり", 600); buddySay(won ? P.win : lost ? P.lose : P.draw); unread(); $("next").hidden = $("regroup").hidden = true; $("again").textContent = "部屋にもどる"; $("home").textContent = "部屋を出る"; $("over").hidden = false; $("phase").textContent = "おわり"; draw();
 }
 $("go-net").onclick = () => move("next", () => netEntry());
@@ -486,4 +507,4 @@ $("net-join").onsubmit = (e) => { e.preventDefault(); const no = $("net-no").val
 G = newGame({ seed: 1, stage: SET.stage }); B = new Buddy({ G, mem, say: () => {}, note: () => {} }); buildBoard(); panels(); micMode(); refresh(); demoStart();
 { const no = Q.get("room") ?? net.seat()?.no; if (/^\d{6}$/.test(no ?? "")) { netEntry("部屋に入っています…"); net.join(no); } } // 番号つきの住所・読み直したとき
 requestAnimationFrame(loop);
-window.__duel = { scribe, get G() { return G; }, get B() { return B; }, get R() { return R; }, get can() { return can; }, dict, heard, preview, step, mouth, SET, duel, net, get phase() { return phase; } };
+window.__duel = { scribe, get G() { return G; }, get B() { return B; }, get R() { return R; }, get can() { return can; }, dict, heard, preview, step, mouth, SET, duel, net, get phase() { return phase; }, lesson };

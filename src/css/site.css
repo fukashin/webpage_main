@@ -913,6 +913,7 @@ html.gate-on .gate-ring circle { animation: gateRing var(--gate-wait, 5s) linear
 .rec-card-h b { display: block; font-size: 14.5px; line-height: 1.4; }
 .rec-card-h small, .rec-board h3 small { white-space: nowrap; font-size: 11.5px; font-weight: 400; color: var(--muted); }
 .rec-board h3 { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 8px; font-size: 14.5px; }
+.rec-pick { max-width: 60%; padding: 4px 6px; background: var(--bg); border: 1px solid var(--line); color: var(--text); font: inherit; font-size: 13px; font-weight: 400; }
 .rec-list { list-style: none; margin: 0; padding: 0; }
 .rec-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 4px 0; border-top: 1px dashed var(--line); font-size: 13px; }
 .rec-rank { color: var(--muted); }
