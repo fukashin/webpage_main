@@ -255,6 +255,57 @@
     "videos": []
   },
   {
+    "slug": "utatte-kakuto",
+    "title": "うたって格闘",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web"
+    ],
+    "year": "2026",
+    "group": "play",
+    "genre": "action",
+    "play": "/play/utatte-kakuto/",
+    "tagline": "高い声で右足、低い声で左足。歌って戦う格闘ゲーム",
+    "statusLabel": "試作",
+    "image": "/img/games/utatte-kakuto/thumb.jpg",
+    "shots": [
+      "/img/games/utatte-kakuto/shot1.jpg",
+      "/img/games/utatte-kakuto/shot2.jpg",
+      "/img/games/utatte-kakuto/shot3.jpg",
+      "/img/games/utatte-kakuto/shot4.jpg"
+    ],
+    "clips": [
+      "/img/games/utatte-kakuto/clip1.mp4",
+      "/img/games/utatte-kakuto/clip2.mp4"
+    ],
+    "summary": "声の高さで動かす、1 対 1 の格闘ゲーム。高い声と低い声を交互に歌って歩き、強い声でパンチ。3 人のキャラは、必殺技の歌い方がちがう。",
+    "description": [
+      "高い声で右足、低い声で左足。交互に歌うと、前へ歩きます。言葉は何でもかまいません。短く強く「ハッ！」と出せばパンチ、3 歩歌ってから「ハッ！」なら、遠くまで届くキックです。",
+      "同じ高さで伸ばすとガード、高い声から低い声へすべらせると、うしろへ跳びます。同じ足が 2 回続くと、つまずきます。",
+      "キャラは 3 人。タンは「あーーーハッ！」でためパンチ、ピコは高い声を 3 回で突進、ズンは低い声を 3 回で地ひびき。",
+      "遊ぶ前に、普通の声で「あー」と言うだけで、あなたの声の真ん中が決まります。声が高い人も低い人も、自分の声で遊べます。",
+      "相手はプログラムで、強さは 3 段階。何をしたらどう動くかは、試合中もずっと下に出ています。"
+    ],
+    "tech": [
+      "JavaScript",
+      "Web Audio API",
+      "声の高さの聞き取り（YIN）",
+      "Canvas 2D",
+      "localStorage"
+    ],
+    "links": [
+      {
+        "label": "遊ぶ",
+        "url": "/play/utatte-kakuto/",
+        "icon": "link",
+        "internal": true
+      }
+    ],
+    "linkNote": "登録なし・無料の試作です。PC の Chrome・Edge でマイクを使って遊びます（マイクが無くてもキーボードで遊べます）。声は、ページの中で高さと大きさだけを調べます。録音も送信もしません。ヘッドホンの印を付けたときと、キーボードのときは音が鳴ります。スマホは画面はくずれませんが、声ではまだ確かめていません。",
+    "videos": []
+  },
+  {
     "slug": "zukan",
     "title": "ドットちゃんのお絵かき図鑑",
     "kind": "web",

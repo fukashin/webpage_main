@@ -12,7 +12,7 @@ rules = [{ type = "Text", globs = ["**/client/*.js"], fallthrough = false }]
 
 [vars]
 # 数える作品（works.json で遊べる作品と同じ slug）。同点のときはこの順
-GAMES = "kotaberi,lorenest,lore-hourglass,byosoku-chotei,kawamuki,wanawana-run,tokyo-rift,zukan,banzuke,futari-daruma,magire,rasuichi,nurikae,voice-tact"
+GAMES = "kotaberi,lorenest,lore-hourglass,byosoku-chotei,kawamuki,wanawana-run,tokyo-rift,zukan,banzuke,futari-daruma,magire,rasuichi,nurikae,voice-tact,utatte-kakuto"
 ALLOW_HOSTS = "civildot.dev,aitrpglorenest.uk"   # 合図を受けるサイト（サブドメインも含む）
 YT_CHANNEL = "UC5bkzG8kWPGyE2XpddymcbQ"           # 生配信を見るチャンネル（ドットピア放送局 @ドットピア放送局）。キーは secret の YT_API_KEY
 

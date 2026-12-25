@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<script src="https://count.civildot.dev/v1/c.js" data-game="utatte-kakuto" async></script>
+<title>うたって格闘</title>
+<meta name="description" content="高い声で右足、低い声で左足。歌って歩いて、強い声でパンチ。声の高さで戦う 1 対 1 の格闘ゲーム。">
+<link rel="stylesheet" href="./lib/style.css">
+<link rel="stylesheet" href="./uta.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>うたって格闘</h1>
+    <span class="sp"></span>
+    <button id="btnRecal" class="ghost small hide">音程調整</button>
+    <a href="https://civildot.dev/" class="small">◀ ドットピアにもどる</a>
+  </header>
+
+  <section id="title" class="panel">
+    <h2>高い声で右足、低い声で左足。</h2>
+    <p class="lead">交互に歌うと前へ歩きます。言葉は何でもかまいません。</p>
+    <ul class="moves">
+      <li><b>歩く</b><span>高・低・高・低と交互に。続けるほど「のり」が上がって、技が強くなる</span></li>
+      <li><b>パンチ</b><span>短く、強く「ハッ！」。その場で打つので、近くでだけ当たる。次のパンチまでは 1 秒ほど間があく</span></li>
+      <li><b>キック</b><span>高・低・高と 3 歩歌ってから「ハッ！」。遠くまで届くけれど、外すとすきだらけ</span></li>
+      <li><b>うしろ跳び</b><span>高い声から低い声へ、切らずにすべらせる</span></li>
+      <li><b>必殺技</b><span>キャラごとに歌い方がちがう。タンは「あーーーハッ！」、ピコは高い声を 3 回、ズンは低い声を 3 回</span></li>
+      <li><b>ガード</b><span>同じ高さで声を伸ばす。伸ばしすぎると息切れ</span></li>
+      <li><b>よろける</b><span>同じ足が 2 回続くと、つまずいて止まる</span></li>
+    </ul>
+    <label class="check"><input type="checkbox" id="phones"> ヘッドホン・イヤホンをつけている（ゲームの音を鳴らす）</label>
+    <p class="muted small">つけていないときは、マイクに音が入らないよう無音で遊びます。</p>
+    <div class="row">
+      <button id="btnSaved" class="big go hide">前回の音程で遊ぶ</button>
+      <button id="btnMic" class="big go">音程調整をして遊ぶ</button>
+      <button id="btnKeys">キーボードで試す</button>
+    </div>
+    <p id="tMsg" class="warn"></p>
+  </section>
+
+  <section id="calib" class="panel hide">
+    <ol class="stages" id="cStages"><li>静かに</li><li>普通の声</li><li>確かめる</li></ol>
+    <h2 id="cHead"></h2>
+    <p id="cText" class="muted"></p>
+    <div class="cbar" id="cBarBox"><i id="cBar"></i></div>
+    <canvas id="tuneLane" width="1000" height="230"></canvas>
+    <p id="cNote" class="warn"></p>
+    <div id="check" class="hide">
+      <div class="adj"><span>真ん中の高さ</span><button data-d="-1">▼ 下げる</button><output id="outM"></output><button data-d="1">▲ 上げる</button></div>
+      <div class="row"><button id="btnGo" class="big go">この音程で始める</button><button id="btnRedo">はじめからやり直す</button></div>
+    </div>
+  </section>
+
+  <section id="play" class="hide">
+    <div class="hud">
+      <div><div class="nm">あなた</div><div class="bar2 hp"><i id="hp0"></i></div><div class="bar2 br"><i id="br0"></i></div></div>
+      <div id="clock">60</div>
+      <div class="r"><div class="nm" id="cpuName">相手</div><div class="bar2 hp"><i id="hp1"></i></div><div class="bar2 br"><i id="br1"></i></div></div>
+    </div>
+    <div class="arena">
+      <canvas id="arena" width="1000" height="360"></canvas>
+      <div id="over" class="hide">
+        <div id="ovTitle"></div>
+        <p id="ovText"></p>
+        <div class="row"><button id="btnAgain" class="big go">もう一回</button><button id="btnMenu">れんしゅうにもどる</button></div>
+      </div>
+    </div>
+    <canvas id="lane" width="1000" height="150"></canvas>
+    <ul id="guide">
+      <li data-k="walk"><b>歩く</b><span class="how"><i class="h">高</i><i class="l">低</i><i class="h">高</i><i class="l">低</i></span><small>交互に</small><kbd>→ ←</kbd></li>
+      <li data-k="punch"><b>パンチ</b><span class="how"><i class="s">ハッ！</i></span><small>強く短く・近くで</small><kbd>X</kbd></li>
+      <li data-k="kick"><b>キック</b><span class="how"><i class="h">高</i><i class="l">低</i><i class="h">高</i><i class="s">ハッ！</i></span><small>3 歩歌ってから強く</small><kbd>→ ← → X</kbd></li>
+      <li data-k="guard"><b>ガード</b><span class="how"><i class="g">あーーー</i></span><small>同じ高さで伸ばす</small><kbd>Z</kbd></li>
+      <li data-k="back"><b>うしろ跳び</b><span class="how"><i class="hl">高〜〜低</i></span><small>切らずに下げる</small><kbd>↓</kbd></li>
+      <li data-k="sp"><b></b><span class="how"></span><small></small><kbd></kbd></li>
+    </ul>
+    <div class="row under">
+      <div id="practice" class="grow muted small">れんしゅう中。キャラを選んで、6 つとも光らせてみてください</div>
+      <div id="levels" class="row"><span class="muted small">試合をする</span><button data-lv="easy">よわい</button><button data-lv="normal">ふつう</button><button data-lv="hard">つよい</button></div>
+    </div>
+    <div id="chars">
+      <button data-ch="tan"><canvas width="110" height="120"></canvas><span><b>タン</b>くせがない。ためパンチはガードをくずしやすい</span></button>
+      <button data-ch="piko"><canvas width="110" height="120"></canvas><span><b>ピコ</b>足が速く、パンチの間隔も短い</span></button>
+      <button data-ch="zun"><canvas width="110" height="120"></canvas><span><b>ズン</b>足は遅いが、体力も力もある</span></button>
+    </div>
+  </section>
+
+  <p class="privacy">声はこのブラウザーの中で高さと大きさだけを調べ、録音も送信もしません。音程調整の結果（数字だけ）は、次に遊ぶときのためにこのブラウザーに残します。PC の Chrome・Edge 向けの試作です。遊ばれた回数だけを、名前なしで数えています。</p>
+</div>
+<script type="module" src="./uta.js"></script>
+</body>
+</html>

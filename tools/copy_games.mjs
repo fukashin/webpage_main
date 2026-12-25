@@ -12,6 +12,7 @@
 //   static/play/tokyo-rift/ ← G:\開発\create2\dotchan-rift    の web/index.html だけ   → civildot.dev/play/tokyo-rift/
 //   static/play/voice-tact/ ← G:\開発\create2\dotchan-duel の書き出し site/web（node tools/build_site.mjs で作る） → civildot.dev/play/voice-tact/
 //   static/play/futari-daruma/ ← G:\開発\create2\dotchan-avatar-vrm の書き出し out/site/futari-daruma（node tools/site-futari.mjs で作る） → civildot.dev/play/futari-daruma/
+//   static/play/utatte-kakuto/ ← G:\開発\create2\dotchan-koemane の書き出し site/web（node tools/build-site.mjs で作る） → civildot.dev/play/utatte-kakuto/
 //   static/play/meme-kentei/ ← G:\開発\create2\dotchan-meme の書き出し dist/（node tools/build-public.mjs で作る） → civildot.dev/play/meme-kentei/
 //   src/img/games/<作品名>/     ← 各ゲームの media/（サムネ・画面の絵・プレイ動画）
 //
@@ -62,6 +63,9 @@ const GAMES = [
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "shot4.jpg", "clip1.mp4", "clip2.mp4"] },
   // ふたりでだるまさん（2026-12-24）。dotchan-avatar-vrm の公開用の書き出し。相棒は VRoid のサンプル 3 人、声は AivisSpeech の mp3（約 2,600 本）。API キーの欄は任意（たたんである。キーは保存せず、選んだ会社へ直接送る）。戻る入口・クレジットは元に入っている
   { slug: "futari-daruma", dir: "dotchan-avatar-vrm/out/site/futari-daruma", rules: [],
+    media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "shot4.jpg", "clip1.mp4", "clip2.mp4"] },
+  // うたって格闘（2026-12-25）。声の高さと大きさで動かす。戻る入口と noindex は元に入っている。記録の板は無い
+  { slug: "utatte-kakuto", dir: "dotchan-koemane/site", rules: [],
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "shot4.jpg", "clip1.mp4", "clip2.mp4"] },
   // ミーム検定（仮。2026-12-25）。dist/ をそのまま写すだけ（web/ には未確認の下書きがあるので写さない）。一覧にはまだ載せていない。
   // ページの CSP が外への通信を止めているので、数える1行は入れない。入れるときは元の CSP から直す

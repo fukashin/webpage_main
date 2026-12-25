@@ -1,0 +1,172 @@
+// 試合の決まり。画面にも音にも触らない（1 秒 60 コマ。同じ入力なら必ず同じ結果 → あとでオンライン対戦につなげる）
+// 入力 = { ev: ["R","L","punch","back"], guard: true/false } を 2 人分、毎コマ渡す
+
+export const FPS = 60;
+export const STAGE = 1000, GAP = 90;
+export const KICK_STEPS = 3, KICK_WAIT = 54;         // キックに要る歩数と、最後の一歩からの受付（0.9 秒）
+export const PUNCH_WAIT = 54;                       // 次のパンチを出せるまで（0.9 秒）。キックは 3 歩歌うこと自体が間隔になる
+export const MOVES = {
+  // パンチは前に出ない。当てると相手が離れるので、続けるには歩く
+  punch: { start: 4, active: 4, end: 17, reach: 135, dmg: 7, stun: 15, push: 50, guardDmg: 14 },
+  // キックは、交互に 3 歩歌ってからの強い声。遠くまで届くが、外すとすきが大きい。
+  // 当てたあとは 3 歩ぶん離れるので、また歌い直せる間合いになる（パンチの出待ちに飛びこまずにすむ）
+  kick: { start: 10, active: 5, end: 28, reach: 235, dmg: 15, stun: 24, push: 135, guardDmg: 36 },
+  back: { start: 0, active: 0, end: 20 },
+  // 必殺技（キャラごとに 1 つ）
+  charge: { start: 8, active: 5, end: 26, reach: 150, dmg: 14, stun: 28, push: 135, guardDmg: 45 },
+  peck: { start: 5, active: 14, end: 24, reach: 125, dmg: 14, stun: 24, push: 135, guardDmg: 30 },
+  quake: { start: 18, active: 5, end: 30, reach: 420, dmg: 11, stun: 26, push: 60, guardDmg: 40 },
+};
+// キャラ。rep = 続けて歌ってもよろけない声（3 回で必殺技）。タンは、伸ばしてからの強い声
+export const CHARS = {
+  tan: { name: "タン", hp: 100, step: 42, wait: PUNCH_WAIT, power: 1, sp: "charge", spName: "ためパンチ" },
+  piko: { name: "ピコ", hp: 100, step: 50, wait: 40, power: 1.1, sp: "peck", spName: "ピコ突進", rep: "R" },
+  zun: { name: "ズン", hp: 125, step: 36, wait: 64, power: 1.15, sp: "quake", spName: "地ひびき", rep: "L" },
+};
+export const SP_WAIT = 240, SP_REP = 3, SP_HOLD = 40;   // 必殺技の間隔（4 秒）、続ける回数、伸ばす長さ（ガードになってから約 0.7 秒）
+
+function fighter(x, dir, ch) {
+  return { x, dir, ch, hp: CHARS[ch].hp, max: CHARS[ch].hp, sw: 0, rep: 0, held: 0, heldT: -999, breath: 100, act: null, stun: 0, slide: 0, slideT: 0, guard: false, foot: null, footT: -999, groove: 0, run: 0, wait: 0, steps: 0, why: "" };
+}
+export function newGame({ seed = 1, seconds = 60, chars = ["tan", "tan"] } = {}) {
+  return { t: 0, limit: seconds * FPS, seed: seed >>> 0 || 1, p: [fighter(320, 1, chars[0]), fighter(680, -1, chars[1])], over: false, winner: null };
+}
+export function rnd(g) { g.seed = (Math.imul(g.seed, 1664525) + 1013904223) >>> 0; return g.seed / 4294967296; }
+
+function slide(f, dist, ticks) { f.slide = dist / ticks; f.slideT = ticks; }
+
+// 返り値: 起きたこと（画面と音のため） [{ who, k, ... }]
+export function tick(g, inputs) {
+  const out = [];
+  if (g.over) return out;
+  g.t++;
+  const special = (f, i) => {
+    const k = CHARS[f.ch].sp;
+    f.act = { k, t: 0, hit: false, foot: f.foot }; f.sw = SP_WAIT; f.rep = 0; f.held = 0; f.foot = null; f.run = 0; f.slideT = 0;
+    if (k === "peck") slide(f, 170 * f.dir, 17); else if (k === "charge") slide(f, 60 * f.dir, 10);
+    out.push({ who: i, k: "sp", by: k });
+  };
+  g.p.forEach((f, i) => {
+    const inp = inputs[i] ?? { ev: [], guard: false }, C = CHARS[f.ch];
+    if (f.stun > 0) f.stun--;
+    if (f.wait > 0) f.wait--;
+    if (f.sw > 0) f.sw--;
+    if (g.t - f.heldT > 20) f.held = 0;
+    if (f.act) { f.act.t++; const m = MOVES[f.act.k]; if (f.act.t >= m.start + m.active + m.end) f.act = null; }
+    if (g.t - f.footT > KICK_WAIT) { f.groove = 0; f.run = 0; }                       // 歌がとぎれると、のりが消える
+    for (const e of inp.ev) {
+      if (f.stun > 0 || f.act) continue;
+      if (e === "R" || e === "L") {
+        if (e === f.foot && e === C.rep && g.t - f.footT < 72) { // 得意な声なら、続けてもよろけない。3 回で必殺技
+          f.rep++; f.run = 1; f.groove = 0; f.footT = g.t; slide(f, 12 * f.dir, 6);
+          out.push({ who: i, k: "step", foot: e, groove: 0, run: 1 });
+          if (f.rep >= SP_REP && !f.sw) special(f, i);
+        } else if (e === f.foot && g.t - f.footT < 72) {        // 同じ足が続くと、よろける
+          f.groove = 0; f.run = 0; f.stun = 18; f.foot = null; f.footT = g.t; slide(f, 12 * f.dir, 8);
+          out.push({ who: i, k: "trip" });
+        } else {
+          f.groove = g.t - f.footT < 50 ? Math.min(5, f.groove + 1) : 0;
+          f.foot = e; f.footT = g.t; f.steps++; f.run++; f.rep = e === C.rep ? 1 : 0;
+          slide(f, C.step * f.dir, 9);
+          out.push({ who: i, k: "step", foot: e, groove: f.groove, run: f.run });
+        }
+      } else if (e === "punch" && C.sp === "charge" && !f.sw && f.held >= SP_HOLD) special(f, i);   // 伸ばしてからの強い声
+      else if (MOVES[e]) {
+        const k = e === "punch" && f.run >= KICK_STEPS ? "kick" : e;
+        if (k === "punch") { if (f.wait > 0) { out.push({ who: i, k: "wait" }); continue; } f.wait = C.wait; }
+        f.act = { k, t: 0, hit: false, foot: f.foot }; f.foot = null; f.run = 0;
+        if (k === "back") slide(f, -130 * f.dir, 14); else f.slideT = 0;
+        out.push({ who: i, k });
+      }
+    }
+    // ガード: 声を伸ばしている間。息が切れると、くずれる
+    f.guard = !!inp.guard && !f.act && f.stun <= 0 && f.breath > 0;
+    if (f.guard) { f.held++; f.heldT = g.t; }
+    f.breath = f.guard ? f.breath - 0.45 : Math.min(100, f.breath + 0.3);
+    if (f.breath <= 0) { f.breath = 0; f.guard = false; f.stun = 55; out.push({ who: i, k: "break" }); f.breath = 30; }
+    if (f.slideT > 0) { f.x += f.slide; f.slideT--; }
+  });
+  // 近づきすぎ・画面の端
+  const [a, b] = g.p;
+  const clamp = () => { a.x = Math.max(50, Math.min(STAGE - 50 - GAP, a.x)); b.x = Math.min(STAGE - 50, Math.max(50 + GAP, b.x)); };
+  clamp();
+  if (b.x - a.x < GAP) { const m = (a.x + b.x) / 2; a.x = m - GAP / 2; b.x = m + GAP / 2; clamp(); if (b.x - a.x < GAP) { if (a.x <= 50) b.x = a.x + GAP; else a.x = b.x - GAP; } }
+
+  // 当たり（同時に当たれば相打ち）
+  const dist = b.x - a.x, hits = [];
+  g.p.forEach((f, i) => {
+    if (!f.act || f.act.hit || f.act.k === "back") return;
+    const m = MOVES[f.act.k];
+    if (f.act.t < m.start || f.act.t >= m.start + m.active || dist > m.reach) return;
+    const o = g.p[1 - i];
+    if (o.act?.k === "back" && o.act.t < 12) return;            // 跳びはじめは当たらない
+    hits.push({ i, m, k: f.act.k, guarded: o.guard, groove: f.groove }); f.act.hit = true;
+  });
+  for (const h of hits) {
+    const f = g.p[h.i], o = g.p[1 - h.i];
+    if (h.guarded) {
+      o.breath = Math.max(0, o.breath - h.m.guardDmg); slide(o, -h.m.push * 0.5 * o.dir, 8); slide(f, -26 * f.dir, 8);
+      out.push({ who: h.i, k: "blocked", by: h.k });
+      if (o.breath <= 0) { o.stun = 55; o.guard = false; o.breath = 30; out.push({ who: 1 - h.i, k: "break" }); }
+    } else {
+      const dmg = Math.round(h.m.dmg * CHARS[f.ch].power) + h.groove;
+      o.hp = Math.max(0, o.hp - dmg); o.act = null; o.stun = h.m.stun; o.groove = 0; o.run = 0; o.rep = 0; o.held = 0; o.foot = null;
+      const room = o.dir > 0 ? o.x - 50 : STAGE - 50 - o.x, moved = Math.min(room, h.m.push);
+      slide(o, -moved * o.dir, 10);
+      if (h.m.push - moved > 1) slide(f, -(h.m.push - moved) * f.dir, 10);   // 相手が端なら、残りは自分が下がる
+      out.push({ who: h.i, k: "hit", by: h.k, dmg });
+    }
+  }
+  if (a.hp <= 0 || b.hp <= 0 || g.t >= g.limit) {
+    g.over = true; const ra = a.hp / a.max, rb = b.hp / b.max;
+    g.winner = ra === rb ? -1 : ra > rb ? 0 : 1;
+    out.push({ who: g.winner, k: "over" });
+  }
+  return out;
+}
+
+// ---- 相手のプログラム（人と同じ操作だけを使う） ----
+export const LEVELS = {
+  easy: { name: "よわい", stepGap: 34, think: 34, react: 0.2, delay: 18, punch: 0.4, kick: 0.2 },
+  normal: { name: "ふつう", stepGap: 26, think: 24, react: 0.42, delay: 14, punch: 0.52, kick: 0.4 },
+  hard: { name: "つよい", stepGap: 19, think: 15, react: 0.68, delay: 10, punch: 0.62, kick: 0.6 },
+};
+export class Cpu {
+  constructor(who, level = "easy") { this.who = who; this.lv = LEVELS[level]; this.next = 40; this.foot = "L"; this.guardTill = 0; this.seen = null; this.plan = null; this.q = []; }
+  input(g) {
+    const me = g.p[this.who], you = g.p[1 - this.who], L = this.lv, ev = [];
+    const dist = Math.abs(you.x - me.x);
+    // 相手の技を見てから、少し遅れて反応する
+    if (you.act && you.act !== this.seen) {
+      this.seen = you.act;
+      if (you.act.k !== "back" && dist < MOVES[you.act.k].reach + 30 && rnd(g) < L.react) this.plan = { at: g.t + L.delay, k: rnd(g) < 0.8 ? "guard" : "back" };
+    }
+    if (me.stun > 0) this.q = [];                                 // 当てられたら、歌いかけの必殺技は消える
+    if (this.q.length) {
+      if (g.t >= this.q[0].at) ev.push(this.q.shift().ev);
+    } else if (this.plan && g.t >= this.plan.at) {
+      if (this.plan.k === "guard") this.guardTill = g.t + 30; else ev.push("back");
+      this.plan = null; this.next = g.t + L.think;
+    } else if (g.t >= this.next && g.t >= this.guardTill) {
+      const C = CHARS[me.ch], range = { charge: 180, peck: 270, quake: 400 }[C.sp];
+      if (!me.sw && !me.act && dist <= range && rnd(g) < L.kick * 0.3) {
+        if (C.rep) { this.q = [0, 1, 2].map((n) => ({ at: g.t + n * 17, ev: C.rep })); this.foot = C.rep; if (me.foot === C.rep) this.q.pop(); }
+        else { this.guardTill = g.t + SP_HOLD + 6; this.q = [{ at: this.guardTill, ev: "punch" }]; }
+        this.next = g.t + 80;
+      } else if (me.run >= KICK_STEPS && dist <= MOVES.kick.reach - 8 && rnd(g) < L.kick) {
+        ev.push("punch"); this.next = g.t + 40 + L.think;         // 3 歩のあとの強い声 = キック
+      } else if (dist > MOVES.punch.reach - 6) {
+        this.foot = this.foot === "L" ? "R" : "L"; ev.push(this.foot);
+        this.next = g.t + L.stepGap + Math.floor(rnd(g) * 8);
+        if (rnd(g) < 0.12) this.next += 25;
+      } else {
+        const r = rnd(g);
+        if (r < L.punch) { if (!me.wait) ev.push("punch"); }
+        else if (r < L.punch + 0.14) ev.push("back");
+        else if (r < L.punch + 0.34) this.guardTill = g.t + 24;
+        this.next = g.t + L.think + Math.floor(rnd(g) * L.think);
+      }
+    }
+    return { ev, guard: g.t < this.guardTill };
+  }
+}
