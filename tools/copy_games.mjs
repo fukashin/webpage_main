@@ -12,6 +12,7 @@
 //   static/play/tokyo-rift/ ← G:\開発\create2\dotchan-rift    の web/index.html だけ   → civildot.dev/play/tokyo-rift/
 //   static/play/voice-tact/ ← G:\開発\create2\dotchan-duel の書き出し site/web（node tools/build_site.mjs で作る） → civildot.dev/play/voice-tact/
 //   static/play/futari-daruma/ ← G:\開発\create2\dotchan-avatar-vrm の書き出し out/site/futari-daruma（node tools/site-futari.mjs で作る） → civildot.dev/play/futari-daruma/
+//   static/play/meme-kentei/ ← G:\開発\create2\dotchan-meme の書き出し dist/（node tools/build-public.mjs で作る） → civildot.dev/play/meme-kentei/
 //   src/img/games/<作品名>/     ← 各ゲームの media/（サムネ・画面の絵・プレイ動画）
 //
 // 公開版で変えるのは:
@@ -62,6 +63,9 @@ const GAMES = [
   // ふたりでだるまさん（2026-12-24）。dotchan-avatar-vrm の公開用の書き出し。相棒は VRoid のサンプル 3 人、声は AivisSpeech の mp3（約 2,600 本）。API キーの欄は任意（たたんである。キーは保存せず、選んだ会社へ直接送る）。戻る入口・クレジットは元に入っている
   { slug: "futari-daruma", dir: "dotchan-avatar-vrm/out/site/futari-daruma", rules: [],
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "shot4.jpg", "clip1.mp4", "clip2.mp4"] },
+  // ミーム検定（仮。2026-12-25）。dist/ をそのまま写すだけ（web/ には未確認の下書きがあるので写さない）。一覧にはまだ載せていない。
+  // ページの CSP が外への通信を止めているので、数える1行は入れない。入れるときは元の CSP から直す
+  { slug: "meme-kentei", dir: "dotchan-meme/dist", asIs: true },
 ];
 const MEDIA = ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "clip1.mp4", "clip2.mp4", "clip3.mp4"];
 const MEDIA_OPT = ["title.jpg"]; // あれば写す（トップ画面の絵）
@@ -114,7 +118,7 @@ function fixText(dst, g) {
   }
 }
 if (process.argv[2] === "--count") {
-  for (const g of GAMES) { addCount(path.join(PLAY, g.slug), g.slug); fixText(path.join(PLAY, g.slug), g); }
+  for (const g of GAMES.filter((g) => !g.asIs)) { addCount(path.join(PLAY, g.slug), g.slug); fixText(path.join(PLAY, g.slug), g); }
   console.log("数える1行を入れた: " + GAMES.map((g) => g.slug).join(" "));
   process.exit(0);
 }
@@ -128,6 +132,13 @@ for (const g of GAMES) {
   const src = path.join(SRC, g.dir);
   const dst = path.join(PLAY, g.slug);
   fs.rmSync(dst, { recursive: true, force: true });
+  if (g.asIs) {
+    copyDir(src, dst);
+    const memes = JSON.parse(fs.readFileSync(path.join(dst, "meme", "meme.json"), "utf8"));
+    if (memes.mode !== "public") throw new Error(`${g.slug}: 公開用の書き出しではない（mode: ${memes.mode}）`);
+    console.log(`${g.slug}: そのまま写した（${memes.memes.map((m) => m.id).join(" ")}）`);
+    continue;
+  }
   if (g.exportGallery) {
     const { exportGallery } = await import(pathToFileURL(path.join(src, "tools", "export.mjs")).href);
     const r = exportGallery({ outDir: dst });
