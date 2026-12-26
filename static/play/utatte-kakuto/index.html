@@ -5,91 +5,147 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <script src="https://count.civildot.dev/v1/c.js" data-game="utatte-kakuto" async></script>
-<title>うたって格闘</title>
-<meta name="description" content="高い声で右足、低い声で左足。歌って歩いて、強い声でパンチ。声の高さで戦う 1 対 1 の格闘ゲーム。">
-<link rel="stylesheet" href="./lib/style.css">
-<link rel="stylesheet" href="./uta.css">
+<title>声タイマン</title>
+<meta name="description" content="高い声で右足、低い声で左足。交互に出して歩き、強い声でパンチ。声の高さで戦う 1 対 1 の格闘ゲーム。">
+<link rel="stylesheet" href="./lib/style.css?v=40598933">
+<link rel="stylesheet" href="./uta.css?v=40598933">
 </head>
-<body>
+<body data-s="title">
 <div class="wrap">
   <header class="top">
-    <h1>うたって格闘</h1>
+    <h1>声タイマン</h1>
     <span class="sp"></span>
-    <button id="btnRecal" class="ghost small hide">音程調整</button>
+    <button id="btnSnd" class="small" title="曲と効果音">音</button>
+    <button id="btnRecal" class="small hide">音程調整</button>
+    <button id="btnQuit" class="small hide">試合をやめる</button>
     <a href="https://civildot.dev/" class="small">◀ ドットピアにもどる</a>
   </header>
 
-  <section id="title" class="panel">
-    <h2>高い声で右足、低い声で左足。</h2>
-    <p class="lead">交互に歌うと前へ歩きます。言葉は何でもかまいません。</p>
-    <ul class="moves">
-      <li><b>歩く</b><span>高・低・高・低と交互に。続けるほど「のり」が上がって、技が強くなる</span></li>
-      <li><b>パンチ</b><span>短く、強く「ハッ！」。その場で打つので、近くでだけ当たる。次のパンチまでは 1 秒ほど間があく</span></li>
-      <li><b>キック</b><span>高・低・高と 3 歩歌ってから「ハッ！」。遠くまで届くけれど、外すとすきだらけ</span></li>
-      <li><b>うしろ跳び</b><span>高い声から低い声へ、切らずにすべらせる</span></li>
-      <li><b>必殺技</b><span>キャラごとに歌い方がちがう。タンは「あーーーハッ！」、ピコは高い声を 3 回、ズンは低い声を 3 回</span></li>
-      <li><b>ガード</b><span>同じ高さで声を伸ばす。伸ばしすぎると息切れ</span></li>
-      <li><b>よろける</b><span>同じ足が 2 回続くと、つまずいて止まる</span></li>
-    </ul>
-    <label class="check"><input type="checkbox" id="phones"> ヘッドホン・イヤホンをつけている（ゲームの音を鳴らす）</label>
-    <p class="muted small">つけていないときは、マイクに音が入らないよう無音で遊びます。</p>
-    <div class="row">
-      <button id="btnSaved" class="big go hide">前回の音程で遊ぶ</button>
-      <button id="btnMic" class="big go">音程調整をして遊ぶ</button>
-      <button id="btnKeys">キーボードで試す</button>
+  <section id="title">
+    <canvas id="demo" width="2000" height="1125"></canvas>
+    <div class="logo"><img src="./logo.webp?v=40598933" alt="声タイマン"><p>声で歩いて、叫んで殴る。</p></div>
+    <div class="menu">
+      <p id="tMsg" class="warn" role="status"></p>
+      <div class="picks">
+        <button id="btnSaved" class="go hide">声で遊ぶ<small>前回の音程のまま</small></button>
+        <button id="btnMic" class="go">声で遊ぶ<small>はじめに音程調整（10 秒）</small></button>
+        <button id="btnKeys">マイクなしで遊ぶ<small>キーボードで動かす</small></button>
+        <button id="btnHow">遊び方<small>声の出し方と技</small></button>
+      </div>
+      <label class="check"><input type="checkbox" class="phones"> イヤホンをつけている（声で遊ぶときも、曲と効果音を鳴らす）</label>
+      <p class="small">声は録音も送信もしません</p>
     </div>
-    <p id="tMsg" class="warn"></p>
+    <dialog id="how">
+    <h2>遊び方</h2>
+    <ul class="three">
+      <li><span class="how"><i class="h">高</i></span><div><b>高い声で右足</b>言葉は何でもかまいません</div></li>
+      <li><span class="how"><i class="l">低</i></span><div><b>低い声で左足</b>高・低・高・低と交互に出すと前へ歩く</div></li>
+      <li><span class="how"><i class="s">ハッ！</i></span><div><b>強く短い声でパンチ</b>近くで「ハッ！」。3 歩歩いてからならキック</div></li>
+    </ul>
+      <ul class="moves">
+        <li><b>歩く</b><span>高・低・高・低と交互に。続けるほど「のり」が上がって、技が強くなる</span></li>
+        <li><b>パンチ</b><span>短く、強く「ハッ！」。その場で打つので、近くでだけ当たる。次のパンチまでは 1 秒ほど間があく</span></li>
+        <li><b>キック</b><span>高・低・高と 3 歩歩いてから「ハッ！」。遠くまで届くけれど、外すとすきだらけ</span></li>
+        <li><b>うしろ跳び</b><span>高い声から低い声へ、切らずにすべらせる</span></li>
+        <li><b>必殺技</b><span>キャラごとに声の出し方がちがう。タンは「あーーーハッ！」、ピコは高い声を 3 回、ズンは低い声を 3 回、プオは「高い声から低い声へすべらせて、ハッ！」、ヤホは「高・低・高・低・高、ハッ！」</span></li>
+        <li><b>ガード</b><span>同じ高さで声を伸ばす。伸ばしすぎると息切れ</span></li>
+        <li><b>よろける</b><span>同じ足が 2 回続くと、つまずいて止まる</span></li>
+      </ul>
+      <p class="small">イヤホンをつけていないときは、マイクに音が入らないよう無音で遊びます。</p>
+      <div id="howEnd"></div>
+      <form method="dialog"><button class="go">とじる</button></form>
+    </dialog>
   </section>
 
-  <section id="calib" class="panel hide">
+  <section id="calib" class="card2 hide">
     <ol class="stages" id="cStages"><li>静かに</li><li>普通の声</li><li>確かめる</li></ol>
     <h2 id="cHead"></h2>
-    <p id="cText" class="muted"></p>
+    <p id="cText"></p>
     <div class="cbar" id="cBarBox"><i id="cBar"></i></div>
-    <canvas id="tuneLane" width="1000" height="230"></canvas>
+    <ul id="lamps" class="hide"><li data-k="high"><i class="h">高い声</i>右足</li><li data-k="low"><i class="l">低い声</i>左足</li><li data-k="loud"><i class="s">ハッ！</i>パンチ</li></ul>
+    <canvas id="tuneLane" width="2000" height="460"></canvas>
     <p id="cNote" class="warn"></p>
     <div id="check" class="hide">
       <div class="adj"><span>真ん中の高さ</span><button data-d="-1">▼ 下げる</button><output id="outM"></output><button data-d="1">▲ 上げる</button></div>
       <div class="row"><button id="btnGo" class="big go">この音程で始める</button><button id="btnRedo">はじめからやり直す</button></div>
     </div>
+    <div class="microw"><label for="micSel">マイク</label><select id="micSel"></select><span class="lv" title="いまの音の大きさ"><i id="micLv"></i></span><button id="btnToKeys" class="small">キーボードで遊ぶ</button></div>
+  </section>
+
+  <section id="select" class="hide">
+    <canvas id="vs" width="2000" height="1125"></canvas>
+    <div class="vsn"><div><b id="vMe"></b><p id="vMeT"></p></div><i>VS</i><div><b id="vFoe"></b><p id="vFoeT"></p></div></div>
+    <div class="deck">
+      <div class="pair">
+        <fieldset><legend>あなた</legend><div class="faces" id="meRow"></div></fieldset>
+        <fieldset><legend>NPC<small id="npcCount"></small></legend><div class="faces" id="foeRow"></div></fieldset>
+      </div>
+      <div class="row go2">
+        <div class="lv3" id="lvRow" role="group" aria-label="NPC の強さ"><button data-lv="easy">よわい</button><button data-lv="normal">ふつう</button><button data-lv="hard">つよい</button></div>
+        <button id="btnStart" class="go">たたかう！</button>
+        <button id="btnRun" class="run">勝ち抜き<small></small></button>
+        <button id="btnPrac">れんしゅう<small>技を試す</small></button>
+      </div>
+      <label class="check" id="selPhones"><input type="checkbox" class="phones"> イヤホンをつけている（曲と効果音を鳴らす）</label>
+    </div>
   </section>
 
   <section id="play" class="hide">
-    <div class="hud">
-      <div><div class="nm">あなた</div><div class="bar2 hp"><i id="hp0"></i></div><div class="bar2 br"><i id="br0"></i></div></div>
-      <div id="clock">60</div>
-      <div class="r"><div class="nm" id="cpuName">相手</div><div class="bar2 hp"><i id="hp1"></i></div><div class="bar2 br"><i id="br1"></i></div></div>
-    </div>
     <div class="arena">
-      <canvas id="arena" width="1000" height="360"></canvas>
+      <canvas id="arena" width="2000" height="880"></canvas>
+      <div class="hud">
+        <div class="side"><canvas class="face" width="176" height="176"></canvas><div class="bars"><div class="nm">あなた</div><div class="bar2 hp"><b id="tr0"></b><i id="hp0"></i></div><div class="low2"><div class="bar2 br" title="息"><i id="br0"></i></div><div class="pips" id="gr0" title="のり"><i>♪</i><i>♪</i><i>♪</i><i>♪</i><i>♪</i></div></div></div></div>
+        <div id="clock">60</div>
+        <div class="side r"><canvas class="face" width="176" height="176"></canvas><div class="bars"><div class="nm" id="cpuName">相手</div><div class="bar2 hp"><b id="tr1"></b><i id="hp1"></i></div><div class="low2"><div class="bar2 br" title="息"><i id="br1"></i></div><div class="pips" id="gr1" title="のり"><i>♪</i><i>♪</i><i>♪</i><i>♪</i><i>♪</i></div></div></div></div>
+      </div>
+      <div id="help" class="hide" role="status"><p id="hText"></p><div class="row"><button id="hGo" class="go small">つづける</button><button id="hFit" class="small">声を合わせなおす</button><button id="hKeys" class="small">キーボードでつづける</button></div></div>
       <div id="over" class="hide">
         <div id="ovTitle"></div>
-        <p id="ovText"></p>
-        <div class="row"><button id="btnAgain" class="big go">もう一回</button><button id="btnMenu">れんしゅうにもどる</button></div>
+        <div class="ovBox">
+          <p id="ovSay"></p>
+          <p id="ovText"></p>
+          <div class="row"><button id="btnAgain" class="big go">もう一回</button><button id="btnMenu">相手をえらぶ</button></div>
+        </div>
       </div>
     </div>
-    <canvas id="lane" width="1000" height="150"></canvas>
+    <canvas id="lane" width="2000" height="260"></canvas>
     <ul id="guide">
       <li data-k="walk"><b>歩く</b><span class="how"><i class="h">高</i><i class="l">低</i><i class="h">高</i><i class="l">低</i></span><small>交互に</small><kbd>→ ←</kbd></li>
       <li data-k="punch"><b>パンチ</b><span class="how"><i class="s">ハッ！</i></span><small>強く短く・近くで</small><kbd>X</kbd></li>
-      <li data-k="kick"><b>キック</b><span class="how"><i class="h">高</i><i class="l">低</i><i class="h">高</i><i class="s">ハッ！</i></span><small>3 歩歌ってから強く</small><kbd>→ ← → X</kbd></li>
+      <li data-k="kick"><b>キック</b><span class="how"><i class="h">高</i><i class="l">低</i><i class="h">高</i><i class="s">ハッ！</i></span><small>3 歩歩いてから強く</small><kbd>→ ← → X</kbd></li>
       <li data-k="guard"><b>ガード</b><span class="how"><i class="g">あーーー</i></span><small>同じ高さで伸ばす</small><kbd>Z</kbd></li>
       <li data-k="back"><b>うしろ跳び</b><span class="how"><i class="hl">高〜〜低</i></span><small>切らずに下げる</small><kbd>↓</kbd></li>
       <li data-k="sp"><b></b><span class="how"></span><small></small><kbd></kbd></li>
     </ul>
     <div class="row under">
-      <div id="practice" class="grow muted small">れんしゅう中。キャラを選んで、6 つとも光らせてみてください</div>
-      <div id="levels" class="row"><span class="muted small">試合をする</span><button data-lv="easy">よわい</button><button data-lv="normal">ふつう</button><button data-lv="hard">つよい</button></div>
+      <div id="practice" class="grow small">れんしゅう中。相手は動きません。6 つとも光らせてみてください</div>
+      <div id="levels" class="row"><button id="btnFight" class="go">NPC と戦う</button><button id="btnNet" class="hide">オンライン</button></div>
+    </div>
+    <div id="net" class="hide">
+      <div id="netIn" class="row"><button id="netAny" class="go">だれとでも</button><button id="netMake">部屋を作って友だちを呼ぶ</button><form id="netForm" class="row"><label for="netNo">友だちの部屋の番号</label><input id="netNo" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="6 けた"><button>入る</button></form></div>
+      <div id="netRoom" class="row hide"><span id="netNoBox">部屋の番号 <b id="netShow"></b></span><button id="netReady" class="big go">準備できた</button><button id="netOut">部屋を出る</button></div>
+      <p id="netMsg" role="status"></p>
     </div>
     <div id="chars">
-      <button data-ch="tan"><canvas width="110" height="120"></canvas><span><b>タン</b>くせがない。ためパンチはガードをくずしやすい</span></button>
-      <button data-ch="piko"><canvas width="110" height="120"></canvas><span><b>ピコ</b>足が速く、パンチの間隔も短い</span></button>
-      <button data-ch="zun"><canvas width="110" height="120"></canvas><span><b>ズン</b>足は遅いが、体力も力もある</span></button>
+      <button data-ch="tan"><canvas width="176" height="176"></canvas><span><b>タン</b>のどをふくらませるカエル。くせがない。ためパンチはガードをくずしやすい</span></button>
+      <button data-ch="piko"><canvas width="176" height="176"></canvas><span><b>ピコ</b>叫ぶヤギ。足が速く、パンチの間隔も短い</span></button>
+      <button data-ch="zun"><canvas width="176" height="176"></canvas><span><b>ズン</b>魚市場のセリ人。足は遅いが、体力も力もある</span></button>
+      <button data-ch="puo"><canvas width="176" height="176"></canvas><span><b>プオ</b>指さし確認の車掌。下がってからの突進で、一気に近づく</span></button>
+      <button data-ch="yaho"><canvas width="176" height="176"></canvas><span><b>ヤホ</b>ヨーデルの雪女。いちばん体力がある。5 歩歩いて叫ぶと、声が遠くまで届く</span></button>
     </div>
   </section>
 
-  <p class="privacy">声はこのブラウザーの中で高さと大きさだけを調べ、録音も送信もしません。音程調整の結果（数字だけ）は、次に遊ぶときのためにこのブラウザーに残します。PC の Chrome・Edge 向けの試作です。遊ばれた回数だけを、名前なしで数えています。</p>
+  <dialog id="snd">
+    <h2>音</h2>
+    <label class="check"><input type="checkbox" class="phones"> イヤホンをつけている</label>
+    <p class="small">声で遊ぶときは、イヤホンをつけているときだけ鳴らします。スピーカーから鳴らすと、ゲームの音をマイクが拾って勝手に動くためです。キーボードで遊ぶときは、いつも鳴ります。</p>
+    <label class="vol">曲<input type="range" id="vBgm" min="0" max="1" step="0.05"></label>
+    <label class="vol">効果音<input type="range" id="vSe" min="0" max="1" step="0.05"></label>
+    <form method="dialog"><button class="go">とじる</button></form>
+  </dialog>
+
+  <p class="privacy" id="priv">声はこのブラウザーの中で高さと大きさだけを調べ、録音も送信もしません。オンライン対戦で相手に送るのは、出した操作（右足・パンチなど）だけです。音程調整の結果（数字だけ）と使うマイクの名前は、次に遊ぶときのためにこのブラウザーに残します。PC の Chrome・Edge 向けの試作です。遊ばれた回数だけを、名前なしで数えています。</p>
 </div>
-<script type="module" src="./uta.js"></script>
+<script type="module" src="./uta.js?v=40598933"></script>
 </body>
 </html>

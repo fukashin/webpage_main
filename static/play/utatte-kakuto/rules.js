@@ -15,18 +15,22 @@ export const MOVES = {
   // 必殺技（キャラごとに 1 つ）
   charge: { start: 8, active: 5, end: 26, reach: 150, dmg: 14, stun: 28, push: 135, guardDmg: 45 },
   peck: { start: 5, active: 14, end: 24, reach: 125, dmg: 14, stun: 24, push: 135, guardDmg: 30 },
+  train: { start: 10, active: 18, end: 26, reach: 110, dmg: 11, stun: 26, push: 135, guardDmg: 40 },
+  yodel: { start: 14, active: 6, end: 30, reach: 330, dmg: 14, stun: 26, push: 110, guardDmg: 45 },
   quake: { start: 18, active: 5, end: 30, reach: 420, dmg: 11, stun: 26, push: 60, guardDmg: 40 },
 };
-// キャラ。rep = 続けて歌ってもよろけない声（3 回で必殺技）。タンは、伸ばしてからの強い声
+// キャラ。rep = 続けて歌ってもよろけない声（3 回で必殺技）。タンは伸ばしてから、プオはうしろ跳びのすぐあと、ヤホは 5 歩歌ってからの強い声
 export const CHARS = {
   tan: { name: "タン", hp: 100, step: 42, wait: PUNCH_WAIT, power: 1, sp: "charge", spName: "ためパンチ" },
   piko: { name: "ピコ", hp: 100, step: 50, wait: 40, power: 1.1, sp: "peck", spName: "ピコ突進", rep: "R" },
   zun: { name: "ズン", hp: 125, step: 36, wait: 64, power: 1.15, sp: "quake", spName: "地ひびき", rep: "L" },
+  puo: { name: "プオ", hp: 100, step: 40, wait: 52, power: 0.95, sp: "train", spName: "発車オーライ" },
+  yaho: { name: "ヤホ", hp: 130, step: 36, wait: 62, power: 1.15, sp: "yodel", spName: "山びこヨーデル" },
 };
-export const SP_WAIT = 240, SP_REP = 3, SP_HOLD = 40;   // 必殺技の間隔（4 秒）、続ける回数、伸ばす長さ（ガードになってから約 0.7 秒）
+export const SP_WAIT = 240, SP_REP = 3, SP_HOLD = 40, SP_BACK = 80, SP_RUN = 5;   // 必殺技の間隔（4 秒）、続ける回数、伸ばす長さ（ガードになってから約 0.7 秒）
 
 function fighter(x, dir, ch) {
-  return { x, dir, ch, hp: CHARS[ch].hp, max: CHARS[ch].hp, sw: 0, rep: 0, held: 0, heldT: -999, breath: 100, act: null, stun: 0, slide: 0, slideT: 0, guard: false, foot: null, footT: -999, groove: 0, run: 0, wait: 0, steps: 0, why: "" };
+  return { x, dir, ch, hp: CHARS[ch].hp, max: CHARS[ch].hp, sw: 0, rep: 0, held: 0, heldT: -999, backT: -999, breath: 100, act: null, stun: 0, slide: 0, slideT: 0, guard: false, foot: null, footT: -999, groove: 0, run: 0, wait: 0, steps: 0, why: "" };
 }
 export function newGame({ seed = 1, seconds = 60, chars = ["tan", "tan"] } = {}) {
   return { t: 0, limit: seconds * FPS, seed: seed >>> 0 || 1, p: [fighter(320, 1, chars[0]), fighter(680, -1, chars[1])], over: false, winner: null };
@@ -43,7 +47,7 @@ export function tick(g, inputs) {
   const special = (f, i) => {
     const k = CHARS[f.ch].sp;
     f.act = { k, t: 0, hit: false, foot: f.foot }; f.sw = SP_WAIT; f.rep = 0; f.held = 0; f.foot = null; f.run = 0; f.slideT = 0;
-    if (k === "peck") slide(f, 170 * f.dir, 17); else if (k === "charge") slide(f, 60 * f.dir, 10);
+    if (k === "peck") slide(f, 170 * f.dir, 17); else if (k === "charge") slide(f, 60 * f.dir, 10); else if (k === "train") slide(f, 330 * f.dir, 26);
     out.push({ who: i, k: "sp", by: k });
   };
   g.p.forEach((f, i) => {
@@ -55,7 +59,8 @@ export function tick(g, inputs) {
     if (f.act) { f.act.t++; const m = MOVES[f.act.k]; if (f.act.t >= m.start + m.active + m.end) f.act = null; }
     if (g.t - f.footT > KICK_WAIT) { f.groove = 0; f.run = 0; }                       // 歌がとぎれると、のりが消える
     for (const e of inp.ev) {
-      if (f.stun > 0 || f.act) continue;
+      const depart = e === "punch" && C.sp === "train" && !f.sw && g.t - f.backT >= 8 && g.t - f.backT < SP_BACK;   // うしろ跳びの途中からでも発車できる
+      if (f.stun > 0 || (f.act && !(depart && f.act.k === "back"))) continue;
       if (e === "R" || e === "L") {
         if (e === f.foot && e === C.rep && g.t - f.footT < 72) { // 得意な声なら、続けてもよろけない。3 回で必殺技
           f.rep++; f.run = 1; f.groove = 0; f.footT = g.t; slide(f, 12 * f.dir, 6);
@@ -71,11 +76,12 @@ export function tick(g, inputs) {
           out.push({ who: i, k: "step", foot: e, groove: f.groove, run: f.run });
         }
       } else if (e === "punch" && C.sp === "charge" && !f.sw && f.held >= SP_HOLD) special(f, i);   // 伸ばしてからの強い声
+      else if (depart || (e === "punch" && C.sp === "yodel" && !f.sw && f.run >= SP_RUN)) special(f, i);
       else if (MOVES[e]) {
         const k = e === "punch" && f.run >= KICK_STEPS ? "kick" : e;
         if (k === "punch") { if (f.wait > 0) { out.push({ who: i, k: "wait" }); continue; } f.wait = C.wait; }
         f.act = { k, t: 0, hit: false, foot: f.foot }; f.foot = null; f.run = 0;
-        if (k === "back") slide(f, -130 * f.dir, 14); else f.slideT = 0;
+        if (k === "back") { slide(f, -130 * f.dir, 14); f.backT = g.t; } else f.slideT = 0;
         out.push({ who: i, k });
       }
     }
@@ -131,8 +137,16 @@ export const LEVELS = {
   normal: { name: "ふつう", stepGap: 26, think: 24, react: 0.42, delay: 14, punch: 0.52, kick: 0.4 },
   hard: { name: "つよい", stepGap: 19, think: 15, react: 0.68, delay: 10, punch: 0.62, kick: 0.6 },
 };
+// 勝ち抜き: 1 人倒すごとに相手が強くなり、体力は少しだけもどる。n = もう倒した数
+export const HEAL = 0.35;
+const FIRST = { stepGap: 48, think: 62, react: 0.05, delay: 24, punch: 0.22, kick: 0.05 };   // 1 人目。はじめての人でも、まず 1 人は倒せるように
+export function levelAt(n) {
+  const { easy: a, normal: b, hard: c } = LEVELS, [p, q, k] = n < 3 ? [FIRST, a, n / 3] : n < 6 ? [a, b, (n - 3) / 3] : [b, c, Math.min(1.25, (n - 6) / 4)], o = { name: `${n + 1} 人目` };   // 4 人目 = よわい、7 人目 = ふつう、11 人目 = つよい。そのあとも少しだけ上がる
+  for (const key of Object.keys(a)) if (key !== "name") o[key] = p[key] + (q[key] - p[key]) * k; for (const key of ["stepGap", "think", "delay"]) o[key] = Math.round(o[key]);
+  return o;
+}
 export class Cpu {
-  constructor(who, level = "easy") { this.who = who; this.lv = LEVELS[level]; this.next = 40; this.foot = "L"; this.guardTill = 0; this.seen = null; this.plan = null; this.q = []; }
+  constructor(who, level = "easy") { this.who = who; this.lv = typeof level === "string" ? LEVELS[level] : level; this.next = 40; this.foot = "L"; this.guardTill = 0; this.seen = null; this.plan = null; this.q = []; }
   input(g) {
     const me = g.p[this.who], you = g.p[1 - this.who], L = this.lv, ev = [];
     const dist = Math.abs(you.x - me.x);
@@ -148,9 +162,11 @@ export class Cpu {
       if (this.plan.k === "guard") this.guardTill = g.t + 30; else ev.push("back");
       this.plan = null; this.next = g.t + L.think;
     } else if (g.t >= this.next && g.t >= this.guardTill) {
-      const C = CHARS[me.ch], range = { charge: 180, peck: 270, quake: 400 }[C.sp];
+      const C = CHARS[me.ch], range = { charge: 180, peck: 270, quake: 400, train: 260, yodel: 330 }[C.sp];
       if (!me.sw && !me.act && dist <= range && rnd(g) < L.kick * 0.3) {
         if (C.rep) { this.q = [0, 1, 2].map((n) => ({ at: g.t + n * 17, ev: C.rep })); this.foot = C.rep; if (me.foot === C.rep) this.q.pop(); }
+        else if (C.sp === "train") this.q = [{ at: g.t, ev: "back" }, { at: g.t + 26, ev: "punch" }];
+        else if (C.sp === "yodel") { const go = g.t - me.footT < KICK_WAIT ? me.run : 0; this.q = []; for (let n = go; n < SP_RUN; n++) { this.foot = this.foot === "L" ? "R" : "L"; this.q.push({ at: g.t + (n - go) * 15, ev: this.foot }); } this.q.push({ at: g.t + (SP_RUN - Math.min(go, SP_RUN)) * 15 + 4, ev: "punch" }); }
         else { this.guardTill = g.t + SP_HOLD + 6; this.q = [{ at: this.guardTill, ev: "punch" }]; }
         this.next = g.t + 80;
       } else if (me.run >= KICK_STEPS && dist <= MOVES.kick.reach - 8 && rnd(g) < L.kick) {

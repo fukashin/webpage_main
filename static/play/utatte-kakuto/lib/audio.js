@@ -1,7 +1,7 @@
 // 音の読みこみ・再生・マイク録音（すべてブラウザーの中。録音はどこにも送らない）
-import { synthesize, SYN_SR } from "./synth.js";
-import { resample, analyze } from "./dsp.js";
-import { encodeWav } from "./wav.js";
+import { synthesize, SYN_SR } from "./synth.js?v=40598933";
+import { resample, analyze } from "./dsp.js?v=40598933";
+import { encodeWav } from "./wav.js?v=40598933";
 
 let ctx = null;
 export function audioCtx() {
@@ -110,16 +110,26 @@ class Grab extends AudioWorkletProcessor {
 }
 registerProcessor("koemane-grab", Grab);`;
 
+let loaded = null;                 // 同じ部品を 2 回は入れられない
 export class Mic {
   constructor(opt = {}) { this.opt = opt; this.stream = null; this.node = null; this.chunks = null; this.level = 0; this.onLevel = null; this.onChunk = null; }
   get ready() { return !!this.stream; }
-  async open() {
+  get name() { return this.stream?.getAudioTracks()[0]?.label ?? ""; }
+  // name = 使いたいマイクの名前（無ければ、いつものマイク）。使っている間に外れたら onLost
+  async open(name = "") {
     if (this.stream) return;
     const c = audioCtx();
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false, channelCount: 1, ...this.opt } });
-    const url = URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" }));
-    await c.audioWorklet.addModule(url);
-    const src = c.createMediaStreamSource(this.stream);
+    const grab = (id) => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false, channelCount: 1, ...this.opt, ...(id && { deviceId: { exact: id } }) } });
+    let st = await grab();
+    if (name && st.getAudioTracks()[0].label !== name) {
+      const hit = (await navigator.mediaDevices.enumerateDevices()).find((d) => d.kind === "audioinput" && d.label === name);
+      if (hit) { const other = await grab(hit.deviceId).catch(() => null); if (other) { st.getTracks().forEach((t) => t.stop()); st = other; } }
+    }
+    this.stream = st;
+    for (const t of st.getTracks()) t.addEventListener("ended", () => { if (this.stream === st) { this.close(); this.onLost?.(); } });
+    if (!loaded) loaded = c.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" })));
+    await loaded;
+    const src = this.src = c.createMediaStreamSource(this.stream);
     this.node = new AudioWorkletNode(c, "koemane-grab");
     const sink = c.createGain(); sink.gain.value = 0;      // 自分の声はスピーカーから出さない
     src.connect(this.node).connect(sink).connect(c.destination);
@@ -145,7 +155,7 @@ export class Mic {
     const sr = audioCtx().sampleRate;
     return { x, sr, buffer: x.length ? toBuffer(x, sr) : null, dur: n / sr };
   }
-  close() { this.stream?.getTracks().forEach((t) => t.stop()); this.stream = null; }
+  close() { this.src?.disconnect(); this.node?.disconnect(); if (this.node) this.node.port.onmessage = null; this.src = this.node = null; const s = this.stream; this.stream = null; s?.getTracks().forEach((t) => t.stop()); this.level = 0; }
 }
 
 // 試験用: 録音の代わりに音を差しこむ（?test が付いているときだけ使う）

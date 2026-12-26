@@ -26,6 +26,7 @@
 //   - home のあるゲーム（元に戻る入口が無い物）は、トップ画面に「ドットピアにもどる」を足す。目印の行が元から消えたら止まる
 // ゲームの中身は手で直さない。直すときは元で直して、これを流し直す。
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -64,8 +65,8 @@ const GAMES = [
   // ふたりでだるまさん（2026-12-24）。dotchan-avatar-vrm の公開用の書き出し。相棒は VRoid のサンプル 3 人、声は AivisSpeech の mp3（約 2,600 本）。API キーの欄は任意（たたんである。キーは保存せず、選んだ会社へ直接送る）。戻る入口・クレジットは元に入っている
   { slug: "futari-daruma", dir: "dotchan-avatar-vrm/out/site/futari-daruma", rules: [],
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "shot4.jpg", "clip1.mp4", "clip2.mp4"] },
-  // うたって格闘（2026-12-25）。声の高さと大きさで動かす。戻る入口と noindex は元に入っている。記録の板は無い
-  { slug: "utatte-kakuto", dir: "dotchan-koemane/site", rules: [],
+  // 声タイマン（2026-12-27。前の名前は「うたって格闘」で、slug はそのまま）。声の高さと大きさで動かす。絵 men/・音 snd/ もそのまま写し、読みこみに版の印を付ける（stamp）。オンライン対戦はつなぎ先が空なので出ない。戻る入口と noindex は元に入っている。記録の板は無い
+  { slug: "utatte-kakuto", dir: "dotchan-koemane/site", rules: [], stamp: true,
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "shot4.jpg", "clip1.mp4", "clip2.mp4"] },
   // ミーム検定（仮。2026-12-25）。dist/ をそのまま写すだけ（web/ には未確認の下書きがあるので写さない）。一覧にはまだ載せていない。
   // 見本 1 本と動物の声 4 本を公開中（2026-12-25）。ページの CSP が外への通信を止めているので、数える1行は入れない。入れるときは元の CSP から直す
@@ -120,6 +121,25 @@ function fixText(dst, g) {
     if (h.split(a).length !== 2) throw new Error(`${g.slug}: 置きかえる文が見つからない: ${a}`);
     fs.writeFileSync(p, h.replace(a, () => b));
   }
+}
+/** 読みこむ js・css・json・絵・音の住所に、中身から作った版の印（?v=）を付ける。前と同じ名前のファイルが、控え（最長 4 時間）の古い物と混ざらないように */
+function stamp(dst) {
+  const files = [];
+  walk(dst, (p) => files.push(p));
+  const hash = createHash("sha256");
+  for (const p of files.sort()) hash.update(path.relative(dst, p)).update(fs.readFileSync(p));
+  const v = `?v=${hash.digest("hex").slice(0, 8)}`;
+  for (const p of files) {
+    if (!/\.(js|html)$/.test(p)) continue;
+    const t = fs.readFileSync(p, "utf8");
+    const n = p.endsWith(".html")
+      ? t.replace(/((?:src|href)=")(\.\/[^"?#]+)"/g, (_, a, f) => `${a}${f}${v}"`)
+      : t.replace(/(\bfrom\s*")(\.{1,2}\/[^"?]+)"/g, (_, a, f) => `${a}${f}${v}"`)
+        .replace(/new URL\((["`])([^"`?]+\.(?:json|webp|mp3))\1, DIR\)/g, (_, q, f) => `new URL(${q}${f}${v}${q}, DIR)`);
+    if (n !== t) fs.writeFileSync(p, n);
+    if (/\bfrom\s*["'`]\.[^"'`?]*["'`]|import\(|, DIR\)/.test(n.replace(/new URL\([^)]*\?v=[^)]*, DIR\)/g, ""))) throw new Error(`版の印を付けられない読みこみがある: ${p}`);
+  }
+  return v;
 }
 if (process.argv[2] === "--count") {
   for (const g of GAMES.filter((g) => !g.asIs)) { addCount(path.join(PLAY, g.slug), g.slug); fixText(path.join(PLAY, g.slug), g); }
@@ -176,6 +196,7 @@ for (const g of GAMES) {
     if (!m) throw new Error(`charset の行が無い: ${p}`);
     fs.writeFileSync(p, h.replace(m[0], m[0] + '\n<meta name="robots" content="noindex">'));
   });
+  if (g.stamp) console.log(`${g.slug}: 版の印 ${stamp(dst)}`);
   addCount(dst, g.slug);
   fixText(dst, g);
   // 戻る入口（元に無いゲームだけ）
