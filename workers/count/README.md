@@ -7,6 +7,10 @@
 - `src/client/c.js` … ゲームに入れる1行が読むスクリプト（文字列として埋め込んで返す）
 - `schema.sql` … D1（`civildot-count`）の表
 
+- `src/lib.mjs` … どの入口からも使う小さな部品と、つながり（links）・足し算（sums）
+- `src/app.mjs` … デスクトップ版のアプリ用の入口（`/v1/app/*`）と、つなぐ所（`/v1/link/*`）。約束は [docs/アプリの記録.md](../../docs/アプリの記録.md)
+- `test/app.test.mjs` … 上の確かめ（`node test/app.test.mjs`。1分弱。本番には触らない）
+
 ## 反映
 
 ```
@@ -20,6 +24,13 @@ wrangler deploy
 ```
 wrangler d1 execute civildot-count --local --file schema.sql
 wrangler dev --port 8790 --test-scheduled
+```
+
+アプリの入口を試すとき（見本の鍵 `test.env` を使う。ポートは 8787）:
+
+```
+npx wrangler d1 execute civildot-count --local --file schema.sql
+npx wrangler dev --local --port 8787 --env-file test.env
 ```
 
 c.js は https のページでしか数えない（localhost では何もしない）。

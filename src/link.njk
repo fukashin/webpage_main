@@ -1,0 +1,36 @@
+---
+layout: base.njk
+bodyClass: legal
+permalink: /link/index.html
+eleventyExcludeFromCollections: true
+noindex: true
+noTrack: true
+title: アプリとつなぐ | ドットピア
+description: デスクトップ版のゲームの記録を、このブラウザの記録にまとめるページです。
+---
+<main class="wrap legal-page link-page" data-api="{{ site.countApi }}">
+  <p class="crumb mono"><a href="{{ '/' | url }}">&larr; home</a> / アプリとつなぐ</p>
+  <h1>アプリとつなぐ</h1>
+
+  <form data-step="code" hidden>
+    <p>アプリの「サイトとつなぐ」で出た、8文字の番号を入れてください。</p>
+    <label class="link-code"><span>番号</span><input class="mono" name="code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD2345" required></label>
+    <button class="btn" type="submit">次へ</button>
+  </form>
+
+  <section data-step="ask" hidden>
+    <p class="link-q"><b data-game></b>（デスクトップ版）の「<b data-app></b>」の記録を、このブラウザの「<b data-me></b>」にまとめますか？</p>
+    <ul>
+      <li>勝った回数は足し算に、時間や点はよい方になります。あだ名は「<span data-me></span>」になります。</li>
+      <li>まとめたあとは、アプリからもこのブラウザからも、まとめた記録を消せます。</li>
+    </ul>
+    <p class="link-warn">自分のアプリから開いたときだけ、「はい」を押してください。人から送られた番号やリンクなら、「いいえ」を押してください。</p>
+    <p class="link-btns"><button class="btn" type="button" data-yes>はい、まとめる</button><button class="btn sub" type="button" data-no>いいえ</button></p>
+  </section>
+
+  <p class="link-msg" data-msg role="status">読みこんでいます…</p>
+  <p data-again hidden><button class="btn sub" type="button">番号を入れ直す</button></p>
+  <noscript><p>このページを使うには、JavaScript をオンにしてください。</p></noscript>
+</main>
+<script id="link-games" type="application/json">{{ works | recordGames(boards) | dump | safe }}</script>
+<script src="{{ '/js/link.js' | url }}?v=1"></script>

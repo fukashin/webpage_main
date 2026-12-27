@@ -3,6 +3,8 @@
 // ゲームの記録（スコア）が出たときの「作品名・板・値・日付・ブラウザの番号・自動のあだ名」だけ。IP・名前・Cookie は残さない。
 import CLIENT from "./client/c.js";
 import { BOARDS, nameOf } from "./boards.mjs";
+import { appCleanup, appRoute } from "./app.mjs";
+import { SCORE_PERIODS, addDays, better, boardOf, cors, empty, fromAllowedSite, games, isBid, json, jstDay, myPlace, nameNow, ownerOf, savePlayer, sinceDay, tooMany, topOf, writeBest, writeSum } from "./lib.mjs";
 
 const LIVE_SEC = 120;          // この秒数、合図がなければ「いま◯人」から外す
 const PERIODS = [              // ランキングの期間（日本時間の昨日までの◯日）。▲▼ は、同じ長さだけ前の順位とくらべる（7d なら1週間前）
@@ -12,35 +14,6 @@ const PERIODS = [              // ランキングの期間（日本時間の昨�
 ];
 
 const SITE = "site";          // サイトそのもの（ドットピアの訪問者）。順位には入れない
-
-const cors = { "access-control-allow-origin": "*" };
-
-function json(data, status = 200, extra = {}) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", ...cors, ...extra },
-  });
-}
-const empty = (status = 204) => new Response(null, { status, headers: cors });
-
-function games(env) { return (env.GAMES || "").split(",").map((s) => s.trim()).filter(Boolean); }
-
-// 日本時間の日付（YYYY-MM-DD）。offsetDays で前後にずらす
-function jstDay(ms = Date.now(), offsetDays = 0) {
-  return new Date(ms + 9 * 3600e3 + offsetDays * 86400e3).toISOString().slice(0, 10);
-}
-function addDays(day, n) {
-  return new Date(Date.parse(day + "T00:00:00Z") + n * 86400e3).toISOString().slice(0, 10);
-}
-
-// 合図はゲームのページ（civildot.dev や aitrpglorenest.uk とそのサブドメイン）からだけ受ける
-function fromAllowedSite(req, env) {
-  const src = req.headers.get("origin") || req.headers.get("referer") || "";
-  let host;
-  try { host = new URL(src).hostname; } catch { return false; }
-  return (env.ALLOW_HOSTS || "").split(",").map((s) => s.trim()).filter(Boolean)
-    .some((d) => host === d || host.endsWith("." + d));
-}
 
 async function readSignal(req, env) {
   const text = await req.text();
@@ -55,31 +28,29 @@ async function readSignal(req, env) {
 const upsertLive = (env, g, id, now) =>
   env.DB.prepare("INSERT INTO live (g, id, t) VALUES (?1, ?2, ?3) ON CONFLICT (g, id) DO UPDATE SET t = ?3").bind(g, id, now);
 
-// 短い間に送りすぎる所を止める（IP は Cloudflare の中で数えるのに使うだけで、残さない）
-async function tooMany(req, env) {
-  if (!env.LIMIT) return false;
-  const { success } = await env.LIMIT.limit({ key: req.headers.get("cf-connecting-ip") || "-" });
-  return !success;
-}
-
 async function signal(req, env, kind) {
   if (!fromAllowedSite(req, env)) return empty(403);
   if (kind === "play" && (await tooMany(req, env))) return empty(429);
   const b = await readSignal(req, env);
   if (!b) return empty(400);
+  await count(env, kind, b.g, b.id);
+  return empty();
+}
+
+/** 遊ばれた回数と「いま◯人」。アプリの入口（app.mjs）からも使う */
+async function count(env, kind, g, id) {
   const now = Math.floor(Date.now() / 1000);
   if (kind === "play") {
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO plays (day, g, n) VALUES (?1, ?2, 1) ON CONFLICT (day, g) DO UPDATE SET n = n + 1").bind(jstDay(), b.g),
-      env.DB.prepare("INSERT INTO totals (g, n) VALUES (?1, 1) ON CONFLICT (g) DO UPDATE SET n = n + 1").bind(b.g),
-      upsertLive(env, b.g, b.id, now),
+      env.DB.prepare("INSERT INTO plays (day, g, n) VALUES (?1, ?2, 1) ON CONFLICT (day, g) DO UPDATE SET n = n + 1").bind(jstDay(), g),
+      env.DB.prepare("INSERT INTO totals (g, n) VALUES (?1, 1) ON CONFLICT (g) DO UPDATE SET n = n + 1").bind(g),
+      upsertLive(env, g, id, now),
     ]);
   } else if (kind === "beat") {
-    await upsertLive(env, b.g, b.id, now).run();
+    await upsertLive(env, g, id, now).run();
   } else {
-    await env.DB.prepare("DELETE FROM live WHERE g = ?1 AND id = ?2").bind(b.g, b.id).run();
+    await env.DB.prepare("DELETE FROM live WHERE g = ?1 AND id = ?2").bind(g, id).run();
   }
-  return empty();
 }
 
 async function live(url, env) {
@@ -176,41 +147,11 @@ async function onair(env, ctx) {
 }
 
 // ---------- 人の記録（スコア） ----------
-const SCORE_PERIODS = { "7d": 7, "30d": 30, all: 0 }; // きょうをふくむ直近◯日。all は歴代
-const sinceDay = (p) => (SCORE_PERIODS[p] ? jstDay(Date.now(), -(SCORE_PERIODS[p] - 1)) : "0000-00-00");
-const isBid = (x) => typeof x === "string" && /^[0-9a-f]{16}$/.test(x);
-const better = (def) => (def.order === "low" ? { fn: "MIN", dir: "ASC", op: "<" } : { fn: "MAX", dir: "DESC", op: ">" });
-const boardOf = (g, b) => (Object.hasOwn(BOARDS, g) && Object.hasOwn(BOARDS[g], b) ? BOARDS[g][b] : null);
-
 async function readBody(req) {
   const text = await req.text();
   if (text.length > 300) return null;
   try { const b = JSON.parse(text); return b && typeof b === "object" && isBid(b.id) ? b : null; } catch { return null; }
 }
-
-/** 直近7日の、その板での自分の順位（同じ値は同じ順位）。記録が無ければ null */
-async function myPlace(env, g, b, bid) {
-  const { fn, op } = better(boardOf(g, b));
-  const r = await env.DB.prepare(
-    `WITH t AS (SELECT bid, ${fn}(v) AS v FROM scores WHERE g = ?1 AND b = ?2 AND day >= ?3 GROUP BY bid), m AS (SELECT v FROM t WHERE bid = ?4)
-     SELECT (SELECT v FROM m) AS v, (SELECT COUNT(*) FROM t) AS total, 1 + (SELECT COUNT(*) FROM t WHERE v ${op} (SELECT v FROM m)) AS rank`,
-  ).bind(g, b, sinceDay("7d"), bid).first();
-  return r && r.v != null ? { rank: r.rank, total: r.total, v: r.v } : null;
-}
-
-async function topOf(env, g, b, period, limit) {
-  const { fn, dir } = better(boardOf(g, b));
-  const { results } = await env.DB.prepare(
-    `SELECT p.name AS name, ${fn}(s.v) AS v, COUNT(*) OVER () AS total FROM scores s JOIN players p ON p.bid = s.bid
-     WHERE s.g = ?1 AND s.b = ?2 AND s.day >= ?3 GROUP BY s.bid ORDER BY v ${dir}, MIN(s.day), s.bid LIMIT ?4`,
-  ).bind(g, b, sinceDay(period), limit).all();
-  const top = [];
-  results.forEach((r, i) => top.push({ rank: i && top[i - 1].v === r.v ? top[i - 1].rank : i + 1, name: r.name, v: r.v }));
-  return { total: results.length ? results[0].total : 0, top };
-}
-
-const savePlayer = (env, bid, name) =>
-  env.DB.prepare("INSERT INTO players (bid, name) VALUES (?1, ?2) ON CONFLICT (bid) DO UPDATE SET name = ?2 WHERE name <> ?2").bind(bid, name);
 
 async function score(req, env) {
   if (!fromAllowedSite(req, env)) return empty(403);
@@ -219,6 +160,8 @@ async function score(req, env) {
   const name = m && nameOf(m.n);
   if (!def || !name || !Number.isInteger(m.v) || m.v < def.min || m.v > def.max) return empty(400);
   if (await tooMany(req, env)) return empty(429);
+  const who = await ownerOf(env, m.id);
+  if (who.linked) return await scoreLinked(env, m, def, name, who.bid);
   await env.DB.batch([
     savePlayer(env, m.id, name),
     env.DB.prepare(`INSERT INTO scores (g, b, day, bid, v) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (g, b, day, bid) DO UPDATE SET v = ?5 WHERE ?5 ${better(def).op} v`)
@@ -229,6 +172,20 @@ async function score(req, env) {
   return json({ name, board: { label, kind, unit }, me, first: t.top[0] || null }, 200, { "cache-control": "no-store" });
 }
 
+/** アプリやほかのブラウザーとつないだ人の記録。足し算の板は1台ずつの数を足し、あだ名は持ち主の物のまま */
+async function scoreLinked(env, m, def, name, bid) {
+  await env.DB.batch([
+    env.DB.prepare("INSERT OR IGNORE INTO players (bid, name) VALUES (?1, ?2)").bind(bid, name),
+    ...(def.sum ? [
+      env.DB.prepare("INSERT INTO sums (who, g, b, v) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (who, g, b) DO UPDATE SET v = MAX(v, excluded.v)").bind(m.id, m.g, m.b, m.v),
+      writeSum(env, m.id, { g: m.g, b: m.b, max: def.max }),
+    ] : [writeBest(env, m.id, m.g, m.b, m.v)]),
+  ]);
+  const [me, t, now] = await Promise.all([myPlace(env, m.g, m.b, bid), topOf(env, m.g, m.b, "7d", 1), nameNow(env, bid)]);
+  const { label, kind, unit } = def;
+  return json({ name: now, board: { label, kind, unit }, me, first: t.top[0] || null }, 200, { "cache-control": "no-store" });
+}
+
 /** 自分の記録（作品ページの「あなた」）。番号はアドレスに乗せないため、POST で受ける */
 async function mine(req, env) {
   if (!fromAllowedSite(req, env)) return empty(403);
@@ -237,11 +194,9 @@ async function mine(req, env) {
   if (await tooMany(req, env)) return empty(429);
   // b（板の名前の配列）があれば、その板だけ数える
   const ids = Object.keys(BOARDS[m.g]).filter((b) => !Array.isArray(m.b) || m.b.includes(b));
-  const [p, ...places] = await Promise.all([
-    env.DB.prepare("SELECT name FROM players WHERE bid = ?1").bind(m.id).first(),
-    ...ids.map((b) => myPlace(env, m.g, b, m.id)),
-  ]);
-  return json({ name: p ? p.name : null, boards: Object.fromEntries(ids.map((b, i) => [b, places[i]])) }, 200, { "cache-control": "no-store" });
+  const { bid } = await ownerOf(env, m.id);
+  const [name, ...places] = await Promise.all([nameNow(env, bid), ...ids.map((b) => myPlace(env, m.g, b, bid))]);
+  return json({ name, boards: Object.fromEntries(ids.map((b, i) => [b, places[i]])) }, 200, { "cache-control": "no-store" });
 }
 
 /** あだ名の引き直し（記録のある人だけ） */
@@ -251,19 +206,22 @@ async function rename(req, env) {
   const name = m && nameOf(m.n);
   if (!name) return empty(400);
   if (await tooMany(req, env)) return empty(429);
-  await env.DB.prepare("UPDATE players SET name = ?2 WHERE bid = ?1").bind(m.id, name).run();
+  await env.DB.prepare("UPDATE players SET name = ?2 WHERE bid = ?1").bind((await ownerOf(env, m.id)).bid, name).run();
   return json({ name }, 200, { "cache-control": "no-store" });
 }
 
-/** このブラウザの記録とあだ名を、全部消す */
+/** このブラウザの記録とあだ名を、全部消す。つないだアプリやほかのブラウザーの分と、つながりも消す */
 async function forget(req, env) {
   if (!fromAllowedSite(req, env)) return empty(403);
   const m = await readBody(req);
   if (!m) return empty(400);
   if (await tooMany(req, env)) return empty(429);
+  const { bid } = await ownerOf(env, m.id);
   await env.DB.batch([
-    env.DB.prepare("DELETE FROM scores WHERE bid = ?1").bind(m.id),
-    env.DB.prepare("DELETE FROM players WHERE bid = ?1").bind(m.id),
+    env.DB.prepare("DELETE FROM scores WHERE bid = ?1").bind(bid),
+    env.DB.prepare("DELETE FROM players WHERE bid = ?1").bind(bid),
+    env.DB.prepare("DELETE FROM sums WHERE who = ?1 OR who IN (SELECT who FROM links WHERE bid = ?1)").bind(bid),
+    env.DB.prepare("DELETE FROM links WHERE bid = ?1").bind(bid),
   ]);
   return json({ ok: true }, 200, { "cache-control": "no-store" });
 }
@@ -361,6 +319,7 @@ async function cleanup(env) {
     env.DB.prepare("DELETE FROM live WHERE t < ?1").bind(now - 600),
     env.DB.prepare("DELETE FROM plays WHERE day < ?1").bind(jstDay(Date.now(), -400)),
     env.DB.prepare("DELETE FROM ranks WHERE day < ?1").bind(jstDay(Date.now(), -60)),
+    ...appCleanup(env),
   ]);
 }
 
@@ -380,7 +339,7 @@ export default {
         if (path === "/v1/mine") return await mine(req, env);
         if (path === "/v1/name") return await rename(req, env);
         if (path === "/v1/forget") return await forget(req, env);
-        return empty(404);
+        return (await appRoute(req, env, path, count)) || empty(404);
       }
       if (req.method === "GET" || req.method === "HEAD") {
         if (path === "/v1/c.js") {

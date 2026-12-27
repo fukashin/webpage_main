@@ -1,12 +1,15 @@
 // 記録の板（作品ごと3つまで。面ごとの板は group を付けると、まとめて1つと数える）と、自動のあだ名の言葉。決まりは docs/スコアとランキングの決まり.md
 // 受け口（index.js）と、サイトのビルド（src/_data/boards.js）が同じこの1つを読む。各ゲームの BOARDS と中身をそろえる。
 // kind: count（個数）/ points（点）/ time（ミリ秒）。order: high（大きいほど上）/ low（小さいほど上）。1つ目の板を、トップに出す。
+// sum: 足し算の板（これまでの合計を送る板）。アプリやほかのブラウザーとつなぐと、1台ずつの数を足す。アプリからは、勝ち1回につき受け口が1足す（docs/アプリの記録.md）。
+// rate: アプリから受ける速さの板だけに付ける。ゲームの時計の、実際の時間に対するいちばん速い進み方。ゲームの速さの設定を変えたら、ここも直す。
 // group: 同じ名前の板は、作品ページで1つの枠にまとめ、pick（「ステージ2」など）で選ばせる。
 const count = (label, unit, max, min = 1) => ({ label, kind: "count", order: "high", unit, min, max });
 const points = (label, max, min = 1) => ({ label, kind: "points", order: "high", unit: "点", min, max });
 const time = (label, min, max) => ({ label, kind: "time", order: "low", unit: "", min, max });
 
 // ボイスタクトの、面に勝つまでの速さ。[面, 制限時間（秒）]。7面は時間まで守る面なので無い
+const VT_RATE = 1.015; // PACE 0.7 × 設定「とてもはやい」1.45（dotchan-duel の rules.mjs と index.html）
 const VT_FAST = [[1, 600], [2, 360], [3, 420], [4, 480], [5, 600], [6, 480], [8, 540], [9, 210], [10, 600], [11, 480], [12, 420], [13, 600], [14, 540], [15, 600]];
 
 export const BOARDS = {
@@ -25,8 +28,8 @@ export const BOARDS = {
     wins: count("1キャラでの鎮圧回数", "回", 9999),
   },
   "voice-tact": {
-    wins: count("ひとりで勝った回数", "回", 9999),
-    ...Object.fromEntries(VT_FAST.map(([n, s]) => ["fast" + n, { ...time(`ステージ${n}に勝つまでの時間`, 5000, s * 1000), group: "勝つまでの時間", pick: "ステージ" + n }])),
+    wins: { ...count("ひとりで勝った回数", "回", 9999), sum: true },
+    ...Object.fromEntries(VT_FAST.map(([n, s]) => ["fast" + n, { ...time(`ステージ${n}に勝つまでの時間`, 5000, s * 1000), rate: VT_RATE, group: "勝つまでの時間", pick: "ステージ" + n }])),
   },
   "futari-daruma": {
     run: points("続けて遊んだ合計点", 20000),

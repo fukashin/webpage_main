@@ -924,3 +924,18 @@ html.gate-on .gate-ring circle { animation: gateRing var(--gate-wait, 5s) linear
 .rec-you { margin: 14px 0 0; font-size: 13.5px; }
 .rec-btn { margin: 4px 0 0 8px; padding: 6px 12px; background: transparent; border: 1px solid var(--line); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; }
 .rec-btn:hover { border-color: var(--accent); }
+
+/* アプリとつなぐページ（/link/） */
+.link-page { min-height: 60vh; }
+.link-page [hidden] { display: none; }
+.link-page .btn { cursor: pointer; font: inherit; }
+.link-page .btn:disabled { opacity: .5; cursor: default; }
+.link-q { font-size: 18px; line-height: 1.9; }
+.link-q b { color: var(--accent); }
+.link-warn { padding: 12px 16px; border: 1px solid var(--accent-2); }
+.link-btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.link-msg { font-size: 16px; line-height: 1.9; }
+.link-code { display: flex; align-items: center; gap: 14px; margin: 18px 0; }
+.link-code input { width: 11em; max-width: 100%; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); color: var(--text); font-size: 20px; letter-spacing: .12em; text-transform: uppercase; }
+.link-code input::placeholder { color: var(--muted); opacity: .5; }
+.link-code input:focus-visible { outline: 2px solid var(--accent); }

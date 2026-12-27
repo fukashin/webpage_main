@@ -38,3 +38,30 @@ CREATE TABLE IF NOT EXISTS players ( -- ブラウザの番号と、自動で作�
   bid  TEXT PRIMARY KEY,
   name TEXT NOT NULL
 );
+-- ここから下は、アプリ（デスクトップ版）の記録とつながり（docs/アプリの記録.md）
+CREATE TABLE IF NOT EXISTS links (   -- アプリの番号、または前に使っていたブラウザの番号 → いまの持ち主のブラウザの番号
+  who TEXT PRIMARY KEY,
+  bid TEXT NOT NULL,
+  day TEXT NOT NULL,                 -- つないだ日
+  off INTEGER NOT NULL DEFAULT 0     -- 1 = はずしたアプリ。勝った数は持ち主に残し、この番号からはもう受けない
+);
+CREATE INDEX IF NOT EXISTS links_bid ON links (bid);
+CREATE TABLE IF NOT EXISTS link_codes ( -- つなぐときの8文字の番号（10分・1回限り）
+  code  TEXT PRIMARY KEY,
+  dev   TEXT NOT NULL,
+  g     TEXT NOT NULL,
+  n     TEXT NOT NULL,               -- アプリのあだ名の番号（JSON）
+  until INTEGER NOT NULL,            -- UNIX 秒
+  state TEXT NOT NULL                -- wait / linked
+);
+CREATE TABLE IF NOT EXISTS sums (    -- 足し算の板（boards.mjs の sum）の、1台ずつの元の数
+  who TEXT NOT NULL,
+  g   TEXT NOT NULL,
+  b   TEXT NOT NULL,
+  v   INTEGER NOT NULL,
+  PRIMARY KEY (who, g, b)
+);
+CREATE TABLE IF NOT EXISTS used_tickets ( -- 使い終わった1回限りの番号
+  nonce TEXT PRIMARY KEY,
+  until INTEGER NOT NULL
+);

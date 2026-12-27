@@ -14,6 +14,7 @@ rules = [{ type = "Text", globs = ["**/client/*.js"], fallthrough = false }]
 # 数える作品（works.json で遊べる作品と同じ slug）。同点のときはこの順
 GAMES = "kotaberi,lorenest,lore-hourglass,byosoku-chotei,kawamuki,wanawana-run,tokyo-rift,zukan,banzuke,futari-daruma,magire,rasuichi,nurikae,voice-tact,utatte-kakuto"
 ALLOW_HOSTS = "civildot.dev,aitrpglorenest.uk"   # 合図を受けるサイト（サブドメインも含む）
+LINK_URL = "https://civildot.dev/link/"            # アプリとつなぐページ。secret の APP_KEYS と TICKET_KEY を入れるまで、アプリの入口（/v1/app/*）は開かない
 YT_CHANNEL = "UC5bkzG8kWPGyE2XpddymcbQ"           # 生配信を見るチャンネル（ドットピア放送局 @ドットピア放送局）。キーは secret の YT_API_KEY
 
 [[d1_databases]]
@@ -26,6 +27,12 @@ database_id = "eb760ef6-c43b-4fb5-9311-123c283054f4"
 name = "LIMIT"
 namespace_id = "2401"
 simple = { limit = 300, period = 60 }
+
+# つなぐ番号（8文字）を当てずっぽうで試されないように、/v1/link/* は強めに止める
+[[ratelimits]]
+name = "LINK_LIMIT"
+namespace_id = "2402"
+simple = { limit = 10, period = 60 }
 
 [triggers]
 crons = ["5 * * * *"]   # 毎時: 古い合図の掃除。15:05 UTC（日本時間 0:05）の回で、昨日までの順位を作る

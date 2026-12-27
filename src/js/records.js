@@ -112,7 +112,7 @@
   });
   page.querySelector('[data-forget]').addEventListener('click', function () {
     var p = player();
-    if (!p || !window.confirm('このブラウザの記録とあだ名を、全部のゲームから消します。元には戻せません。')) return;
+    if (!p || !window.confirm('このブラウザの記録とあだ名を、全部のゲームから消します。つないだアプリやほかのブラウザの記録も、いっしょに消えます。元には戻せません。')) return;
     post(api + '/v1/forget', { id: p.id }).then(function (d) {
       if (!d) return;
       try { localStorage.removeItem(KEY); } catch (e) {}
