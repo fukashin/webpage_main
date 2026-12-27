@@ -306,6 +306,56 @@
     "videos": []
   },
   {
+    "slug": "utatsuwamono",
+    "title": "うたつわもの（仮）",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web"
+    ],
+    "year": "2026",
+    "group": "play",
+    "genre": "action",
+    "play": "/play/utatsuwamono/",
+    "tagline": "10 秒歌うと、その歌が戦士になって自動で戦う",
+    "statusLabel": "体験版",
+    "image": "/img/games/utatsuwamono/thumb.jpg?v=d527c8b",
+    "shots": [
+      "/img/games/utatsuwamono/shot1.jpg?v=d527c8b",
+      "/img/games/utatsuwamono/shot2.jpg?v=d527c8b",
+      "/img/games/utatsuwamono/shot3.jpg?v=d527c8b",
+      "/img/games/utatsuwamono/shot4.jpg?v=d527c8b"
+    ],
+    "clips": [
+      "/img/games/utatsuwamono/clip1.mp4?v=d527c8b",
+      "/img/games/utatsuwamono/clip2.mp4?v=d527c8b"
+    ],
+    "summary": "10 秒の歌が戦士になって、自動で戦うゲームの体験版。歌詞が技に、歌い方が強さになる。歌を足しながら、3 体の相手に挑む。",
+    "description": [
+      "10 秒歌うか、しゃべるかすると、歌詞が技に、声の速さ・強弱・高低が強さになって、自動で戦います。",
+      "3 回歌い足して、3 体の相手に挑みます。前の歌とのつながりが深いほど強くなり、1〜3 番の関係で「大サビ」が出ます。",
+      "上手さでは点をつけません。溜めてから言う一言、韻、同じ属性でそろえた言葉が強く、同じ言葉の連呼はだんだん効かなくなります。",
+      "マイクがなくても、合成の声の歌い手 4 人が歌って戦うところを見られます。"
+    ],
+    "tech": [
+      "JavaScript",
+      "Web Audio API",
+      "声の速さ・強弱・高低の聞き取り",
+      "Web Speech API（選んだときだけ）",
+      "Canvas 2D"
+    ],
+    "links": [
+      {
+        "label": "遊ぶ",
+        "url": "/play/utatsuwamono/",
+        "icon": "link",
+        "internal": true
+      }
+    ],
+    "linkNote": "登録なし・無料の体験版です。PC の Chrome・Edge でマイクを使って遊びます。歌詞の聞き取りは、はじめに選べます。「自動で聞き取る」を選ぶと、ブラウザの音声認識を使うので、声がブラウザの提供元（Google や Microsoft など）へ送られることがあります。「自分で書く」なら、声はどこにも送りません。録音はページの中だけで使い、ページを閉じると消えます。スマホの実機では、まだ確かめていません。",
+    "videos": []
+  },
+  {
     "slug": "zukan",
     "title": "ドットちゃんのお絵かき図鑑",
     "kind": "web",
