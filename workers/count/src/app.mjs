@@ -20,8 +20,10 @@ const unhex = (s) => Uint8Array.from(s.match(/../g), (h) => parseInt(h, 16));
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
-/** 署名を確かめて { m: 本文, games: その鍵で送れる作品 } を返す。だめなら Response */
-async function signed(req, env, path) {
+/** 送り主はだれか。署名を確かめて { m: 本文, dev: 送り主の番号, games: その鍵で送れる作品 } を返す。だめなら Response。
+    送り主を決めるのはここだけ（ほかの所は m.dev を見ない）。あとでシリアル番号や Steam から dev を引くときも、ここだけを変える。
+    dev は「この PC の番号」とは限らない（1人が2台で同じ番号を使うことがある） */
+async function sender(req, env, path) {
   const text = await req.text();
   if (text.length > 600) return no(400, "bad-body");
   const h = /^v1 ([a-z0-9]{1,16}) ([0-9a-f]{64})$/.exec(req.headers.get("x-app-sig") || "");
@@ -31,7 +33,7 @@ async function signed(req, env, path) {
   try { m = JSON.parse(text); } catch { m = null; }
   if (!m || typeof m !== "object" || !isBid(m.dev)) return no(400, "bad-body");
   if (m.g !== undefined && !k.g.includes(m.g)) return no(403, "other-game");
-  return { m, games: k.g };
+  return { m, dev: m.dev, games: k.g };
 }
 
 // ---------- 1回限りの番号（ticket） ----------
@@ -51,17 +53,17 @@ async function readTicket(env, dev, ticket) {
 }
 
 /** 試合を始める。b は速さの板（rate のある板）か null */
-async function start(env, { m }) {
+async function start(env, { m, dev }) {
   if (!Object.hasOwn(BOARDS, m.g) || typeof m.ver !== "string" || m.ver.length > 20) return no(400, "bad-body");
   if (m.b !== null && !(typeof m.b === "string" && boardOf(m.g, m.b)?.rate)) return no(400, "bad-board");
-  if ((await ownerOf(env, m.dev)).off) return no(410, "dev-gone");
+  if ((await ownerOf(env, dev)).off) return no(410, "dev-gone");
   const [seed] = crypto.getRandomValues(new Uint32Array(1)), x = b64(crypto.getRandomValues(new Uint8Array(12)));
-  return reply({ ticket: await makeTicket(env, m.dev, { g: m.g, b: m.b, t: Date.now(), x, seed }), seed });
+  return reply({ ticket: await makeTicket(env, dev, { g: m.g, b: m.b, t: Date.now(), x, seed }), seed });
 }
 
 /** 勝った。足し算の板に1、速さの板に v。アプリからは合計を受け取らない */
-async function score(env, { m, games: mine }) {
-  const name = nameOf(m.n), t = await readTicket(env, m.dev, m.ticket);
+async function score(env, { m, dev, games: mine }) {
+  const name = nameOf(m.n), t = await readTicket(env, dev, m.ticket);
   if (!name || !(m.v === null || Number.isInteger(m.v))) return no(400, "bad-body");
   if (!t) return no(400, "bad-ticket");
   if (!mine.includes(t.g)) return no(403, "other-game");
@@ -73,29 +75,29 @@ async function score(env, { m, games: mine }) {
     if (m.v < def.min || m.v > def.max) return no(400, "out-of-range");
     if (m.v > took * def.rate + SLACK_MS) return no(400, "too-fast");
   }
-  const who = await ownerOf(env, m.dev);
+  const who = await ownerOf(env, dev);
   if (who.off) return no(410, "dev-gone");
   const sums = SUM_BOARDS.filter((s) => s.g === t.g);
   try {
     await env.DB.batch([
       env.DB.prepare("INSERT INTO used_tickets (nonce, until) VALUES (?1, ?2)").bind(t.x, Math.floor(t.t / 1000) + TICKET_SEC + 60),   // 2回目は、ここで batch ごと取り消しになる
       // つないだあとは、ブラウザーのあだ名を使う（アプリの n では上書きしない）
-      env.DB.prepare("INSERT INTO players (bid, name) SELECT COALESCE((SELECT bid FROM links WHERE who = ?1), ?1), ?2 WHERE true ON CONFLICT (bid) DO UPDATE SET name = excluded.name WHERE NOT EXISTS (SELECT 1 FROM links WHERE who = ?1)").bind(m.dev, name),
+      env.DB.prepare("INSERT INTO players (bid, name) SELECT COALESCE((SELECT bid FROM links WHERE who = ?1), ?1), ?2 WHERE true ON CONFLICT (bid) DO UPDATE SET name = excluded.name WHERE NOT EXISTS (SELECT 1 FROM links WHERE who = ?1)").bind(dev, name),
       ...sums.flatMap((s) => [
-        env.DB.prepare("INSERT INTO sums (who, g, b, v) VALUES (?1, ?2, ?3, 1) ON CONFLICT (who, g, b) DO UPDATE SET v = MIN(?4, v + 1)").bind(m.dev, s.g, s.b, s.max),
-        writeSum(env, m.dev, s),
+        env.DB.prepare("INSERT INTO sums (who, g, b, v) VALUES (?1, ?2, ?3, 1) ON CONFLICT (who, g, b) DO UPDATE SET v = MIN(?4, v + 1)").bind(dev, s.g, s.b, s.max),
+        writeSum(env, dev, s),
       ]),
-      ...(m.v === null ? [] : [writeBest(env, m.dev, t.g, t.b, m.v)]),
+      ...(m.v === null ? [] : [writeBest(env, dev, t.g, t.b, m.v)]),
     ]);
   } catch (e) {
     if (/UNIQUE constraint failed: used_tickets/.test(String(e.message) + String(e.cause?.message))) return no(409, "used-ticket");
     throw e;
   }
-  const { bid } = await ownerOf(env, m.dev), main = m.v === null ? sums[0]?.b : t.b;
+  const { bid, linked } = await ownerOf(env, dev), main = m.v === null ? sums[0]?.b : t.b;
   const [now, wins, fast, first] = await Promise.all([
     nameNow(env, bid), sums[0] ? myPlace(env, t.g, sums[0].b, bid) : null, m.v === null ? null : myPlace(env, t.g, t.b, bid), main ? topOf(env, t.g, main, "7d", 1) : null,
   ]);
-  return reply({ name: now, wins, fast, first: first?.top[0] || null });
+  return reply({ linked, name: now, wins, fast, first: first?.top[0] || null });
 }
 
 // ---------- つなぐ・はずす・消す ----------
@@ -103,40 +105,35 @@ const newCode = () => { let s = ""; while (s.length < 8) for (const x of crypto.
 const cleanCode = (c) => (typeof c === "string" && c.length <= 20 ? c.toUpperCase().replace(/[^0-9A-Z]/g, "") : "");
 const openCode = (env, code) => env.DB.prepare("SELECT dev, g, n FROM link_codes WHERE code = ?1 AND state = 'wait' AND until > ?2").bind(cleanCode(code), nowSec()).first();
 
-async function linkStart(env, { m }) {
+async function linkStart(env, { m, dev }) {
   if (!m.g || !nameOf(m.n)) return no(400, "bad-body");
-  if ((await ownerOf(env, m.dev)).off) return no(410, "dev-gone");
+  if ((await ownerOf(env, dev)).off) return no(410, "dev-gone");
   const code = newCode(), until = nowSec() + CODE_SEC;
   await env.DB.batch([   // 開いている番号は、1台に1つだけ
-    env.DB.prepare("DELETE FROM link_codes WHERE dev = ?1").bind(m.dev),
-    env.DB.prepare("INSERT INTO link_codes (code, dev, g, n, until, state) VALUES (?1, ?2, ?3, ?4, ?5, 'wait')").bind(code, m.dev, m.g, JSON.stringify(m.n), until),
+    env.DB.prepare("DELETE FROM link_codes WHERE dev = ?1").bind(dev),
+    env.DB.prepare("INSERT INTO link_codes (code, dev, g, n, until, state) VALUES (?1, ?2, ?3, ?4, ?5, 'wait')").bind(code, dev, m.g, JSON.stringify(m.n), until),
   ]);
   return reply({ code, url: env.LINK_URL + "#" + code, until: until * 1000 });
 }
 
-async function linkState(env, { m }) {
-  const c = await env.DB.prepare("SELECT state, until FROM link_codes WHERE code = ?1 AND dev = ?2").bind(cleanCode(m.code), m.dev).first();
-  if (c?.state === "linked") return reply({ state: "linked", name: await nameNow(env, (await ownerOf(env, m.dev)).bid) });
+async function linkState(env, { m, dev }) {
+  const c = await env.DB.prepare("SELECT state, until FROM link_codes WHERE code = ?1 AND dev = ?2").bind(cleanCode(m.code), dev).first();
+  if (c?.state === "linked") return reply({ state: "linked", name: await nameNow(env, (await ownerOf(env, dev)).bid) });
   return reply({ state: c && c.until > nowSec() ? "wait" : "gone", name: null });
 }
 
 /** はずす。それまでの記録はブラウザー側に残す。この dev は使えなくなる（同じ勝ちを2回数えないため、アプリは新しい dev を作って0から） */
-async function unlink(env, { m }) {
-  const r = await env.DB.prepare("UPDATE links SET off = 1 WHERE who = ?1").bind(m.dev).run();
+async function unlink(env, { dev }) {
+  const r = await env.DB.prepare("UPDATE links SET off = 1 WHERE who = ?1").bind(dev).run();
   return reply({ ok: r.meta.changes > 0 });
 }
 
-/** アプリの「記録を消す」。つないでいるときは、持ち主の記録のうち、この鍵の作品の分だけ消す（ほかのゲームの記録とあだ名には触らない） */
-async function forgetApp(env, { m, games: mine }) {
-  const { bid, off } = await ownerOf(env, m.dev), g = JSON.stringify(mine);
-  if (off) return no(410, "dev-gone");   // はずしたあとは、持ち主の記録に触らせない
-  await env.DB.batch([
-    env.DB.prepare("DELETE FROM scores WHERE bid = ?1 AND g IN (SELECT value FROM json_each(?2))").bind(bid, g),
-    env.DB.prepare("DELETE FROM sums WHERE g IN (SELECT value FROM json_each(?2)) AND (who = ?1 OR who IN (SELECT who FROM links WHERE bid = ?1))").bind(bid, g),
-    env.DB.prepare("DELETE FROM links WHERE who = ?1").bind(m.dev),
-    env.DB.prepare("DELETE FROM link_codes WHERE dev = ?1").bind(m.dev),
-    env.DB.prepare("DELETE FROM players WHERE bid = ?1 AND NOT EXISTS (SELECT 1 FROM scores WHERE bid = ?1)").bind(bid),
-  ]);
+/** アプリの「記録を消す」。つないでいる人は、サイトの「自分の記録を消す」から（ブラウザーの記録まで、アプリのボタン1つで消えないように） */
+async function forgetApp(env, { dev }) {
+  const who = await ownerOf(env, dev);
+  if (who.off) return no(410, "dev-gone");
+  if (who.linked) return no(409, "linked");
+  await env.DB.batch(["scores WHERE bid", "sums WHERE who", "players WHERE bid", "link_codes WHERE dev"].map((t) => env.DB.prepare(`DELETE FROM ${t} = ?1`).bind(dev)));
   return reply({ ok: true });
 }
 
@@ -195,11 +192,11 @@ export async function appRoute(req, env, path, count) {
   if (!APP[path] && !COUNT[path]) return null;
   if (!env.APP_KEYS || !env.TICKET_KEY) return empty(404);
   if (path !== "/v1/app/beat" && path !== "/v1/app/leave" && (await tooMany(req, env))) return empty(429);
-  const s = await signed(req, env, path);
+  const s = await sender(req, env, path);
   if (s instanceof Response) return s;
   if (APP[path]) return APP[path](env, s);
   if (!games(env).includes(s.m.g)) return no(400, "bad-body");
-  await count(env, COUNT[path], s.m.g, s.m.dev);
+  await count(env, COUNT[path], s.m.g, s.dev);
   return new Response(null, { status: 204 });
 }
 

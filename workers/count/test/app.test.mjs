@@ -36,7 +36,7 @@ try {
   const eg = '{"g":"voice-tact","dev":"0123456789abcdef","b":"fast3","ver":"0.1.0"}', eh = "5cfb9d6647b6bdd2eb81634c0b84290324b6180285218219353ab048e52cccb6";
   same("設計書の見本と同じ署名", createHmac("sha256", "test-key-not-secret").update("/v1/app/start\n" + eg).digest("hex"), eh);
   const s1 = await post("/v1/app/start", eg, { "x-app-sig": "v1 vt1 " + eh });
-  same("見本の署名で始められる", [s1.s, typeof s1.ticket, Number.isInteger(s1.seed) && s1.seed >= 0], [200, "string", true]);
+  same("見本の署名で始められる", [s1.s, s1.ticket.length <= 400, Number.isInteger(s1.seed) && s1.seed >= 0], [200, true, true]);
   same("番号に dev が入っていない", Buffer.from(s1.ticket.split(".")[0], "base64url").toString().includes("0123456789abcdef"), false);
   same("署名なし", (await post("/v1/app/start", eg)).error, "bad-signature");
   same("1文字ちがう本文", (await post("/v1/app/start", eg.replace("fast3", "fast4"), { "x-app-sig": "v1 vt1 " + eh })).s, 401);
@@ -53,7 +53,7 @@ try {
   for (const b of ["wins", "fast7", "constructor", 3, undefined]) same("始められない板 " + b, (await app("/v1/app/start", { g: G, dev: D, b, ver: "0.1.0" })).error, "bad-board");
   same("板なしで始める", (await app("/v1/app/start", { g: G, dev: D, b: null, ver: "0.1.0" })).s, 200);
   await new Promise((r) => setTimeout(r, 5200));
-  same("本物の番号で勝つ", await app("/v1/app/score", { ticket: t1.ticket, dev: D, v: 7000, n: N1 }), { s: 200, name: "あおいキツネ42", wins: { rank: 1, total: 1, v: 1 }, fast: { rank: 1, total: 1, v: 7000 }, first: { rank: 1, name: "あおいキツネ42", v: 7000 } });
+  same("本物の番号で勝つ", await app("/v1/app/score", { ticket: t1.ticket, dev: D, v: 7000, n: N1 }), { s: 200, linked: false, name: "あおいキツネ42", wins: { rank: 1, total: 1, v: 1 }, fast: { rank: 1, total: 1, v: 7000 }, first: { rank: 1, name: "あおいキツネ42", v: 7000 } });
   same("同じ番号の2回目", (await app("/v1/app/score", { ticket: t1.ticket, dev: D, v: 6000, n: N1 })).s, 409);
   same("2回目は何も変えない", await mine(D), { name: "あおいキツネ42", wins: [1, 1, 1], fast: [7000, 1, 1] });
   same("2つ同時に送っても1回", (await (async () => { const o = { ticket: forge(D, null, 60), dev: D, v: null, n: N1 }; return Promise.all([1, 2, 3].map(() => app("/v1/app/score", o))); })()).map((r) => r.s).sort(), [200, 409, 409]);
@@ -92,7 +92,7 @@ try {
   same("アプリに伝わる", await app("/v1/app/link/state", { dev: D, code: c.code }), { s: 200, state: "linked", name: nameA });
   same("足し算とよい方・人数が1人へる", await mine(A), { name: nameA, wins: [14, 1, 2], fast: [6500, 1, 1] });
   same("ほかのゲームの記録はそのまま", (await web("/v1/mine", { g: "kawamuki", id: A })).boards.day.v, 50);
-  const w2 = await win(D, 6000); same("つないだあとの勝ち（アプリ）", [w2.name, w2.wins.v, w2.fast.v], [nameA, 15, 6000]);
+  const w2 = await win(D, 6000); same("つないだあとの勝ち（アプリ）", [w2.linked, w2.name, w2.wins.v, w2.fast.v], [true, nameA, 15, 6000]);
   const b2 = await score(A, "wins", 11, N3); same("つないだあとの勝ち（ブラウザー。あだ名は変わらない）", [b2.name, b2.me.v], [nameA, 16]);
   same("少ない合計が来ても減らない", (await score(A, "wins", 3)).me.v, 16);
   same("もう一度つないでも同じ", [(await link(D, A)).ok, (await mine(A)).wins[0]], [true, 16]);
@@ -116,13 +116,20 @@ try {
   same("つないでいないアプリをはずす", (await app("/v1/app/unlink", { dev: hex() })).ok, false);
 
   // ---- 消す ----
-  same("アプリから消す", (await app("/v1/app/forget", { dev: D })).ok, true);
-  same("このゲームの分だけ消える", [(await mine(P)).wins, (await web("/v1/mine", { g: "kawamuki", id: P })).boards.day.v], [null, 50]);
-  same("消したアプリは、0から別の人", (await win(D)).wins.v, 1);
+  const f = await app("/v1/app/forget", { dev: D }); same("つないだアプリからは消せない", [f.s, f.error], [409, "linked"]);
+  same("何も消えていない", [(await mine(P)).wins[0], (await web("/v1/mine", { g: "kawamuki", id: P })).boards.day.v], [26, 50]);
   const Q = hex(), D3 = hex(); await score(Q, "wins", 3); await win(D3); await link(D3, Q);
   same("サイトから消す", (await web("/v1/forget", { id: Q })).ok, true);
+  same("消えたあとのアプリは、つながっていない・0から", await (async () => { const r = await win(D3); await app("/v1/app/forget", { dev: D3 }); return [r.linked, r.wins.v]; })(), [false, 1]);
   same("アプリの分も、つながりも消える", [await mine(Q), await mine(D3), sql(`SELECT COUNT(*) AS n FROM links WHERE bid='${Q}' OR who='${D3}'`)[0].n, sql(`SELECT COUNT(*) AS n FROM sums WHERE who IN ('${Q}','${D3}')`)[0].n], [{ name: null, wins: null, fast: null }, { name: null, wins: null, fast: null }, 0, 0]);
   const D4 = hex(); await win(D4); await app("/v1/app/forget", { dev: D4 }); same("つながない人が消す", await mine(D4), { name: null, wins: null, fast: null });
+
+  // ---- 同じ番号を2台が使う ----
+  const T2 = hex(), two = await Promise.all([forge(T2, null, 60), forge(T2, null, 90)].map((ticket) => app("/v1/app/score", { ticket, dev: T2, v: null, n: N1 })));
+  same("2台が同時に勝っても、両方数える", [two.map((r) => r.s), (await mine(T2)).wins[0]], [[200, 200], 2]);
+  await Promise.all([1, 2].map(() => app("/v1/app/beat", { g: G, dev: T2 }))); same("いま◯人は1人", (await (await fetch(B + "/v1/live?g=" + G)).json()).now, 1);
+  const k1 = await app("/v1/app/link/start", { g: G, dev: T2, n: N1 }), k2 = await app("/v1/app/link/start", { g: G, dev: T2, n: N1 });
+  same("つなぐ番号は、あとから出した方だけ使える", [(await app("/v1/app/link/state", { dev: T2, code: k1.code })).state, (await app("/v1/app/link/state", { dev: T2, code: k2.code })).state], ["gone", "wait"]);
 
   // ---- 期限・掃除・送りすぎ ----
   const D5 = hex(), old = await app("/v1/app/link/start", { g: G, dev: D5, n: N1 }); sql(`UPDATE link_codes SET until = 1 WHERE code='${old.code}'`); sql("UPDATE used_tickets SET until = 1");
