@@ -1,5 +1,5 @@
 // オンライン対戦の線。部屋を作る・番号で入る・だれとでも
-import { NETV } from "./lock.js?v=40598933";
+import { NETV } from "./lock.js?v=43923195";
 // 公開版のつなぎ先。空のあいだは、オンラインのボタンを出さない（手元では、この PC のサーバーへ）
 const FAR = "", here = ["127.0.0.1", "localhost"].includes(location.hostname);
 export const netUrl = () => (here ? `ws://${location.host}/ws` : FAR);

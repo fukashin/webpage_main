@@ -1,7 +1,7 @@
 // 音の読みこみ・再生・マイク録音（すべてブラウザーの中。録音はどこにも送らない）
-import { synthesize, SYN_SR } from "./synth.js?v=40598933";
-import { resample, analyze } from "./dsp.js?v=40598933";
-import { encodeWav } from "./wav.js?v=40598933";
+import { synthesize, SYN_SR } from "./synth.js?v=43923195";
+import { resample, analyze } from "./dsp.js?v=43923195";
+import { encodeWav } from "./wav.js?v=43923195";
 
 let ctx = null;
 export function audioCtx() {

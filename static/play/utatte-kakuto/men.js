@@ -1,9 +1,9 @@
 // キャラの絵。部品（men/*.webp）を組み立てて、構え・歩き・ガード・うしろ跳びを動かし、技の決め・やられ・ダウン・勝ちは専用の 1 枚絵を出す
 // 座標はどのキャラも元の絵（design/<名前>/parts/ref.png）のもの。手足の棒は線で描き、手・足・胴・頭は絵を置く。同じ入力なら同じ絵になる
-import { MOVES } from "./rules.js?v=40598933";
+import { MOVES } from "./rules.js?v=43923195";
 const DIR = new URL("./men/", import.meta.url), INK = "#1a1612", SKIN = "#fec611", SAC = "#fdefd4", RED = "#db432b", FLOOR = 370;
 let img = null, box = null, wait = null;
-export const loadMen = () => (wait ??= (async () => { box = await (await fetch(new URL("men.json?v=40598933", DIR))).json(); const o = {}; await Promise.all(Object.keys(box).map(async (k) => { const i = new Image(); i.src = new URL(`${k}.webp?v=40598933`, DIR); await i.decode(); o[k] = i; })); img = o; })());
+export const loadMen = () => (wait ??= (async () => { box = await (await fetch(new URL("men.json?v=43923195", DIR))).json(); const o = {}; await Promise.all(Object.keys(box).map(async (k) => { const i = new Image(); i.src = new URL(`${k}.webp?v=43923195`, DIR); await i.decode(); o[k] = i; })); img = o; })());
 const lerp = (a, b, k) => a + (b - a) * k, mix = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)], clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (k) => k * k * (3 - 2 * k), back = (k) => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
 
 // ---------------- タン（カエル） ----------------
@@ -194,8 +194,8 @@ const ART = {
 const FIRST = { charge: "punch", peck: "sp", quake: "sp", train: "sp", yodel: "sp" };
 /** 1 人ぶんの動きの覚え。毎コマ update し、drawMan で描く（踏みかえ・声・のど・やられは、試合の中身だけからは分からないため） */
 export class Anim {
-  constructor() { Object.assign(this, { front: "L", step: 1, land: 0, voice: 0, sac: 0.86, hit: 0, t: 0, footT: -999, down: 0 }); }
-  hurt() { this.hit = 1; }
+  constructor() { Object.assign(this, { front: "L", step: 1, land: 0, voice: 0, sac: 0.86, hit: 0, t: 0, footT: -999, down: 0, fly: 0 }); }
+  hurt(thrown) { this.hit = 1; this.fly = thrown ? 1 : 0; }
   /** live = その人のマイクの声の大きさ 0〜1（無ければ、出した操作から決める） */
   update(f, live = null) {
     this.t++; const m = f.act && MOVES[f.act.k];
@@ -203,11 +203,13 @@ export class Anim {
     if (this.step < 1) { this.step = Math.min(1, this.step + 1 / 9); if (this.step === 1) this.land = 1; } else this.land = this.land > 0.02 ? this.land * 0.78 : 0;
     if (this.sing > 0) this.sing--; const atk = m && f.act.k !== "back" && f.act.t < m.start + m.active + 6, want = live ?? (atk ? 1 : f.guard ? 0.6 : this.sing > 0 ? 0.65 : 0);
     this.voice += (want - this.voice) * 0.45; const big = this.voice > 0.12; this.sac += ((f.guard ? 0.95 + Math.min(1, f.held / 60) * 0.35 : big ? 0.95 + this.voice * 0.15 : 0.86) - this.sac) * 0.06;
-    if (f.stun <= 0) this.hit = 0; else if (this.hit) this.hit++;
+    if (f.stun <= 0) this.hit = this.fly = 0; else if (this.hit) { this.hit++; if (this.fly) this.fly++; }
   }
 }
 const phase = (f) => {                                  // 技のどこか: { k, wind } → { k, art, n } → { k, rec }
-  const k = f.act?.k, m = MOVES[k]; if (!m || k === "back") return null; const t = f.act.t, hold = m.active + { punch: 3, kick: 6, charge: 6, peck: 1, quake: 13, train: 3, yodel: 14 }[k], total = m.start + m.active + m.end;
+  const k = f.act?.k, m = MOVES[k]; if (!m || k === "back") return null; const t = f.act.t;
+  if (k === "throw") return t < m.start ? { k, wind: 0.6 * ease((t + 1) / m.start) } : f.act.hit && t < 36 ? { k, art: "win", n: t } : { k, rec: f.act.hit ? 0 : t < m.start + m.active + 8 ? 1 : 1 - ease(clamp((t - m.start - m.active - 8) / 16)) };   // つかめたら両手で持ち上げる。外したら前のめり
+  const hold = m.active + { punch: 3, kick: 6, charge: 6, peck: 1, quake: 13, train: 3, yodel: 14 }[k], total = m.start + m.active + m.end;
   if (t < m.start) return { k, wind: ease((t + 1) / m.start) }; if (t < m.start + hold) return { k, art: FIRST[k] ?? k, n: t - m.start }; return { k, rec: 1 - back(clamp((t - m.start - hold + 1) / Math.min(16, total - m.start - hold))) };
 };
 /** f = rules.js の人。view = { win, ko: 倒れてからのコマ数か 0, far: 相手までの間, only: 試験用 } */
@@ -216,6 +218,7 @@ export function drawMan(c, f, a, view = {}) {
   let art = ph?.art, x = f.x, y = 0, rot = 0, kx = 1, ky = 1, s = 1, foot = f.act?.foot ?? a.front;
   if (view.ko) { const n = view.ko; art = n < 16 ? "hurt" : "ko"; const k = clamp(n / 16); x -= f.dir * 34 * clamp(n / 22); y = n < 16 ? Math.sin(k * Math.PI * 0.8) * 46 : Math.max(0, Math.sin(((n - 16) / 11) * Math.PI)) * (n < 27 ? 12 : 0); rot = n < 16 ? -0.5 * k : 0; if (n >= 16) x = clamp(x, 112, 888); }
   else if (view.win) { art = "win"; const b = Math.abs(Math.sin(a.t / 10)); y = b * ({ zun: 7, yaho: 9, puo: 16 }[ch] ?? 30); ky = 0.97 + b * 0.05; kx = 2 - ky; }
+  else if (hit && a.fly) { const n = a.fly, u = clamp(n / 28); art = n < 28 ? "hurt" : "ko"; y = n < 28 ? Math.sin(u * Math.PI) * 150 + (1 - u) * 40 : Math.max(0, Math.sin(((n - 28) / 9) * Math.PI)) * (n < 37 ? 14 : 0); rot = n < 28 ? -6.283 * u : 0; if (n >= 28) x = clamp(x, 112, 888); }   // 投げられた: くるりと回って落ちる
   else if (hit) { art = "hurt"; const k = Math.min(1, (f.stun - 3) / 12); x += Math.sin(a.t * 2.1) * 3 * k; rot = -0.06 * k; }
   if (art === "punch" || art === "kick") { const n = ph.n, tip = (A[art].tip - A[art].ax) * A[art].s; if (ph.k === "charge") s = 1.22; art += foot; const want = Math.max(40, (view.far ?? 999) - 14); kx = clamp(want / (tip * s), 0.76, 1); x -= f.dir * clamp(tip * s * kx - want, 0, 60); if (kx === 1) kx = [1.1, 1.04, 1.01][n] ?? 1;   // 近い相手には、こぶしや足の先が体の手前で止まるように、縮めて引く
      ky = [0.93, 0.98][n] ?? 1; }

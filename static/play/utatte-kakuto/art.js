@@ -1,7 +1,7 @@
 // うたって格闘の絵。ステージとキャラ。どのステージにも五線がかくれている（道場 = 壁の板、夕方の町 = 電線、山 = 段々畑）
 // 世界の大きさは 1000×440、床は 370。画面には 2 倍の細かさで描く。縦に長い画面では、いちばん上と下の 1 列をのばして埋める
-import { MOVES, CHARS, SP_HOLD } from "./rules.js?v=40598933";
-import { drawMan, face } from "./men.js?v=40598933";
+import { MOVES, CHARS, SP_HOLD } from "./rules.js?v=43923195";
+import { drawMan, face } from "./men.js?v=43923195";
 export const W = 1000, H = 440, FLOOR = 370, INK = "#2a1a2e", HI = "#ff9a2e", LO = "#2fa8e6";
 export const LOOK = {                                  // body = 当たったときに飛ぶ音符の色、size = 数字や音符を出す高さ、stage = れんしゅうの場所
   tan: { body: "#fec611", size: 1.12, stage: "dojo" },

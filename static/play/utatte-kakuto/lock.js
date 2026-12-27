@@ -1,10 +1,10 @@
 // オンライン対戦の中身（画面にも通信の形にも触らない）。2 人の画面が同じ試合を同時に計算し、送り合うのは「どの操作をしたか」だけ。声は送らない
 // 操作は delay コマ遅らせて使う。そのあいだに相手の操作が届くので、止まらずに進む。届かなければ待つ
-export const NETV = 2;                                 // 決まり（rules.js）か通信の形を変えたら上げる。ちがう版どうしは、つながせない
-const BITS = ["R", "L", "punch", "back"], GUARD = 16;
+export const NETV = 4;                                 // 決まり（rules.js）か通信の形を変えたら上げる。ちがう版どうしは、つながせない
+const BITS = ["R", "L", "punch", "back", "throw"], GUARD = 32;
 export const encode = (ev, guard) => ev.reduce((n, e) => n | (1 << BITS.indexOf(e)), guard ? GUARD : 0);
 export const decode = (n) => ({ ev: BITS.filter((_, i) => n & (1 << i)), guard: !!(n & GUARD) });
-export const okInput = (n) => Number.isInteger(n) && n >= 0 && n < 32;
+export const okInput = (n) => Number.isInteger(n) && n >= 0 && n < 64;
 /** 往復の時間（ミリ秒）2 人ぶんから、操作を何コマ遅らせるか */
 export const delayOf = (a, b) => Math.max(5, Math.min(18, Math.ceil((a / 2 + b / 2) / (1000 / 60)) + 4));
 const BATCH = 3;

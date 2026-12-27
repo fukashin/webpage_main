@@ -1,6 +1,6 @@
 // 曲と効果音を鳴らす。音の元は snd/（tools/sound.py が計算で作った物）。鳴らしてよいかどうかは uta.js が allow で決める
 // （マイクで遊ぶとき、スピーカーから鳴らすとゲームの音をマイクが拾って勝手に動くため、イヤホンのときだけにする）
-import { audioCtx } from "./lib/audio.js?v=40598933";
+import { audioCtx } from "./lib/audio.js?v=43923195";
 
 const KEY = "uta.snd.v1", DIR = new URL("./snd/", import.meta.url);
 export const vol = { phones: false, bgm: 0.5, se: 0.8 };
@@ -9,13 +9,13 @@ export function setVol(k, v) { vol[k] = v; try { localStorage.setItem(KEY, JSON.
 
 let bus = null, info = null, on = false, want = null, cur = null, turn = 0;
 const se = new Map(), songs = new Map();
-const read = async (n) => audioCtx().decodeAudioData(await (await fetch(new URL(`${n}.mp3?v=40598933`, DIR))).arrayBuffer());
+const read = async (n) => audioCtx().decodeAudioData(await (await fetch(new URL(`${n}.mp3?v=43923195`, DIR))).arrayBuffer());
 function level() { if (!bus) return; const t = audioCtx().currentTime; bus.bgm.gain.setTargetAtTime(on ? vol.bgm * 0.8 : 0, t, 0.08); bus.se.gain.setTargetAtTime(on ? vol.se : 0, t, 0.02); }
 /** 画面を 1 回押したあとに呼ぶ（それより前は、ブラウザーが音を出させてくれない） */
 export async function wake() {
   if (bus) return; const c = audioCtx(), end = c.createDynamicsCompressor(); end.threshold.value = -10; end.ratio.value = 4; end.release.value = 0.12; end.connect(c.destination);
   bus = { bgm: c.createGain(), se: c.createGain() }; bus.bgm.gain.value = bus.se.gain.value = 0; bus.bgm.connect(end); bus.se.connect(end); level();
-  try { info = await (await fetch(new URL("snd.json?v=40598933", DIR))).json(); next(); await Promise.all(info.se.map(async (n) => se.set(n, await read(n)))); } catch (e) { console.warn("音を読めませんでした", e); }
+  try { info = await (await fetch(new URL("snd.json?v=43923195", DIR))).json(); next(); await Promise.all(info.se.map(async (n) => se.set(n, await read(n)))); } catch (e) { console.warn("音を読めませんでした", e); }
 }
 export function allow(v) { if (v === on) return; on = v; level(); next(); }
 /** 効果音を 1 つ。pan = 左 -1 〜 右 1 */

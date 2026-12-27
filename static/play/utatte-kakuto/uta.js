@@ -1,13 +1,13 @@
 // 声タイマン（仮。前の名前は「うたって格闘」「ウタイマン」）: 画面と音。声の聞き取りは voice.js、試合の決まりは rules.js
-import { Mic, audioCtx } from "./lib/audio.js?v=40598933";
-import { whyMic, pickedMic, pickMic, listMics, loadVoice, saveVoice, stuck, TEXT, Fit, Health } from "./lib/koe.js?v=40598933";
-import { PitchStream, Calibrator, VoiceCmd, DEFAULTS } from "./voice.js?v=40598933";
-import { newGame, tick, MOVES, Cpu, LEVELS, HEAL, levelAt, FPS, KICK_STEPS, CHARS, SP_REP, SP_HOLD, SP_BACK, SP_RUN, FPS as TICKS } from "./rules.js?v=40598933";
-import { Lock, mark, flip, flipEv } from "./lock.js?v=40598933";
-import { connect, netUrl } from "./net.js?v=40598933";
-import { loadMen, Anim } from "./men.js?v=40598933";
-import * as snd from "./snd.js?v=40598933";
-import { W, H, FLOOR, INK, HI, LO, LOOK, STAGE_NAMES, drawStage, moveCam, drawFighter, quakeWave, voiceWave, burst, note, portrait } from "./art.js?v=40598933";
+import { Mic, audioCtx } from "./lib/audio.js?v=43923195";
+import { whyMic, pickedMic, pickMic, listMics, loadVoice, saveVoice, stuck, TEXT, Fit, Health } from "./lib/koe.js?v=43923195";
+import { PitchStream, Calibrator, VoiceCmd, DEFAULTS } from "./voice.js?v=43923195";
+import { newGame, tick, MOVES, Cpu, LEVELS, HEAL, levelAt, FPS, KICK_HOLD, CHARS, SP_REP, SP_HOLD, SP_BACK, SP_RUN, THROW_FAR, FPS as TICKS } from "./rules.js?v=43923195";
+import { Lock, mark, flip, flipEv } from "./lock.js?v=43923195";
+import { connect, netUrl } from "./net.js?v=43923195";
+import { loadMen, Anim } from "./men.js?v=43923195";
+import * as snd from "./snd.js?v=43923195";
+import { W, H, FLOOR, INK, HI, LO, LOOK, STAGE_NAMES, drawStage, moveCam, drawFighter, quakeWave, voiceWave, burst, note, portrait } from "./art.js?v=43923195";
 
 const $ = (id) => document.getElementById(id);
 let saved = loadVoice("uta.voice.v2");      // 前回の音程調整
@@ -29,6 +29,15 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;   // 動き
 function show(id) { for (const s of ["title", "calib", "select", "play"]) $(s).classList.toggle("hide", s !== id); document.body.dataset.s = id; headView(); }
 // 絵を画面いっぱいに出すとき（はじめの画面と、デスクトップ版の試合）。画面の細かさに合わせて、絵の大きさを変える
 const wide = document.body.classList; if (new URLSearchParams(location.search).has("wide")) wide.add("wide");
+// 全画面: ボタンでも F11 でも、試合を画面いっぱいに出す。録画のじゃまにならないよう、動かさないマウスの矢印は消す（デスクトップ版は、窓のほうを全画面にする）
+const fullQ = matchMedia("(display-mode: fullscreen)"), wide0 = wide.contains("wide"); let idle = 0;
+if (!window.__TAURI__) {
+  const see = () => { const on = !!document.fullscreenElement || fullQ.matches, was = wide.contains("wide"), big = wide0 || (on && innerWidth > innerHeight); wide.toggle("wide", big); if (was && !big) for (const [id, w, h] of [["arena", 2000, 880], ["lane", 2000, 260]]) { $(id).width = w; $(id).height = h; }   // もどったら、絵の大きさも元に
+    $("btnFull").textContent = on ? "全画面をやめる" : "全画面"; $("btnFull").classList.toggle("hide", !document.fullscreenEnabled || (on && !document.fullscreenElement)); };
+  $("btnFull").onclick = (e) => { e.currentTarget.blur(); (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); };
+  document.addEventListener("fullscreenchange", see); fullQ.addEventListener("change", see); addEventListener("resize", see); see();   // 縦長の画面（スマホの縦持ち）では、全画面でも縦向きの並びのまま
+}
+addEventListener("pointermove", () => { wide.remove("still"); clearTimeout(idle); idle = setTimeout(() => wide.toggle("still", wide.contains("wide")), 2000); });
 function fill(cv) { const k = Math.min((devicePixelRatio || 1) * (cv.currentCSSZoom ?? 1), 2560 / Math.max(1, cv.clientWidth)), w = Math.round(cv.clientWidth * k), h = Math.round(cv.clientHeight * k); if (w && h && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; } }
 function headView() { $("btnRecal").classList.toggle("hide", !!net?.lock || !["practice", "ready", "match", "pause"].includes(mode)); $("btnRecal").textContent = useKeys ? "声で遊ぶ" : "音程調整"; $("btnQuit").classList.toggle("hide", !["ready", "match", "pause"].includes(mode)); music(); }
 
@@ -114,7 +123,7 @@ function lamps() {
   [$("cHead").textContent, $("cText").textContent] = TRY[k] ?? ["3 つとも効きました", "もう少し試してもかまいません。歩きにくいときは、真ん中の高さを動かしてください"];
   $("btnGo").textContent = k ? "確かめずに始める" : held ? "試合にもどる" : "この音程で始める"; $("btnGo").className = k ? "" : "big go";
 }
-const AS = { R: "high", L: "low", back: "low", punch: "loud" };
+const AS = { R: "high", L: "low", back: "low", throw: "high", punch: "loud" };
 function tryOut(f, s, ev) {
   const r = fit?.feed(f, s, ev.map((e) => AS[e])); if (!r) return;
   if (r.changed) { cmd.reset(); keep(); }
@@ -141,12 +150,12 @@ $("check").onclick = (e) => {
   cmd.reset(); fit?.next(); say(""); keep();
 };
 
-const KEYS = { ArrowRight: "R", ArrowLeft: "L", KeyX: "punch", ArrowDown: "back" };
+const KEYS = { ArrowRight: "R", ArrowLeft: "L", KeyX: "punch", ArrowDown: "back", KeyC: "throw" };
 document.addEventListener("keydown", (e) => {
   if (!useKeys || mode === "title" || e.repeat) return;
   if (e.code === "KeyZ") keyGuard = true;
   const k = KEYS[e.code];
-  if (k) { pending.push(k); trace.push({ t: now, s: k === "R" ? 5 : k === "L" ? -5 : 0, db: -20, ev: [k], guard: false }); }
+  if (k) { pending.push(k); trace.push({ t: now, s: k === "R" || k === "throw" ? 5 : k === "L" ? -5 : 0, db: -20, ev: [k], guard: false }); }
   if (k || e.code === "KeyZ") e.preventDefault();
 });
 document.addEventListener("keyup", (e) => { if (e.code === "KeyZ") keyGuard = false; });
@@ -165,10 +174,10 @@ document.addEventListener("click", (e) => { if (e.target.closest("button") && !e
 function soundOf(e) {
   const x = e.who >= 0 ? g.p[e.who].x : 500, quiet = mode === "title" ? 0.35 : 1, p = (n, gain = 1, rate = 1) => snd.play(n, { gain: gain * quiet, rate, pan: (x - 500) / 900 });
   if (e.k === "step") p(e.foot === "R" ? "stepR" : "stepL", e.who ? 0.45 : 0.9, 2 ** (SCALE[e.groove] / 12));
-  else if (e.k === "hit") p(e.by === "punch" ? "hit" : "hit2", 1, 0.96 + Math.random() * 0.08);
+  else if (e.k === "hit") p(e.by === "punch" ? "hit" : e.by === "throw" ? "throw" : "hit2", 1, 0.96 + Math.random() * 0.08);
   else if (e.k === "sp") p(e.by);
   else if (e.k === "blocked") p("block"); else if (e.k === "over") snd.play("ko", { gain: quiet });
-  else if (["punch", "kick", "back", "trip", "break"].includes(e.k)) p(e.k);
+  else if (["punch", "kick", "back", "trip", "break"].includes(e.k)) p(e.k); else if (e.k === "throw") p("grab"); else if (e.k === "clash") p("block");
 }
 const phonesView = () => { for (const c of document.querySelectorAll(".phones")) c.checked = snd.vol.phones; $("vBgm").value = snd.vol.bgm; $("vSe").value = snd.vol.se; };
 document.addEventListener("change", (e) => { if (e.target.matches(".phones")) { snd.setVol("phones", e.target.checked); phonesView(); music(); } });
@@ -219,7 +228,7 @@ function practice() {
   $("practice").classList.remove("hide"); $("chars").classList.remove("hide"); $("play").classList.add("prac"); $("levels").classList.remove("hide"); $("net").classList.toggle("hide", !net); if (net) { net.why = ""; netView(); }
   show("play");
 }
-// 下に出しておく、動きの手引き。出た動きを光らせ、キックは何歩まで来たかを見せる
+// 下に出しておく、動きの手引き。出た動きを光らせ、キックは出せるときに光らせる
 const cell = (k) => $("guide").querySelector(`[data-k="${k}"]`);
 function guideFire(k) { const e = cell(k); e.classList.add("fire"); clearTimeout(e.off); e.off = setTimeout(() => e.classList.remove("fire"), 350); }
 // キャラを選ぶ。必殺技の歌い方だけ、手引きが変わる
@@ -244,11 +253,11 @@ $("chars").onclick = (e) => {
   b.blur(); me = b.dataset.ch; localStorage.setItem(CHAR_KEY, me); done.delete("sp"); practice(); if (net?.ready) netReady(true);
 };
 function guideView() {
-  const p = g.p[0], run = Math.min(KICK_STEPS, p.run);
+  const p = g.p[0], kick = p.held >= KICK_HOLD && !p.wait && !p.kw;
   $("guide").classList.toggle("keys", useKeys);
   for (const e of $("guide").children) e.classList.toggle("done", mode === "practice" && done.has(e.dataset.k));
-  [...cell("kick").querySelectorAll("i")].forEach((e, i) => e.classList.toggle("lit", i < run || run === KICK_STEPS));
-  cell("kick").classList.toggle("ready", run === KICK_STEPS); cell("punch").classList.toggle("wait", p.wait > 0);
+  [...cell("kick").querySelectorAll("i")].forEach((e, i) => e.classList.toggle("lit", kick || !i));
+  cell("kick").classList.toggle("ready", kick); cell("kick").classList.toggle("wait", p.kw > 0); cell("punch").classList.toggle("wait", p.wait > 0);
   if (p.guard) guideFire("guard");
   const sp = cell("sp"), chips = [...sp.querySelectorAll("i")], k = CHARS[me].sp, now1 = k === "charge" ? p.held >= SP_HOLD : k === "train" ? g.t - p.backT < SP_BACK : k === "yodel" ? p.run >= SP_RUN : false, n = CHARS[me].rep ? p.rep : k === "yodel" ? p.run : 0;
   sp.classList.toggle("wait", p.sw > 0);
@@ -337,15 +346,15 @@ function step() {
   if (mode !== "match" && mode !== "practice") return;
   if (net?.lock && mode === "match") { if (fx.freeze > 0) { fx.freeze--; return; } netTick(); if (net.lock?.late && mode === "match") netTick(); return; }
   if (fx.freeze > 0) { fx.freeze--; return; }                 // 当たった瞬間の止め。入力は次のコマまで取っておく
-  const me = { ev: pending, guard: useKeys ? keyGuard : !!cmd?.guard };
+  const inp = { ev: pending, guard: useKeys ? keyGuard : !!cmd?.guard };
   pending = [];
-  const out = tick(g, [me, cpu ? cpu.input(g) : { ev: [], guard: false }]);
+  const out = tick(g, [inp, cpu ? cpu.input(g) : { ev: [], guard: g.t % 480 > 300 && !g.p[1].stun }]);   // かかしは、ときどきガードする（投げのけいこ）
   for (const e of out) effect(e);
   if (mode === "practice") {
     const p = g.p[0], d = g.p[1];
     if (out.some((e) => e.who === 0 && e.k === "step" && e.run >= 4)) done.add("walk");
-    for (const k of ["punch", "kick", "back", "sp"]) if (out.some((e) => e.who === 0 && e.k === k)) done.add(k);
-    if (p.guard) done.add("guard");
+    for (const k of ["punch", "kick", "back", "throw", "sp"]) if (out.some((e) => e.who === 0 && e.k === k)) done.add(k);
+    if (p.guard) done.add("guard"); if (out.some((e) => e.who === 0 && e.k === "far")) done.add("throw");   // 声は合っている
     if (d.hp < 40) d.hp = d.max;                                 // かかしは倒れない
     if (p.x > 860 && d.stun <= 0) { p.x = 320; d.x = 680; }
   } else for (const e of out) if (e.who === 0) count(e);
@@ -366,17 +375,19 @@ function effect(e) {
   if (!demo && e.who === 0 && (e.k === "step" || cell(e.k))) guideFire(e.k === "step" ? "walk" : e.k);
   soundOf(e);
   if ((e.k === "kick" || e.k === "sp") && !e.who && !demo) { const p = trace.findLast((q) => q.ev.length); if (p) p.ev = [e.k]; }
+  if (e.k === "far") { if (!e.who && !demo) fx.texts.push({ x: x(0), y: 230, s: "投げは近くで！", c: "#ffd23f", life: 50, size: 24 }); return; }
+  if (e.k === "step" && !e.who && !demo) { const p = trace.findLast((q) => q.ev.length); if (p?.ev[0] === "throw") p.ev = ["R"]; }   // 遠くの投げは、右足になる
   if (e.k === "step") fx.notes.push({ x: f.x + f.dir * 34, y: FLOOR - 120 * LOOK[f.ch].size, d: f.dir, c: e.foot === "R" ? HI : LO, tail: Math.min(2, e.groove >> 1), life: 46 });   // 歌った音が、音符になって飛ぶ
   if (e.k === "sp") fx.texts.push({ x: f.x, y: 176, s: CHARS[f.ch].spName, c: "#ffd23f", life: 60, size: 38 });
   const heavy = e.by && e.by !== "punch";
   if (e.k === "hit") {
-    anim[1 - e.who].hurt(); const t = 1 - e.who, y = FLOOR - 88 * LOOK[g.p[t].ch].size;
+    anim[1 - e.who].hurt(e.by === "throw"); if (e.by === "throw") fx.texts.push({ x: x(e.who), y: 176, s: e.held ? "ガードくずし！" : "投げ！", c: "#ffd23f", life: 56, size: 36 }); const t = 1 - e.who, y = FLOOR - 88 * LOOK[g.p[t].ch].size;
     fx.shake = heavy ? 16 : 8; fx.freeze = heavy ? 8 : 4;
     fx.bursts.push({ x: x(t) - g.p[t].dir * -26, y, r: heavy ? 60 : 42, c: heavy ? "#ff5a3c" : "#ffd23f", rot: Math.random() * 6, life: 15 });
     for (let i = 0; i < 8; i++) fx.parts.push({ x: x(t), y, vx: (Math.random() - 0.5) * 13, vy: -Math.random() * 9 - 1, s: 0.5 + Math.random() * 0.5, life: 34, c: LOOK[f.ch].body });
     fx.texts.push({ x: x(t) + g.p[e.who].dir * 30, y: y - 74, s: `${e.dmg}`, c: "#fff", life: 48, size: heavy ? 56 : 42 });
   }
-  const word = { trip: "よろけた", break: "息切れ！", blocked: "ガード" }[e.k];
+  const word = { trip: "よろけた", break: "息切れ！", blocked: "ガード", clash: "ふりほどいた" }[e.k];
   if (word) fx.texts.push({ x: x(e.k === "blocked" ? 1 - e.who : e.who), y: 215, s: word, c: e.k === "blocked" ? "#8fdcff" : "#ffb3a6", life: 48, size: 28 });
   if (e.k === "over" && !demo) finish();
 }
@@ -425,11 +436,10 @@ function draw(cv) {
   c.globalAlpha = 1;
   for (const q of fx.bursts) burst(c, q.x, q.y, q.r * Math.min(1, (18 - q.life) / 5) * Math.min(1, q.life / 6), q.c, q.rot);
   for (const p of fx.parts) { c.globalAlpha = Math.min(1, p.life / 12); note(c, p.x, p.y, p.s * 1.3, INK); note(c, p.x, p.y, p.s, p.c); }
-  if (!demo && (mode === "match" || mode === "practice") && a.stun <= 0) {      // キックまでの歩数を、自分の足もとに
-    const run = Math.min(KICK_STEPS, a.run), y = FLOOR + 34;
-    if (run === KICK_STEPS) word(c, "いま「ハッ！」", a.x, y + 8, 21, "#ffd23f");
-    else if (run) for (let i = 0; i < KICK_STEPS; i++) { c.beginPath(); c.arc(a.x - 24 + i * 24, y, 8, 0, 7); c.fillStyle = i < run ? "#ffd23f" : "#ffffffb0"; c.fill(); c.strokeStyle = INK; c.lineWidth = 3.5; c.stroke(); }
+  if (!demo && (mode === "match" || mode === "practice") && a.stun <= 0) {      // 伸ばしたあと、キックが出せることを足もとに
+    if (a.held >= KICK_HOLD && !a.wait && !a.kw) word(c, useKeys ? "いま X でキック" : "いま「ハッ！」でキック", a.x, FLOOR + 42, 19, "#ffd23f");
   }
+  if (!demo && b.guard && !a.act && b.x - a.x < THROW_FAR && !net?.lock && (mode === "practice" || (mode === "match" && !run && level === "easy"))) word(c, useKeys ? "ガード中！ C で投げ" : "ガード中！「低〜〜高」で投げ", (a.x + b.x) / 2, FLOOR + 34, 19, "#ffd23f");
   c.restore();
   // 数字と技の名前は、体力の棒の下に出す
   for (const t of fx.texts) { c.globalAlpha = Math.min(1, t.life / 14); word(c, t.s, Math.max(110, Math.min(890, 500 + (t.x - cam.x) * cam.z)), Math.max(demo ? 60 : 112 + t.size * 0.8, FLOOR + (t.y - FLOOR) * cam.z), t.size, t.c, -0.05); }
@@ -449,7 +459,7 @@ function draw(cv) {
   if (cpu || net?.lock) $("clock").textContent = Math.max(0, Math.ceil((g.limit - g.t) / FPS));
 }
 // 声の帯: 歌った声が、そのまま楽譜になる。上が高い声（右足）、下が低い声（左足）。右はしが今
-const EVN = { R: "右足", L: "左足", punch: "パンチ", kick: "キック", back: "うしろ", sp: "必殺技" }, EVC = { R: HI, L: "#6cc9f5", back: "#cdeffd" };
+const EVN = { R: "右足", L: "左足", punch: "パンチ", kick: "キック", back: "うしろ", throw: "投げ", sp: "必殺技" }, EVC = { throw: "#ffd23f", R: HI, L: "#6cc9f5", back: "#cdeffd" };
 function drawLane(cvs) {
   if (wide.contains("wide") && cvs.clientWidth) { const h = Math.round((2000 * cvs.clientHeight) / cvs.clientWidth); if (h && cvs.height !== h) cvs.height = h; }   // 平たく置いても、字がつぶれないように
   const l = cvs.getContext("2d"), H = cvs.height / 2, v = cmd?.base ?? { hi: 2, lo: 2 }, X = 940;
