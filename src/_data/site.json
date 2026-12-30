@@ -28,7 +28,9 @@
   "gateHours": 12,
   "rankPick": ["voice-tact", "tokyo-rift", "kotaberi"],
   "genres": [
+    { "key": "voice", "en": "VOICE", "label": "声で遊ぶ", "note": "しゃべって、叫んで、歌って" },
     { "key": "sim", "en": "SIMULATION", "label": "シミュレーション", "note": "作戦を立てて、指揮する" },
+    { "key": "shooting", "en": "SHOOTING", "label": "シューティング", "note": "ねらって撃って、生き残る" },
     { "key": "action", "en": "ACTION", "label": "アクション", "note": "反射神経とタイミングで" },
     { "key": "slow", "en": "SLOW", "label": "のんびり・コツコツ", "note": "放置や手作業で、少しずつ" },
     { "key": "board", "en": "BOARD", "label": "ボードゲーム", "note": "盤とカードで、CPU と勝負" },
