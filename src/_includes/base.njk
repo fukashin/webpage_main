@@ -23,6 +23,8 @@
 <link rel="icon" href="{{ '/favicon.ico' | url }}" sizes="32x32">
 <link rel="icon" href="{{ '/favicon.svg' | url }}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{ '/apple-touch-icon.png' | url }}">
+<link rel="manifest" href="{{ '/manifest.webmanifest' | url }}">
+<meta name="theme-color" content="#111214">
 {%- if site.searchConsoleToken %}
 <meta name="google-site-verification" content="{{ site.searchConsoleToken }}">
 {%- endif %}
@@ -61,7 +63,7 @@ gtag('config', '{{ site.ga4 }}');
 {%- endif %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ '/css/site.css' | url }}?v=2">
+<link rel="stylesheet" href="{{ '/css/site.css' | url }}?v=3">
 </head>
 <body class="{{ bodyClass }}">
 
@@ -102,6 +104,7 @@ gtag('config', '{{ site.ga4 }}');
       </nav>
       <nav aria-label="ほかのページ">
         <h2 class="mono">// more</h2>
+        <button type="button" class="menu-app" data-app-go hidden><b>アプリで遊ぶ</b><small class="mono">APP</small></button>
         <a href="{{ '/archive/' | url }}"><b>これまでに作ったもの</b></a>
         <a href="{{ '/blog/' | url }}"><b>開発ブログ</b></a>
         <a href="{{ site.youtube }}" target="_blank" rel="noopener"><b>YouTube</b><small class="mono">↗</small></a>
@@ -154,6 +157,7 @@ gtag('config', '{{ site.ga4 }}');
   </div>
 </footer>
 <script src="{{ '/js/site.js' | url }}" defer></script>
+<script src="{{ '/js/app.js' | url }}?v=1" defer></script>
 {%- if (work and work.play) or page.url == '/' %}
 <script src="{{ '/js/records.js' | url }}?v=4" data-api="{{ site.countApi }}" defer></script>
 {%- endif %}

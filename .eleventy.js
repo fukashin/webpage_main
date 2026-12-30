@@ -8,7 +8,7 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy({ "static/kotaberi": "kotaberi" });
   eleventyConfig.addPassthroughCopy({ "static/kotaberi-en": "en/kotaberi" }); // 英語のページ（画像・動画は /kotaberi/ のを使う）
   eleventyConfig.addPassthroughCopy({ "static/play": "play" }); // ドットちゃんの3つのゲームの1人用（tools/copy_games.mjs で写す。作品ページは /works/<作品名>/）
-  eleventyConfig.addPassthroughCopy({ "src/favicon.svg": "favicon.svg", "src/favicon.ico": "favicon.ico", "src/apple-touch-icon.png": "apple-touch-icon.png", "src/icon-32.png": "icon-32.png", "src/icon-512.png": "icon-512.png" });
+  eleventyConfig.addPassthroughCopy({ "src/favicon.svg": "favicon.svg", "src/favicon.ico": "favicon.ico", "src/apple-touch-icon.png": "apple-touch-icon.png", "src/icon-32.png": "icon-32.png", "src/icon-512.png": "icon-512.png", "src/icon-192.png": "icon-192.png", "src/icon-maskable-512.png": "icon-maskable-512.png", "src/manifest.webmanifest": "manifest.webmanifest" });
 
   // ブログ記事（新しい順）
   eleventyConfig.addCollection("posts", function (collectionApi) {
