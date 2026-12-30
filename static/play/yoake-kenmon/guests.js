@@ -1,7 +1,7 @@
 // 検査: 夕方に来る 6 人から、中に入れる人をえらぶ（3 人まで）。計算だけの部分。乱数は種から
 // 感染した人には、かならず体のどこかに「傷口」がある。でも元気な人にも、にたきず・熱・うそ がある。決め手は 1 つではなく、かさなり
-import { BUILD, BASE, JOBS, rng } from "./rules.js?v=821c9df9";
-import { POOL, pickNames } from "./names.js?v=821c9df9";
+import { BUILD, BASE, JOBS, rng } from "./rules.js?v=52e1ed76";
+import { POOL, pickNames } from "./names.js?v=52e1ed76";
 export const LIMIT = 3, DUSK = 300; // DUSK = 日没までの秒
 /** 調べ方。sec = その動作にかかる秒。scan = 目で見てまわる分（AI と試し役だけ。人は本当に時間がたつ） */
 export const WAYS = {

@@ -1,5 +1,5 @@
 // 検査の舞台: 夕方の門の前に立つ人を、3D で作って、あらいドットで写す。虫めがねの中だけ、細かく写す
-import * as T from "three"; import { limb, head, cloth, gauze, hairColor, clothColor, tone, HEAD } from "./skin.js?v=821c9df9"; import { visible, OPEN } from "./guests.js?v=821c9df9";
+import * as T from "three"; import { limb, head, cloth, gauze, hairColor, clothColor, tone, HEAD } from "./skin.js?v=52e1ed76"; import { visible, OPEN } from "./guests.js?v=52e1ed76";
 const TAU = Math.PI * 2, cm = 0.01, ease = (a, b, k) => a + (b - a) * k;
 /** 色の数をへらして、点々で中間の色を作る（ドット絵らしく見せる） */
 const LEVEL = { value: 13 }; function dots(m) { m.onBeforeCompile = (s) => { s.uniforms.uLevel = LEVEL; s.fragmentShader = "uniform float uLevel;\n" + s.fragmentShader.replace("#include <dithering_fragment>", `{ vec2 p = mod(floor(gl_FragCoord.xy), 4.0); float b = mod(p.x + 2.0 * p.y, 4.0) * 0.25 + mod(floor(p.x * 0.5) + 2.0 * floor(p.y * 0.5), 4.0) * 0.0625; gl_FragColor.rgb = floor(gl_FragColor.rgb * uLevel + b + 0.03) / uLevel; }`); }; return m; }

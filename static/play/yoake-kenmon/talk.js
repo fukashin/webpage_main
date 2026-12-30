@@ -1,6 +1,6 @@
 // 声・文字の命令を読む（決まった言い方だけ。AI は使わない）。人は名字で呼ぶ（「1号」のような番号でも通る）。例: 「高橋、2階を守れ」「渡辺、弾を取れ」「みんな、上がれ」「避難民、4階へ」
-import { callRoll, expel, escort, recall, BUILD, BASE, CRATE, guard, stand, block, fetch, board, plant, blast, firebomb, inFire, wall, wallMax, floorName, nameOf, men, civs, node, dist } from "./rules.js?v=821c9df9";
-import { CREW, POOL, pickNames } from "./names.js?v=821c9df9";
+import { callRoll, expel, escort, recall, BUILD, BASE, CRATE, guard, stand, block, fetch, board, plant, blast, firebomb, inFire, wall, wallMax, floorName, nameOf, men, civs, node, dist } from "./rules.js?v=52e1ed76";
+import { CREW, POOL, pickNames } from "./names.js?v=52e1ed76";
 const NAMES = { 病院: "病院|びょういん|美容院", ホテル: "ホテル|ほてる|火照る", 学校: "学校|がっこう|格好", デパート: "デパート|でぱーと|出パート", 銀行: "銀行|ぎんこう|銀こう", 駅: "駅|えき|液", マンション: "マンション|まんしょん", タワー: "タワー|たわー|俵|佐原" };
 export const WORDS = [...CREW, ...POOL, "みんな", "全員", "避難民", ...Object.keys(NAMES), "広場", "一階", "二階", "三階", "四階", "五階", "屋上", "入口", "階段", "守れ", "上がれ", "下がれ", "降りろ", "ふさげ", "塞げ", "バリケード", "弾を取れ", "資材を取れ", "物資", "手分けして", "ついて行け", "戻れ", "なぐれ", "焼夷弾", "爆薬", "爆破", "引きつけて撃て", "撃て", "撃つな", "脱出", "車へ", "車に乗れ", "逃げろ", "点呼", "応答しろ", "追い出せ", "どこから来た", "怪我はないか", "体温", "目を見せろ", "腕を見せろ", "荷物を見せろ", "中に入れ", "断る", "次の人"];
 const norm = (s) => s.normalize("NFKC").toLowerCase().replace(/[\s、。,.!！?？「」]/g, "").replace(/[一二三四五六]/g, (c) => "一二三四五六".indexOf(c) + 1).replace(/いち(?=ごう|号|かい|階)/g, "1").replace(/に(?=ごう|号|かい|階)/g, "2").replace(/さん(?=ごう|号|がい|階)/g, "3").replace(/(よん|し)(?=ごう|号|かい|階)/g, "4").replace(/ご(?=ごう|号|かい|階)/g, "5").replace(/ろく(?=ごう|号)/g, "6").replace(/ごう/g, "号");

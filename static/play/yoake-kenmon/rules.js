@@ -1,6 +1,6 @@
-// 籠城の一晩（試作）のルール。画面・声からはなれた、計算だけの部分。乱数は種から（同じ種なら同じ夜）
+// 夜明けの検問（試作）のルール。画面・声からはなれた、計算だけの部分。乱数は種から（同じ種なら同じ夜）
 // 街の形・射線・道さがしは、市街戦（../city/rules.mjs）のものを使う
-import { W, H, NODES, BUILD, node, los, dist, path, city, rng, buildAt } from "./city.js?v=821c9df9";
+import { W, H, NODES, BUILD, node, los, dist, path, city, rng, buildAt } from "./city.js?v=52e1ed76";
 export { W, H, NODES, BUILD, node, los, dist, path, city, rng };
 city(); const ALL = NODES.slice(), FULL = BUILD.map((b) => b.n);
 export const B = (name) => BUILD.find((b) => b.name === name), BASE = B("銀行");
@@ -39,7 +39,7 @@ export const JOBS = {
   消防士: { text: "体力が多く、火に平気。おので、なぐる力がとても強い", acc: 0.9, club: 1.8, hp: 160, cool: true }, 学生: { text: "足がとても速い。物資を取りに行くのに向く", acc: 0.75, speed: 1.5, club: 0.8 }, 配達員: { text: "物資を 1.5 倍持って帰る", acc: 0.85, speed: 1.15, carry: 1.5 } };
 export const CRATE = { ammo: { name: "弾", n: 90 }, wood: { name: "資材", n: 3 }, fire: { name: "焼夷弾", n: 1 } };
 
-import { CREW } from "./names.js?v=821c9df9";
+import { CREW } from "./names.js?v=52e1ed76";
 /** となりのマス（はしごを除く）: [番号, 長さ, 階段か] */
 const NEXT = ALL.map((n) => n.to.filter(([, , k]) => !k || k === 1)), NEAR = NEXT.map((L) => new Set(L.map(([j]) => j))), FLOOR = new Map(); for (const n of ALL) if (n.b) { const k = n.b.id * 8 + n.f; FLOOR.has(k) ? FLOOR.get(k).push(n) : FLOOR.set(k, [n]); }
 /** 登る道: 道のマス ⇔ となりのビルの屋上のへり */
