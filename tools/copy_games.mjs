@@ -14,6 +14,7 @@
 //   static/play/futari-daruma/ ← G:\開発\create2\dotchan-avatar-vrm の書き出し out/site/futari-daruma（node tools/site-futari.mjs で作る） → civildot.dev/play/futari-daruma/
 //   static/play/utatte-kakuto/ ← G:\開発\create2\dotchan-koemane の書き出し site/web（node tools/build-site.mjs で作る） → civildot.dev/play/utatte-kakuto/
 //   static/play/utatsuwamono/ ← G:\開発\create2\dotchan-uta-auto の書き出し site/web（node tools/build-site.mjs で作る） → civildot.dev/play/utatsuwamono/
+//   static/play/yoake-kenmon/ ← G:\開発\create2\dotchan-duel の書き出し site-night/web（node night/build.mjs で作る） → civildot.dev/play/yoake-kenmon/
 //   static/play/meme-kentei/ ← G:\開発\create2\dotchan-meme の書き出し dist/（node tools/build-public.mjs で作る） → civildot.dev/play/meme-kentei/
 //   src/img/games/<作品名>/     ← 各ゲームの media/（サムネ・画面の絵・プレイ動画）
 //
@@ -71,6 +72,9 @@ const GAMES = [
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "shot4.jpg", "clip1.mp4", "clip2.mp4"] },
   // うたつわもの（仮）体験版（2026-12-27）。10 秒の歌が戦士になって自動で戦う。元は node tools/build-site.mjs の書き出しで、サーバーなしで動く。戻る入口と noindex は元に入っている。記録の板は無い
   { slug: "utatsuwamono", dir: "dotchan-uta-auto/site", rules: [], stamp: true,
+    media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "shot4.jpg", "clip1.mp4", "clip2.mp4"] },
+  // 夜明けの検問（2026-12-30）。夕方は検査、夜はゾンビから守る。元は node night/build.mjs の書き出しで、サーバーなしで動く。版の印・戻る入口・noindex は元に入っている。記録の板は無い
+  { slug: "yoake-kenmon", dir: "dotchan-duel/site-night", rules: [],
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "shot4.jpg", "clip1.mp4", "clip2.mp4"] },
   // ミーム検定（仮。2026-12-25）。dist/ をそのまま写すだけ（web/ には未確認の下書きがあるので写さない）。一覧にはまだ載せていない。
   // 見本 1 本と動物の声 4 本を公開中（2026-12-25）。ページの CSP が外への通信を止めているので、数える1行は入れない。入れるときは元の CSP から直す

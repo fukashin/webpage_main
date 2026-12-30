@@ -73,6 +73,58 @@
     "videos": []
   },
   {
+    "slug": "yoake-kenmon",
+    "title": "夜明けの検問",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web"
+    ],
+    "year": "2026",
+    "group": "play",
+    "genre": "sim",
+    "play": "/play/yoake-kenmon/",
+    "tagline": "だれを入れる？ 夕方は検査、夜はゾンビから守りきる",
+    "statusLabel": "試作",
+    "image": "/img/games/yoake-kenmon/thumb.jpg",
+    "shots": [
+      "/img/games/yoake-kenmon/shot1.jpg",
+      "/img/games/yoake-kenmon/shot2.jpg",
+      "/img/games/yoake-kenmon/shot3.jpg",
+      "/img/games/yoake-kenmon/shot4.jpg"
+    ],
+    "clips": [
+      "/img/games/yoake-kenmon/clip1.mp4",
+      "/img/games/yoake-kenmon/clip2.mp4"
+    ],
+    "summary": "助けを求めて来た人を、虫めがねとライトで調べ、3 人まで中に入れる。夜はその人たちに指示を出し、ゾンビの群れから避難民 6 人を守る。1 回 10〜15 分くらい（目安）。",
+    "description": [
+      "夕方、6 人が助けを求めて来ます。中に入れられるのは 3 人まで。でも、感染した人がまじっています。きず・顔色・ひとみ・体温・話を合わせて、自分で決めます。はっきりした答えは出ません。",
+      "入れた人は、夜の仲間になります。大工はふさぐのが速く、消防士はなぐる力が強いなど、仕事で得意がちがいます。夜中に発症する人もいます。",
+      "夜は群れが 3 回来ます。「高橋、2階を守れ」「みんな、引きつけて撃て」のように、クリックか声か文字で指示を出します。細かい動きは、本人が考えます。",
+      "弾は少しだけ。ほかのビルに取りに行けますが、暗い中に「ひそむ者」がいるかもしれません。2 人で行けば、助け合えます。",
+      "夜明けに来る車に、避難民を 1 人でも乗せたら勝ち。助けた人の数が点数です。はじめての人には、2 分の検査の練習があります。"
+    ],
+    "tech": [
+      "JavaScript",
+      "Three.js",
+      "WebGL",
+      "Web Speech API",
+      "Web Audio API",
+      "localStorage"
+    ],
+    "links": [
+      {
+        "label": "遊ぶ",
+        "url": "/play/yoake-kenmon/",
+        "icon": "link",
+        "internal": true
+      }
+    ],
+    "linkNote": "登録なし・無料の試作です。ゾンビと、けがのドット絵が出ます。音が鳴ります。PC の Chrome・Edge とマウスで遊びます。マイクが無くても、クリックと文字だけで遊べます。声の指示も試作で、聞きまちがえることがあります。声を使うと、押している間の声が、文字にするためにブラウザの会社（Chrome は Google、Edge は Microsoft など）へ送られることがあります。声はこのサイトには送らず、残しません。スマホには対応していません。",
+    "videos": []
+  },
+  {
     "slug": "ridgewalker",
     "title": "RIDGEWALKER（リッジウォーカー）",
     "kind": "web",
