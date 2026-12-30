@@ -130,6 +130,61 @@
     "videos": []
   },
   {
+    "slug": "mechball",
+    "title": "MECH BALL（メックボール）",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web"
+    ],
+    "year": "2026",
+    "group": "play",
+    "genre": "action",
+    "play": "https://mechball.civildot.dev/",
+    "tagline": "四脚のメカで、大きなボールを押しこむ 3 対 3 のサッカー",
+    "statusLabel": "試作",
+    "image": "/img/games/mechball/thumb.jpg",
+    "shots": [
+      "/img/games/mechball/shot1.jpg",
+      "/img/games/mechball/shot2.jpg",
+      "/img/games/mechball/shot3.jpg",
+      "/img/games/mechball/shot4.jpg"
+    ],
+    "clips": [
+      "/img/games/mechball/clip1.mp4",
+      "/img/games/mechball/clip2.mp4"
+    ],
+    "summary": "四脚のメカに乗って戦う、3 対 3 のサッカー。ブーストで体当たりし、砲身を振り抜き、撃って軌道を変えて、3 分間ゴールをねらう。オンライン対戦も NPC 戦も、1 人から始められる。",
+    "description": [
+      "大きなボールを、相手のゴールに押しこみます。試合は 3 分。同点なら延長戦に入り、次の 1 点で決まります。全員が同じ機体なので、性能の差はありません。",
+      "ボールの動かし方は 3 つ。ブーストで体当たりして押しこむ、砲身を横に振り抜いて打つ、砲で撃って軌道を変える。ジャンプすれば、浮いたボールにも届きます。",
+      "「オンライン対戦」は、「自動マッチ」ですぐに試合に入れます。空いた席は NPC が受け持つので、1 人からでも遊べます。友だちとは、パスワード付きの部屋を作って、招待の URL を送れば集まれます。青とオレンジ、どちらのチームにも入れます。",
+      "ひとりなら、NPC と戦う「NPC 戦」と、時間を気にせず打てる「自主練習」があります。ゴールが決まると、別の角度からスローで見返せます。"
+    ],
+    "tech": [
+      "JavaScript",
+      "Three.js",
+      "WebGL",
+      "Web Audio API",
+      "WebSocket",
+      "Cloudflare Workers"
+    ],
+    "links": [
+      {
+        "label": "遊ぶ",
+        "url": "https://mechball.civildot.dev/",
+        "icon": "link"
+      },
+      {
+        "label": "オンライン対戦へ",
+        "url": "https://mechball.civildot.dev/?online=1",
+        "icon": "link"
+      }
+    ],
+    "linkNote": "登録なし・無料の試作です。PC の Chrome・Edge で、キーボードとマウスを使って遊びます。スマホには対応していません。音が鳴ります（M キーで切れます）。はじめは「自主練習」で、W と Shift でまっすぐボールに突っこむのがおすすめです。オンライン対戦では、選んだチームと機体の操作だけを対戦のサーバー（mechball.civildot.dev）へ送ります。名前の入力やチャットはありません。",
+    "videos": []
+  },
+  {
     "slug": "byosoku-chotei",
     "title": "秒速朝廷工作",
     "kind": "web",
