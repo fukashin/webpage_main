@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-12-30",
+    "kind": "new",
+    "game": "ridgewalker",
+    "title": "新しいゲーム「RIDGEWALKER」",
+    "text": "多脚の戦車で撃ち合う、3D の機甲戦です。味方の NPC と出撃するミッションと、1 人からでも始められる 8 対 8 のオンライン対戦。巨大な要塞をこわす討伐戦や、機体のパーツを変える格納庫もあります。PC で遊べます。",
+    "url": "/works/ridgewalker/"
+  },
+  {
     "date": "2026-12-27",
     "kind": "update",
     "game": "utatte-kakuto",

@@ -73,6 +73,63 @@
     "videos": []
   },
   {
+    "slug": "ridgewalker",
+    "title": "RIDGEWALKER（リッジウォーカー）",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web"
+    ],
+    "year": "2026",
+    "group": "play",
+    "genre": "action",
+    "play": "https://ridgewalker.civildot.dev/",
+    "tagline": "多脚の戦車で撃ち合う、8 対 8 の機甲戦",
+    "statusLabel": "試作",
+    "image": "/img/games/ridgewalker/thumb.jpg",
+    "shots": [
+      "/img/games/ridgewalker/shot1.jpg",
+      "/img/games/ridgewalker/shot2.jpg",
+      "/img/games/ridgewalker/shot3.jpg",
+      "/img/games/ridgewalker/shot4.jpg"
+    ],
+    "clips": [
+      "/img/games/ridgewalker/clip1.mp4",
+      "/img/games/ridgewalker/clip2.mp4"
+    ],
+    "summary": "六脚の重戦車や、二脚・四脚・ホバーの機体に乗って戦う 3D の機甲戦。味方の NPC と出撃するひとり用のミッションと、1 人からでも始められる 8 対 8 のオンライン対戦がある。",
+    "description": [
+      "砂岩の峡谷にある工業地帯と、雪の積もった港「白夜港」が戦場です。味方 7 機といっしょに出撃して、敵の部隊と撃ち合います。",
+      "「リアリスティック」は、六脚の重戦車で戦う、復活なしの殲滅戦です。機体は 8 種類。弾が抜けるかどうかは、当てた場所と角度と距離で変わります。脚や砲、乗員がやられると、動きや装填もにぶくなります。壁を登って、高い所からねらうこともできます。",
+      "「アーケード」は、ブーストで飛び回る速い戦いです。機体は、重装・狙撃・突撃・近接・支援の 5 種類。大斧で斬りこんだり、誘導ミサイルを撃ったり、味方を回復したりします。先に 20 機を倒すデスマッチ、3 つの拠点を取り合う占領戦、8 機で巨大な要塞「ガルム」をこわす討伐戦があります。",
+      "オンライン対戦は、8 対 8 のデスマッチです。「自動マッチ」を押せばすぐに始まり、空いた席には NPC が入るので、1 人からでも遊べます。友だちとは、パスワード付きの部屋を作って、招待の URL を送れば集まれます。",
+      "格納庫では、機体をながめながら、装甲・照準装置・駆動系のパーツと塗装を変えられます。ミッションで決まった敵を倒すと、新しいパーツが手に入ります。パーツの性能は、ひとり用のミッションだけに効きます。"
+    ],
+    "tech": [
+      "JavaScript",
+      "Three.js",
+      "WebGL",
+      "Web Audio API",
+      "WebSocket",
+      "Cloudflare Workers",
+      "localStorage"
+    ],
+    "links": [
+      {
+        "label": "遊ぶ",
+        "url": "https://ridgewalker.civildot.dev/",
+        "icon": "link"
+      },
+      {
+        "label": "オンライン対戦へ",
+        "url": "https://ridgewalker.civildot.dev/online",
+        "icon": "link"
+      }
+    ],
+    "linkNote": "登録なし・無料の試作です。PC の Chrome・Edge で、キーボードとマウスを使って遊びます。スマホには対応していません。音が鳴ります（右上のボタンか M キーで切れます）。はじめは「射撃訓練」がおすすめです。敵は動かず、撃ち返してきません。オンライン対戦では、機体の操作だけを対戦のサーバー（ridgewalker.civildot.dev）へ送ります。名前の入力やチャットはありません。パーツと塗装は、このブラウザに保存されます。タイトルの絵とボスの爆発音は、生成 AI で作りました。",
+    "videos": []
+  },
+  {
     "slug": "byosoku-chotei",
     "title": "秒速朝廷工作",
     "kind": "web",
