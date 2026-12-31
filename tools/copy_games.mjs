@@ -15,6 +15,7 @@
 //   static/play/utatte-kakuto/ ← G:\開発\create2\dotchan-koemane の書き出し site/web（node tools/build-site.mjs で作る） → civildot.dev/play/utatte-kakuto/
 //   static/play/utatsuwamono/ ← G:\開発\create2\dotchan-uta-auto の書き出し site/web（node tools/build-site.mjs で作る） → civildot.dev/play/utatsuwamono/
 //   static/play/yoake-kenmon/ ← G:\開発\create2\dotchan-duel の書き出し site-night/web（node night/build.mjs で作る） → civildot.dev/play/yoake-kenmon/
+//   static/play/sora/ ← G:\開発\create2\dotchan-avatar-vrm の書き出し out/site/sora/web（node tools/site-sora.mjs で作る） → civildot.dev/play/sora/
 //   static/play/meme-kentei/ ← G:\開発\create2\dotchan-meme の書き出し dist/（node tools/build-public.mjs で作る） → civildot.dev/play/meme-kentei/
 //   src/img/games/<作品名>/     ← 各ゲームの media/（サムネ・画面の絵・プレイ動画）
 //
@@ -76,6 +77,9 @@ const GAMES = [
   // 夜明けの検問（2026-12-30）。夕方は検査、夜はゾンビから守る。元は node night/build.mjs の書き出しで、サーバーなしで動く。版の印・戻る入口・noindex は元に入っている。記録の板は無い
   { slug: "yoake-kenmon", dir: "dotchan-duel/site-night", rules: [],
     media: ["thumb.jpg", "shot1.jpg", "shot2.jpg", "shot3.jpg", "shot4.jpg", "clip1.mp4", "clip2.mp4"] },
+  // 空のドットピア（2026-12-31）。ゲームではなく、サイトのゲームが島になった 3D の町。ゲームの一覧は /games.json（src/games-json.njk）を読むので、作品を足しても写し直さなくてよい。
+  // 版の印・戻る入口・noindex は元に入っている。回数の受け口にまだ登録していないので、数える1行は入れない（noCount）。紹介の絵と動画は src/img/games/sora に直に置く（ownMedia）
+  { slug: "sora", dir: "dotchan-avatar-vrm/out/site/sora", rules: [], noCount: true, ownMedia: true },
   // ミーム検定（仮。2026-12-25）。dist/ をそのまま写すだけ（web/ には未確認の下書きがあるので写さない）。一覧にはまだ載せていない。
   // 見本 1 本と動物の声 4 本を公開中（2026-12-25）。ページの CSP が外への通信を止めているので、数える1行は入れない。入れるときは元の CSP から直す
   { slug: "meme-kentei", dir: "dotchan-meme/dist", asIs: true },
@@ -150,7 +154,7 @@ function stamp(dst) {
   return v;
 }
 if (process.argv[2] === "--count") {
-  for (const g of GAMES.filter((g) => !g.asIs)) { addCount(path.join(PLAY, g.slug), g.slug); fixText(path.join(PLAY, g.slug), g); }
+  for (const g of GAMES.filter((g) => !g.asIs && !g.noCount)) { addCount(path.join(PLAY, g.slug), g.slug); fixText(path.join(PLAY, g.slug), g); }
   console.log("数える1行を入れた: " + GAMES.map((g) => g.slug).join(" "));
   process.exit(0);
 }
@@ -205,7 +209,7 @@ for (const g of GAMES) {
     fs.writeFileSync(p, h.replace(m[0], m[0] + '\n<meta name="robots" content="noindex">'));
   });
   if (g.stamp) console.log(`${g.slug}: 版の印 ${stamp(dst)}`);
-  addCount(dst, g.slug);
+  if (!g.noCount) addCount(dst, g.slug);
   fixText(dst, g);
   // 戻る入口（元に無いゲームだけ）
   if (g.home) {
@@ -214,6 +218,7 @@ for (const g of GAMES) {
     if (h.split(g.home.after).length !== 2 || h.split("</style>").length < 2) throw new Error(`${g.slug}: 戻る入口を足す場所が見つからない`);
     fs.writeFileSync(p, h.replace("</style>", () => `${g.home.css}</style>`).replace(g.home.after, () => g.home.after + g.home.html));
   }
+  if (g.ownMedia) { console.log(`${g.slug}: 写した（絵と動画はそのまま）`); continue; }
   // 絵と動画
   const img = path.join(IMG, g.slug);
   fs.rmSync(img, { recursive: true, force: true });

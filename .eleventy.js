@@ -52,6 +52,17 @@ module.exports = function (eleventyConfig) {
     });
   });
 
+  // 空のドットピア（/play/sora/）が読む /games.json。形は dotchan-avatar-vrm の web/world/games.json と同じで、住所はぜんぶ https から
+  eleventyConfig.addFilter("worldGames", function (works, site, boards, news) {
+    var base = site.url.replace(/\/$/, ""), full = function (u) { return /^https?:/.test(u) ? u : base + encodeURI(u); };
+    var games = works.filter(function (w) { return w.genre && w.play; }).map(function (w) {
+      return { slug: w.slug, title: w.title, tagline: w.tagline, genre: w.genre, label: w.statusLabel || undefined, author: w.author || undefined, boards: boards[w.slug] ? true : undefined,
+        play: full(w.play), about: full(w.href || "/works/" + w.slug + "/"), image: full(w.image) };
+    });
+    return { genres: site.genres, games: games, live: site.live.url,
+      news: news.slice(0, 6).map(function (n) { return { date: n.date, kind: n.kind, game: n.game, title: n.title, text: n.text }; }) };
+  });
+
   eleventyConfig.addFilter("featuredFirst", function (works, slug) {
     var first = works.filter(function (w) { return w.slug === slug; });
     return first.concat(works.filter(function (w) { return w.slug !== slug; }));

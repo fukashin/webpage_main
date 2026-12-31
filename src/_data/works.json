@@ -73,6 +73,56 @@
     "videos": []
   },
   {
+    "slug": "sora",
+    "title": "空のドットピア",
+    "kind": "web",
+    "kindLabel": "WEB",
+    "filters": [
+      "web"
+    ],
+    "year": "2026",
+    "group": "play",
+    "play": "/play/sora/",
+    "tagline": "ドットピアのゲームが島になった、空の町を歩く",
+    "statusLabel": "試作",
+    "image": "/img/games/sora/thumb.jpg",
+    "shots": [
+      "/img/games/sora/shot1.jpg",
+      "/img/games/sora/shot2.jpg",
+      "/img/games/sora/shot3.jpg",
+      "/img/games/sora/shot4.jpg"
+    ],
+    "clips": [
+      "/img/games/sora/clip1.mp4",
+      "/img/games/sora/clip2.mp4"
+    ],
+    "summary": "ドットピアのゲームが、ジャンルごとの島にならんだ空の町。歩いたり飛んだりして、お店の前からそのままゲームを遊べる。",
+    "description": [
+      "まん中の広場には、新しいゲーム、町のおしらせ、人気の順位、みんなの記録が出ています。橋をわたるか空を飛んで、ジャンルの島へ行けます。",
+      "お店の前で「遊ぶ」を押すと、ゲームが始まります。終わったら、町の同じ場所に戻ります。町をとじても、次は続きの場所から歩けます。",
+      "アバターは、体・髪・服・色を選んで作れます。自分の VRM ファイルでも歩けます。読みこんだファイルは、このブラウザの中だけで使い、どこにも送りません。",
+      "90 秒で 5 人を見つける「あの子を探せ」もあります。町を歩いている人は、みんなプログラムで動く住人です。ほかのお客さんとは、まだ会えません。"
+    ],
+    "tech": [
+      "JavaScript",
+      "Three.js",
+      "WebGL",
+      "three-vrm",
+      "IndexedDB",
+      "localStorage"
+    ],
+    "links": [
+      {
+        "label": "遊ぶ",
+        "url": "/play/sora/",
+        "icon": "link",
+        "internal": true
+      }
+    ],
+    "linkNote": "登録なし・無料の試作です。PC の Chrome・Edge がおすすめです。スマホでも開けますが、実機ではまだ確かめていません。重いときは、右上の「設定」で人の数をへらせます。",
+    "videos": []
+  },
+  {
     "slug": "yoake-kenmon",
     "title": "夜明けの検問",
     "kind": "web",

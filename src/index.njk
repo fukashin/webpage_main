@@ -10,7 +10,7 @@ bodyClass: top
 {%- set periods = ranking.periods if (ranking.periods and ranking.periods.length) else [{ "key": "pick", "items": [] }] -%}
 {%- set hasRanking = periods[0].key != "pick" -%}
 {%- set week = periods[0].items -%}
-{%- set playable = openWorks | selectattr("play") | featuredFirst(site.showcaseFirst) -%}
+{%- set playable = openWorks | selectattr("play") | selectattr("genre") | featuredFirst(site.showcaseFirst) -%}
 {#- ようこそ（はじめての人と、しばらくぶりの人だけ。動きを減らす設定の人と、JS が無いときは出さない。?gate=1 で必ず出す、?gate=0 で出さない） #}
 <script>try{var g=+localStorage.getItem('civildot.gate')||0,f=/[?&]gate=([01])/.exec(location.search);if(f?f[1]==='1':(Date.now()-g>{{ site.gateHours or 12 }}*36e5&&!matchMedia('(prefers-reduced-motion: reduce)').matches))document.documentElement.classList.add('gate-on')}catch(e){}</script>
 <div class="gate" role="dialog" aria-modal="true" aria-labelledby="gate-title">
@@ -36,7 +36,7 @@ bodyClass: top
       <h1 id="hub-title"><span class="h1-brand">{{ site.world }}</span><span class="h1-l">ブラウザで、</span><span class="h1-l">すぐ<em>遊べる</em>。</span></h1>
       <p>こたつを囲んで雑談、AIとTRPG、お店の経営。インストールなしで遊べるゲームと、ふだん使いの道具を集めています。</p>
       {#- アプリ（PWA）として入れる。js/app.js が出し、アプリで開いているときは出さない #}
-      <p class="app-row"><button type="button" class="app-go" data-app-go hidden><span aria-hidden="true">⤓</span>アプリで遊ぶ</button></p>
+      <p class="app-row"><button type="button" class="app-go" data-app-go hidden><span aria-hidden="true">⤓</span>アプリで遊ぶ</button><a class="app-go" href="{{ '/play/sora/' | url }}"><span aria-hidden="true">☁</span>空の町を歩く</a></p>
       {#- 町のにぎわい（count.civildot.dev の /v1/visitors。読めないときは出さない） #}
       <p class="town mono" data-town hidden><span class="town-now"><i aria-hidden="true"></i>いま <b data-town-now>0</b> 人が町にいます</span><span class="town-today">きょうの訪問者 <b data-town-today>0</b> 人</span><span class="town-total" data-town-total-box hidden>これまでの訪問者 <b data-town-total>0</b> 人</span></p>
     </div>

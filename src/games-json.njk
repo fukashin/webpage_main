@@ -1,0 +1,6 @@
+---
+permalink: /games.json
+eleventyExcludeFromCollections: true
+---
+{#- 空のドットピア（/play/sora/）が、島にならべるゲームの一覧を読む。ジャンルのある、遊べる作品だけ（町そのものはジャンルを付けないので入らない） -#}
+{{ works | worldGames(site, boards, news) | dump(1) | safe }}

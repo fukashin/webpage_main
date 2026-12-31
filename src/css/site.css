@@ -941,9 +941,8 @@ html.gate-on .gate-ring circle { animation: gateRing var(--gate-wait, 5s) linear
 .link-code input:focus-visible { outline: 2px solid var(--accent); }
 
 /* アプリ（PWA）として入れる（js/app.js） */
-.hub-head .app-row { margin: 14px 0 12px; }
-.hub-head .app-row:not(:has(:not([hidden]))) { display: none; }
-.app-go { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.hub-head .app-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 12px; }
+.app-go { text-decoration: none; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .app-go span { color: var(--accent); font-size: 16px; line-height: 1; }
 .app-go:hover, .app-go:focus-visible { border-color: var(--accent); color: var(--accent); }
 .site-menu .menu-app { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }

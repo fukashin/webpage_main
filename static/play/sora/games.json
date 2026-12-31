@@ -1,0 +1,285 @@
+{
+ "genres": [
+  {
+   "key": "voice",
+   "en": "VOICE",
+   "label": "声で遊ぶ",
+   "note": "しゃべって、叫んで、歌って"
+  },
+  {
+   "key": "sim",
+   "en": "SIMULATION",
+   "label": "シミュレーション",
+   "note": "作戦を立てて、指揮する"
+  },
+  {
+   "key": "shooting",
+   "en": "SHOOTING",
+   "label": "シューティング",
+   "note": "ねらって撃って、生き残る"
+  },
+  {
+   "key": "action",
+   "en": "ACTION",
+   "label": "アクション",
+   "note": "反射神経とタイミングで"
+  },
+  {
+   "key": "slow",
+   "en": "SLOW",
+   "label": "のんびり・コツコツ",
+   "note": "放置や手作業で、少しずつ"
+  },
+  {
+   "key": "board",
+   "en": "BOARD",
+   "label": "ボードゲーム",
+   "note": "盤とカードで、CPU と勝負"
+  },
+  {
+   "key": "ai",
+   "en": "WITH AI",
+   "label": "AI と遊ぶ",
+   "note": "AI が進行役や、相棒になって"
+  },
+  {
+   "key": "dot",
+   "en": "DOT-CHAN",
+   "label": "ドットちゃん",
+   "note": "マスコットの AI が描いた絵や、作った番付で"
+  },
+  {
+   "key": "together",
+   "en": "TOGETHER",
+   "label": "だれかと遊ぶ",
+   "note": "ほかの人といっしょに"
+  }
+ ],
+ "games": [
+  {
+   "slug": "lorenest",
+   "title": "AI TRPG LoreNest",
+   "tagline": "AIがGMの、選択肢のないTRPG",
+   "genre": "ai",
+   "play": "https://aitrpglorenest.uk/",
+   "about": "https://civildot.dev/works/lorenest/"
+  },
+  {
+   "slug": "lore-hourglass",
+   "title": "ロア・アワーグラス",
+   "tagline": "閉じても売れ続ける、放置型のお店経営（テスト版）",
+   "genre": "slow",
+   "label": "テスト版",
+   "author": "Caocao_Lo",
+   "play": "https://hourglass.civildot.dev/",
+   "about": "https://civildot.dev/works/lore-hourglass/"
+  },
+  {
+   "slug": "yoake-kenmon",
+   "title": "夜明けの検問",
+   "tagline": "だれを入れる？ 夕方は検査、夜はゾンビから守りきる",
+   "genre": "sim",
+   "label": "試作",
+   "play": "https://civildot.dev/play/yoake-kenmon/",
+   "about": "https://civildot.dev/works/yoake-kenmon/"
+  },
+  {
+   "slug": "ridgewalker",
+   "title": "RIDGEWALKER（リッジウォーカー）",
+   "tagline": "多脚の戦車で撃ち合う、8 対 8 の機甲戦",
+   "genre": "shooting",
+   "label": "試作",
+   "play": "https://ridgewalker.civildot.dev/",
+   "about": "https://civildot.dev/works/ridgewalker/"
+  },
+  {
+   "slug": "mechball",
+   "title": "MECH BALL（メックボール）",
+   "tagline": "四脚のメカで、大きなボールを押しこむ 3 対 3 のサッカー",
+   "genre": "action",
+   "label": "試作",
+   "play": "https://mechball.civildot.dev/",
+   "about": "https://civildot.dev/works/mechball/"
+  },
+  {
+   "slug": "byosoku-chotei",
+   "title": "秒速朝廷工作",
+   "tagline": "公家と使者を四方向で捌く、戦国の反射神経ゲーム",
+   "genre": "action",
+   "author": "Caocao_Lo",
+   "play": "https://games.aitrpglorenest.uk/byosoku-chotei/",
+   "about": "https://civildot.dev/works/byosoku-chotei/"
+  },
+  {
+   "slug": "kawamuki",
+   "title": "皮むきラッシュ",
+   "tagline": "こすってむいて、納品して、ピーラーを強くする",
+   "genre": "slow",
+   "label": "試作",
+   "boards": true,
+   "play": "https://civildot.dev/play/kawamuki/",
+   "about": "https://civildot.dev/works/kawamuki/"
+  },
+  {
+   "slug": "wanawana-run",
+   "title": "わなわなラン",
+   "tagline": "立て札を信じるな。やられて覚える、わなだらけの道",
+   "genre": "action",
+   "label": "試作",
+   "boards": true,
+   "play": "https://civildot.dev/play/wanawana-run/",
+   "about": "https://civildot.dev/works/wanawana-run/"
+  },
+  {
+   "slug": "tokyo-rift",
+   "title": "東京異変（TOKYO RIFT）",
+   "tagline": "夜の東京で、あふれる魔物から生き残れ",
+   "genre": "shooting",
+   "label": "試作",
+   "boards": true,
+   "play": "https://civildot.dev/play/tokyo-rift/",
+   "about": "https://civildot.dev/works/tokyo-rift/"
+  },
+  {
+   "slug": "utatte-kakuto",
+   "title": "声タイマン",
+   "tagline": "声で歩いて、叫んで殴る。声の高さで戦う格闘ゲーム",
+   "genre": "voice",
+   "label": "試作",
+   "play": "https://civildot.dev/play/utatte-kakuto/",
+   "about": "https://civildot.dev/works/utatte-kakuto/"
+  },
+  {
+   "slug": "utatsuwamono",
+   "title": "うたつわもの（仮）",
+   "tagline": "10 秒歌うと、その歌が戦士になって自動で戦う",
+   "genre": "voice",
+   "label": "体験版",
+   "play": "https://civildot.dev/play/utatsuwamono/",
+   "about": "https://civildot.dev/works/utatsuwamono/"
+  },
+  {
+   "slug": "zukan",
+   "title": "ドットちゃんのお絵かき図鑑",
+   "tagline": "AI が線だけで描き、ゲームが何に見えたか当てる",
+   "genre": "dot",
+   "label": "試作",
+   "boards": true,
+   "play": "https://civildot.dev/play/zukan/",
+   "about": "https://civildot.dev/works/zukan/"
+  },
+  {
+   "slug": "banzuke",
+   "title": "ドットちゃんのかってに番付",
+   "tagline": "お題の物を S〜D に並べて、好みをくらべよう",
+   "genre": "dot",
+   "label": "試作",
+   "boards": true,
+   "play": "https://civildot.dev/play/banzuke/",
+   "about": "https://civildot.dev/works/banzuke/"
+  },
+  {
+   "slug": "futari-daruma",
+   "title": "ふたりでだるまさん",
+   "tagline": "見えているものが、ふたりで違う。声をかけ合って抜ける 2 つの部屋",
+   "genre": "ai",
+   "label": "試作",
+   "boards": true,
+   "play": "https://civildot.dev/play/futari-daruma/",
+   "about": "https://civildot.dev/works/futari-daruma/"
+  },
+  {
+   "slug": "magire",
+   "title": "まぎれっ子さがし",
+   "tagline": "1 人だけちがうお題の「まぎれっ子」をさがそう",
+   "genre": "together",
+   "label": "試作",
+   "boards": true,
+   "play": "https://civildot.dev/play/magire/",
+   "about": "https://civildot.dev/works/magire/"
+  },
+  {
+   "slug": "rasuichi",
+   "title": "いろかずラスイチ",
+   "tagline": "同じ色か同じ数字を出して、手札を先になくそう",
+   "genre": "board",
+   "label": "試作",
+   "boards": true,
+   "play": "https://civildot.dev/play/rasuichi/",
+   "about": "https://civildot.dev/works/rasuichi/"
+  },
+  {
+   "slug": "nurikae",
+   "title": "よついろ ぬりかえ",
+   "tagline": "4 色の石で はさんで、自分の色に ぬりかえよう",
+   "genre": "board",
+   "label": "試作",
+   "boards": true,
+   "play": "https://civildot.dev/play/nurikae/",
+   "about": "https://civildot.dev/works/nurikae/"
+  },
+  {
+   "slug": "voice-tact",
+   "title": "ボイスタクト",
+   "tagline": "しゃべれば、駒が動く。声で指揮する合戦ゲーム",
+   "genre": "voice",
+   "label": "試作",
+   "boards": true,
+   "play": "https://civildot.dev/play/voice-tact/",
+   "about": "https://civildot.dev/works/voice-tact/"
+  },
+  {
+   "slug": "kotaberi",
+   "title": "こたべり（試作）",
+   "tagline": "こたつを囲んで雑談とミニゲーム（18歳以上）",
+   "genre": "together",
+   "play": "https://kotaberi.civildot.dev/",
+   "about": "https://civildot.dev/kotaberi/"
+  }
+ ],
+ "news": [
+  {
+   "date": "2026-12-30",
+   "kind": "new",
+   "game": "yoake-kenmon",
+   "title": "新しいゲーム「夜明けの検問」",
+   "text": "夕方は、助けを求めて来た人を虫めがねとライトで調べて、だれを入れるか決めます。夜は、入れた人たちに指示を出して、ゾンビから避難民を守ります。クリックでも、声でも、文字でも遊べます。PC の Chrome・Edge 向けです。"
+  },
+  {
+   "date": "2026-12-30",
+   "kind": "new",
+   "game": "mechball",
+   "title": "新しいゲーム「MECH BALL」",
+   "text": "四脚のメカで戦う、3 対 3 のサッカーです。ブーストで体当たりしたり、砲身を振り抜いたりして、大きなボールをゴールへ。オンライン対戦も NPC 戦も、1 人から始められます。PC で遊べます。"
+  },
+  {
+   "date": "2026-12-30",
+   "kind": "new",
+   "game": "ridgewalker",
+   "title": "新しいゲーム「RIDGEWALKER」",
+   "text": "多脚の戦車で撃ち合う、3D の機甲戦です。味方の NPC と出撃するミッションと、1 人からでも始められる 8 対 8 のオンライン対戦。巨大な要塞をこわす討伐戦や、機体のパーツを変える格納庫もあります。PC で遊べます。"
+  },
+  {
+   "date": "2026-12-27",
+   "kind": "update",
+   "game": "utatte-kakuto",
+   "title": "「声タイマン」に、投げと全画面",
+   "text": "低い声から高い声へ、切らずにすべらせると「投げ」。ガードを固めた相手をつかんで投げます。相手も投げてきます。キックは「あー、ハッ！」で出るようになりました。試合を画面いっぱいに出せる「全画面」ボタンも付きました。"
+  },
+  {
+   "date": "2026-12-27",
+   "kind": "new",
+   "game": "utatsuwamono",
+   "title": "「うたつわもの（仮）」の体験版",
+   "text": "10 秒歌うと、その歌が戦士になって自動で戦います。歌詞が技に、歌い方が強さに。歌を足しながら、3 体の相手に挑みます。マイクがなくても、合成の声の歌い手で見られます。"
+  },
+  {
+   "date": "2026-12-27",
+   "kind": "update",
+   "game": "utatte-kakuto",
+   "title": "「うたって格闘」が「声タイマン」に",
+   "text": "題名と絵を新しくしました。車掌のプオと雪女のヤホが加わって、キャラは 5 人に。戦う相手を選べるようになり、負けるまで続く勝ち抜きと、曲・効果音も付きました。"
+  }
+ ],
+ "live": "https://www.youtube.com/@%E3%83%89%E3%83%83%E3%83%88%E3%83%94%E3%82%A2%E6%94%BE%E9%80%81%E5%B1%80"
+}
